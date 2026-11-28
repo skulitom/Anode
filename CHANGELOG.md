@@ -30,6 +30,9 @@
   `anode start --hidden` first, or register with `anode configure codex` instead of the
   plugin, which sets 420 seconds
   ([Connecting agents](docs/CONNECTING-AGENTS.md#2-codex-cli)).
+- **MCP discovery on Linux.** Directories that check servers on Linux can build Anode's MCP host
+  from source (the repository's `Dockerfile`, or `src/Anode.Mcp`) and list its tools. Anode still
+  runs only on Windows: every tool call on Linux answers that Anode needs Windows 10 or 11.
 
 ## 0.11.4 — 2026-10-23
 

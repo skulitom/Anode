@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk" InitialTargets="ReadAnodeVersion">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>anode</AssemblyName>
+    <RootNamespace>Anode</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Company>Anode</Company>
+    <Product>Anode</Product>
+    <Description>Background computer use on Windows for AI agents: GUI automation, screenshots and app testing.</Description>
+    <Copyright>Copyright (c) 2026 skulitom. MIT License.</Copyright>
+  </PropertyGroup>
+
+  <Target Name="ReadAnodeVersion">
+    <XmlPeek XmlInputPath="$(MSBuildThisFileDirectory)../Anode/Anode.csproj" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="_AnodeVersion" />
+    </XmlPeek>
+    <Error Condition="'$(_AnodeVersion)' == ''" Text="Cannot read Version from ../Anode/Anode.csproj." />
+    <PropertyGroup>
+      <Version>$(_AnodeVersion)</Version>
+    </PropertyGroup>
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="../Anode/Mcp/McpSession.cs" Link="Mcp/McpSession.cs" />
+    <Compile Include="../Anode/Mcp/Tools.cs" Link="Mcp/Tools.cs" />
+    <Compile Include="../Anode/Core/Display/DisplayMode.Limits.cs" Link="Core/Display/DisplayMode.Limits.cs" />
+    <Compile Include="../Anode/Mcp/AgentGuide.cs" Link="Mcp/AgentGuide.cs" />
+    <Compile Include="../Anode/Core/Agents/AgentAccess.cs" Link="Core/Agents/AgentAccess.cs" />
+    <Compile Include="../Anode/Core/Util/Links.cs" Link="Core/Util/Links.cs" />
+    <Compile Include="../Anode/Core/Bridge/Pipes.cs" Link="Core/Bridge/Pipes.cs" />
+    <Compile Include="../Anode/Core/Util/Env.cs" Link="Core/Util/Env.cs" />
+    <EmbeddedResource Include="../../skills/anode-desktop/SKILL.md" LogicalName="Anode.AgentSkill" />
+  </ItemGroup>
+
+</Project>

@@ -19,6 +19,15 @@ inject desktop input, change user PATH or modify real agent settings. Live tests
 see [development testing](docs/DEVELOPMENT-TESTING.md). Full `selftest` captures the current desktop,
 tests Task Scheduler and exercises a machine-wide gamepad.
 
+To check the Linux MCP host, on Linux, with PowerShell 7:
+
+```powershell
+dotnet publish src/Anode.Mcp -c Release -o artifacts/linux-mcp
+./scripts/mcp-answers.ps1 -Command ./artifacts/linux-mcp/anode -Arguments mcp -ExpectRefusal
+```
+
+CI's `linux-mcp` job also compares its answers with the Windows build's, byte for byte.
+
 Keep changes focused and describe what changed, why, and which checks passed. For bugs, include
 the Anode version, Windows edition/build, `doctor` output and the smallest reproduction. Review
 logs for personal information before attaching them.

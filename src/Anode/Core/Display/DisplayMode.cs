@@ -9,13 +9,8 @@ namespace Anode.Core.Display;
 /// channel takes 200-8192 pixels with an even width; the seat keeps to 640x480 and up, where Windows' own
 /// UI still fits, and to the scaling steps Windows offers in Settings.
 /// </summary>
-internal readonly record struct DisplayMode(int Width, int Height, int Scale)
+internal readonly partial record struct DisplayMode(int Width, int Height, int Scale)
 {
-    public const int MinWidth = 640, MinHeight = 480, MaxSide = 8192;
-
-    /// <summary>The steps Windows offers under Settings > System > Display > Scale.</summary>
-    public static readonly int[] Scales = { 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500 };
-
     /// <summary>What a DPI-unaware app, or a web page in CSS pixels, has to lay out in.</summary>
     public int EffectiveWidth => (int)Math.Round(Width * 100.0 / Scale);
     public int EffectiveHeight => (int)Math.Round(Height * 100.0 / Scale);

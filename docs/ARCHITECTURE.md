@@ -57,6 +57,11 @@ from its own executable path; upgrading the file does not replace already runnin
                               the whole seat, gone
 ```
 
+The desktop runs only on Windows. A second project, `src/Anode.Mcp`, builds a stdio host for
+directories that list tools on Linux. It shares the Windows host's MCP session, tool definitions
+and prompts. Where the Windows host validates tool arguments, the Linux host answers every
+well-formed call to a known tool with "Anode needs Windows 10 or 11", before any tool can run.
+
 ## Bring-up sequence
 
 1. **Preconditions.** `anode up` refuses to start if Remote Desktop is off, child sessions are off,
