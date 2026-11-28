@@ -131,7 +131,7 @@ jobs:
 
       - name: Check container MCP answers
         shell: pwsh
-        run: ./scripts/mcp-answers.ps1 -Command docker -Arguments @('run', '-i', '--rm', '--network', 'none', 'anode-mcp') -Reference artifacts/mcp-answers-windows.jsonl -ExpectRefusal
+        run: ./scripts/mcp-answers.ps1 -Command docker -Arguments @('run', '-i', '--rm', '--network', 'none', '--read-only', 'anode-mcp') -Reference artifacts/mcp-answers-windows.jsonl -ExpectRefusal
 
   # The hosted runner's job runs in its signed-in console session, with Explorer and a desktop, so the
   # self-test's environment checks work there: screen capture, screen geometry and the Task Scheduler

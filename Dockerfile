@@ -8,5 +8,8 @@ RUN dotnet publish src/Anode.Mcp -c Release --no-self-contained -p:UseAppHost=fa
 FROM mcr.microsoft.com/dotnet/runtime:10.0
 WORKDIR /app
 COPY --from=build /app/ ./
+# The runtime's diagnostics endpoint is a socket under /tmp; this image listens on nothing and writes nothing.
+ENV DOTNET_EnableDiagnostics=0
 USER $APP_UID
-ENTRYPOINT ["dotnet", "/app/anode.dll", "mcp"]
+ENTRYPOINT ["dotnet", "/app/anode.dll"]
+CMD ["mcp"]

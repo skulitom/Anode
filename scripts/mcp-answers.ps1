@@ -127,7 +127,7 @@ try {
         }
 
         if ($ExpectRefusal) {
-            $refusal = 'Anode needs Windows 10 or 11 (Pro, Enterprise, Education or Server). ' +
+            $refusal = 'Anode needs Windows 10 or 11 Pro, Enterprise or Education, or Windows Server. ' +
                 "This host only lists Anode's tools; none of them can run here. Install Anode on a Windows PC: " +
                 'https://github.com/skulitom/Anode/blob/main/docs/INSTALL.md'
             foreach ($tool in $tools) {

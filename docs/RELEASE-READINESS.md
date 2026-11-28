@@ -108,7 +108,7 @@ release does not include it.
 
 - `scripts\build.ps1 -QuickTest` on the candidate: **121 quick self-tests** passed (120 at 0.11.4;
   the new "run behind a Windows prompt" check holds a start with an injected launcher, as a prompt
-  would, and fails on 0.11.4's code), and the documentation check passed (42 documents against
+  would, and fails on 0.11.4's code), and the documentation check passed (43 documents against
   41 tools). `anode version` reports 0.11.5, and the published `anode.exe` carries the 10.0.14
   runtime.
 - `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed (no Anode or
