@@ -24,6 +24,10 @@ listings now say what Anode is for. Anode's tools and commands are unchanged; th
   plugin. The Claude Code plugin is unchanged. The format has no tool timeout: start the seat
   with `anode start --hidden` before the first call, or register Anode with
   `anode configure codex` instead of the plugin, which sets 420 seconds.
+- **MCP discovery on Linux.** Directories that check servers on Linux can build Anode's MCP host
+  from source (the repository's `Dockerfile`, or `src/Anode.Mcp`) and list its tools. Anode still
+  runs only on Windows: every tool call on Linux answers that Anode needs Windows 10 or 11. On Windows
+  Anode works as before.
 
 **Known issues.** A Chrome window's first observation can come back without the page, and the
 page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On

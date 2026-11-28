@@ -2,6 +2,8 @@
 
 Anode is a Windows-only .NET 10 application. One executable implements the CLI,
 WinForms/RDP daemon, child-session host, setup and MCP stdio server.
+The MCP host also starts on Linux (`src/Anode.Mcp`) so directories can list its tools; every
+tool call there answers that Anode needs Windows.
 
 ## Build and verify
 

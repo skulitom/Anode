@@ -88,10 +88,15 @@ live check) in CI and on any PC.
 - one fix: `seat_run` starts programs on a thread of its own and answers `"pending": true` after
   10 seconds (or at the request's deadline) when Windows hasn't started the program, for example
   behind "Open File - Security Warning" for a downloaded file, instead of holding the seat host and
-  every later desktop tool until the host was ended (Compass B-059, seen 2026-11-14).
+  every later desktop tool until the host was ended (Compass B-059, seen 2026-11-14);
+- directory checks: `src/Anode.Mcp` and a `Dockerfile` build the MCP host for Linux, where it lists
+  the tools and answers every tool call with "Anode needs Windows 10 or 11" (Compass B-049). In the
+  Windows build this is code motion only: the MCP argument checks moved from `Mcp/Tools.cs` to
+  `Mcp/Tools.Validation.cs`, and `DisplayMode`'s limits to a file of their own.
 
 No tools or commands were added; the tool count stays 41. No features: 0.11.5 ships the runtime's
-security update, the `seat_run` fix, the new listing text and the Agent Plugins package.
+security update, the `seat_run` fix, the new listing text, the Agent Plugins package and the Linux
+MCP host that directories can list tools from.
 
 ### Live validation
 
@@ -112,7 +117,9 @@ release does not include it.
   `registry-entry.ps1`, `test-distribution.ps1 -Release`) passed.
 - Windows CI on the candidate repeats the build, packaging, quick suite, installation,
   distribution and documentation checks, and runs the environment self-test on a GitHub-hosted
-  Windows runner.
+  Windows runner. Its Linux job publishes `src/Anode.Mcp` for linux-x64, compares its `initialize`,
+  `tools/list` and prompt answers with the Windows build's byte for byte, and expects the refusal
+  from all 41 tools, both directly and in the image the `Dockerfile` builds.
 
 ### Coverage limits and known issues
 
