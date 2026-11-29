@@ -199,9 +199,12 @@ To point an agent at the dev Anode, register it under its own name next to the m
 `anode configure` from a dev build refuses, because it writes the clients' `anode` entry.
 
 ```powershell
-claude mcp add --transport stdio --scope user anode-dev -- "C:\path\to\artifacts\debug\anode.exe" --channel dev mcp
-codex mcp add anode-dev -- "C:\path\to\artifacts\debug\anode.exe" --channel dev mcp
+claude mcp add --transport stdio --scope user anode-dev "--" "C:\path\to\artifacts\debug\anode.exe" --channel dev mcp
+codex mcp add anode-dev "--" "C:\path\to\artifacts\debug\anode.exe" --channel dev mcp
 ```
+
+Keep the quotes around `--`: PowerShell drops a bare one when the client is an npm `.ps1` script,
+and `claude` then refuses `--channel`.
 
 `--channel dev` also keeps a release build on the dev channel. Remove the entries with
 `claude mcp remove --scope user anode-dev` and `codex mcp remove anode-dev`.
