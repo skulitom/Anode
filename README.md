@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.skulitom/anode -->
 
-**Computer-use agents that drive your Windows desktop take over your mouse and keyboard; Anode gives them their own desktop instead.**
+**Computer-use agents that drive your Windows desktop can take over your mouse and keyboard; Anode gives them their own desktop instead.**
 Anode is a Windows MCP server and CLI for background computer use, isolated GUI testing and UI automation. Claude Code,
 Codex or another local (stdio) MCP client gets a separate interactive Windows session with its own screen, pointer and
 keyboard focus, hidden by default and called the *seat*. The agent drives native apps and headed browsers there with
@@ -44,7 +44,10 @@ cut, and the nine clicks, which took 0.4 s, are shown four times slower.</sub>
   takes over your pointer and foreground on Windows, Claude hides your other windows while it works there (its
   background mode is macOS-only), and Copilot's app, agent-desktop and Cua Driver work in the background where they
   can, in your own session. How that compares with Anode's seat: [AI computer use on Windows in the background](https://skulitom.github.io/Anode/compare/windows-computer-use-in-the-background/)
-  (checked 6 November 2026; the others read from their docs, not run by us).
+  (checked 6 November 2026; the others read from their docs, not run by us). A separate session beside agent-desktop,
+  Asctrl, dsh-windows-parallel-mcp and Microsoft's session containers:
+  [what a separate Windows session adds](#what-a-separate-windows-session-adds) (29 November 2026, from their docs and
+  code, none run by us).
 - **Using Claude Code?** By its docs, the CLI's own computer use isn't available on Windows. With Anode's MCP server,
   headless Claude Code built a Windows Forms app, started it in the seat, found a wrong total there, fixed the source,
   rebuilt and re-checked it in 5 of 6 runs, and the app never had a window or the foreground on the PC's own desktop:
@@ -121,6 +124,40 @@ built-in loopback Remote Desktop feature. It has its own pointer and focus; addi
 monitor to your current session does not. The seat runs as your Windows user and shares your
 files, account and network. **This is desktop isolation, not a security sandbox.** Virtual
 gamepads stay in the seat only with HidHide installed. See [security and isolation](docs/SECURITY.md).
+
+### What a separate Windows session adds
+
+You need a separate session (or another PC or a VM) when you want to keep working while an agent uses an app that has
+no usable controls and takes no window messages, or does a step that needs real focus, keys or the pointer. Otherwise a
+tool in your own session may be enough. The table is from each project's own docs and tool descriptions at the release
+named, and from its code where it says so (read 29 November 2026). We make Anode and ran none of the others. Anode's row
+is from its docs too; its measured runs are in the links at the top.
+
+<details>
+<summary>The table: Anode, agent-desktop, Asctrl, dsh-windows-parallel-mcp and MXC, from their docs and code</summary>
+
+| | Where the app runs | A window with no readable controls (a game, a canvas) | Input that needs real focus or the pointer | Screenshots |
+| --- | --- | --- | --- | --- |
+| **Anode 0.11.4** (ours) | A second Windows session, signed in as you | Screenshots, the seat's pointer and its keys ([limits](docs/DESKTOP-TOOLS.md#limits-to-expect)) | The seat has its own pointer, focus and input queue. Not for UAC prompts, secure sign-in screens or elevated windows ([when input fails](docs/TROUBLESHOOTING.md#capture-works-but-focus-and-input-do-not)) | The seat's desktop, not [exclusive fullscreen or protected video](docs/TROUBLESHOOTING.md#the-game-shows-a-black-screen-in-the-viewer); [hidden capture can also fail](docs/TROUBLESHOOTING.md#hidden-viewer-capture-fails) |
+| [agent-desktop 1.3.1](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/platforms/windows.mdx) | Your session | It ["cannot see a UI that publishes no accessibility tree"](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/index.mdx). With `--headed`, its pointer commands take screen coordinates. A Chromium or Electron app it starts can be driven over DevTools by [agent-browser](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/guides/chromium-and-electron.mdx) | Clicks, values and scrolling on a control it can read take no focus and move no cursor. Pointer commands, right-clicks and typed keystrokes (`type`) need [`--headed`](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/guides/headed-mode.mdx), which permits it to "take focus, move the real cursor, and synthesize keys and pointer events". [`focus-window`](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/commands/app-window.mdx), which takes your foreground, and key presses (`press`) to the window in front need no flag | An app's window or a display |
+| [Asctrl 0.3.0](https://github.com/yalosaws/Asctrl/blob/v0.3.0/README.md) | Your session, or another PC's through a relay you host | OCR and coordinates: ["web pages, games, canvases and plain coordinates get a real mouse click"](https://github.com/yalosaws/Asctrl/blob/v0.3.0/src/console/mcp-server.ts#L367-L368), with the window brought forward first | The real mouse and keyboard, once yours have been still for a second ([by its code](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/mod.rs#L342-L380), by default it waits up to 20 s, then does nothing and says so). A plain click on an ordinary program's control goes through UI Automation instead: "the user's pointer stays put", and [by its code](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/pointer.rs#L88-L92) its window comes forward unless you are using the mouse or keyboard or the agent asks for `mode: direct`. Setting a value takes no focus where the field takes it directly, and pages in its own browser, in yours with its extension, and in Electron apps it starts need no mouse | The screen or one window; a window capture can bring that window forward ([by its code](https://github.com/yalosaws/Asctrl/blob/v0.3.0/agent-app/src-tauri/src/tools/look.rs#L95-L118)) |
+| [dsh-windows-parallel-mcp 0.8.2](https://github.com/drscrewdriver/dsh-windows-parallel-mcp/blob/v0.8.2/README.md) | Your session | A window message where the window takes one. Otherwise refused with a code (["No OCR / Set-of-Marks / pixel fallback"](https://github.com/drscrewdriver/dsh-windows-parallel-mcp/blob/v0.8.2/README.md#what-it-does-not-do)), unless you allow typing into it (next column) | Window messages take no focus, but a covered point is refused. UI Automation can take focus for "one bounded flash that is reversed automatically". Keys are injected only in an opt-in mode that borrows your focus and pointer, and by default refuses if you touched the mouse or keyboard in the last 3 s. Mouse clicks are never injected | One window's rectangle of your screen, or the whole screen when asked |
+| [MXC 1.1.0's session container](https://github.com/microsoft/mxc/blob/v1.1.0/docs/development/architecture/backends/isolation-session/state-aware-rust.md) (Microsoft) | A separate session under a fresh Windows account; its windows are "unreachable and invisible" from yours | A program there can open windows ("window creation, GDI, and the session's own clipboard all work"; its [one-shot runner](https://github.com/microsoft/mxc/blob/v1.1.0/docs/development/architecture/backends/isolation-session/oneshot.md) lists GUI applications as not supported). Its docs describe no tool that reads or clicks them | "only input injection is blocked": `SendInput` returns `ERROR_ACCESS_DENIED` | None described in its docs |
+
+</details>
+
+**When another one fits better.** agent-desktop, Asctrl and dsh-windows-parallel-mcp act on the windows you already have
+open, need no second Windows session, and name no Windows edition limit. agent-desktop also runs on ARM64, macOS and
+Linux, and its docs give an agent a desktop of its own in a macOS VM (on an Apple Silicon Mac), a Linux container or a
+hosted Linux microVM, none of them a Windows desktop (["Linux and Windows have no local
+provider"](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/content/docs/sandboxes/index.mdx)). Asctrl
+can drive another PC. MXC is a sandbox for commands rather than a computer-use tool: its session container runs under
+a fresh Windows account, while Anode's seat runs as you and is not a security sandbox. MXC's
+[OS-support page](https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md)
+lists session isolation from the September 2026 updates of Windows 11 24H2, 25H2, 26H1 and 26H2, and
+[a later page](https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md)
+says Windows can still leave it off. Anode doesn't run on Windows Home, and agents take turns in one seat; BgDesk uses
+the same kind of session with several agents at once ([when to use which](docs/COMPARISON.md)).
 
 ## Install
 
