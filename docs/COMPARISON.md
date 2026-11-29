@@ -141,8 +141,15 @@ emulators, your signed-in tools) for free, with nothing to provision.
 Microsoft announced process and session isolation for agents in June 2026, as an early preview that
 starts with non-interactive sessions
 ([Windows Developer Blog](https://blogs.windows.com/windowsdeveloper/2026/06/02/windows-platform-security-for-ai-agents/)).
-Its [MXC SDK](https://github.com/microsoft/mxc) reached 1.0 on 7 October 2026; its session backend
-has no display inside the session and captures only standard output and error
-([design notes](https://github.com/microsoft/mxc/blob/main/docs/development/architecture/backends/isolation-session/oneshot.md)).
-That makes it a sandbox for commands, not a desktop for GUI work, for now. We will update this page
-as it changes.
+Its [MXC SDK](https://github.com/microsoft/mxc) reached 1.0 on 7 October 2026, and its
+[OS-support page](https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md)
+lists session isolation from the September 2026 updates of Windows 11 24H2, 25H2, 26H1 and 26H2, though
+[a later page](https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md)
+says Windows can still leave it off. By the docs of 1.1.0 (read 29 November 2026), a program in its session container
+can open windows, but they are "unreachable and invisible" from your session, and input injection is blocked: `SendInput`
+returns `ERROR_ACCESS_DENIED`
+([lifecycle design](https://github.com/microsoft/mxc/blob/v1.1.0/docs/development/architecture/backends/isolation-session/state-aware-rust.md)).
+Its one-shot runner lists GUI applications as not supported and captures only standard output and error
+([one-shot design](https://github.com/microsoft/mxc/blob/v1.1.0/docs/development/architecture/backends/isolation-session/oneshot.md)).
+That makes it a sandbox for commands, with no documented way for an agent to see or drive its windows, for now. We
+will update this page as it changes.
