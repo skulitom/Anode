@@ -18,24 +18,24 @@ under `artifacts` (a download).
    ```
 
    ```powershell
-   git fetch --quiet --tags origin main
-   $fetched = $LASTEXITCODE -eq 0
+   $fetched = $false; git fetch --quiet --tags origin main; $fetched = $LASTEXITCODE -eq 0
    $candidate = git rev-parse origin/main
    git checkout --quiet --detach $candidate
    $runs = $null
    $runs = Invoke-RestMethod "https://api.github.com/repos/skulitom/Anode/actions/workflows/build.yml/runs?head_sha=$candidate&event=push&status=success"
-   if ($fetched -and $runs.total_count -gt 0 -and (git rev-parse HEAD) -eq $candidate) {
+   if ($fetched -and $runs.total_count -gt 0 -and (git rev-parse HEAD) -eq $candidate -and -not (git status --porcelain)) {
+       "Candidate $candidate"
        git --no-pager log --oneline "$(git describe --tags --match 'v*' --abbrev=0)..HEAD"
        Select-String '<Version>' src\Anode\Anode.csproj
        powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -OutputDirectory artifacts\pkg-build -ArchiveDirectory artifacts\pkg-release -QuickTest -Package
-   } else { Write-Warning "No candidate: $candidate was not fetched or checked out, or has no green Windows build yet." }
+   } else { Write-Warning "No candidate: $candidate was not fetched or checked out, the folder has changes, or it has no green Windows build yet." }
    ```
 
-   It builds nothing without a candidate: wait for the Windows build, or get it green, and run the
-   second block again in the same folder. Before the build it prints the commits since the last
-   release and the version. The version must be X.Y.Z, and every commit belongs in the Scope of the
-   release's section below: add a missing one in a pull request, which lists itself too, merge it,
-   and run the second block again.
+   After the warning it has built nothing, so don't go on to step 2: wait for the Windows build, or
+   get it green, and run the second block again in the same folder. Before the build it prints the
+   candidate, the commits since the last release and the version. The version must be X.Y.Z, and
+   every commit belongs in the Scope of the release's section below: add a missing one in a pull
+   request, which lists itself too, merge it, and run the second block again.
 
 2. **Install it.** Close the agent apps and sessions that use Anode first; the installer stops
    rather than replace a running copy. `anode quit` closes every program in the seat.
@@ -75,8 +75,8 @@ under `artifacts` (a download).
    check's log and output, and `summary.txt`, the block it prints at the end. That block names the
    commit, the Anode version and each check's result; it goes into this record with the release.
    The candidate is usually not the commit that set the version (`summary.json`'s `candidateCommit`
-   and `headIsCandidate` mean that commit), so the block says so and notes that a tag here releases
-   the commits after that one too. Both are expected when its `Commit` is step 1's `$candidate`.
+   and `headIsCandidate` refer to that commit), so the block says so and notes that a tag here releases
+   the commits after that one too. Both are expected when its `Commit` is the candidate step 1 printed.
    When no check failed (a check skipped on purpose, such as with `-SkipDisplay`, still counts),
    its last line is the tag command for exactly the tested commit
    ([release process](../CONTRIBUTING.md#release-process), step 6).
