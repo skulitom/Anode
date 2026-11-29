@@ -4,26 +4,38 @@
 
 CI covers everything that needs no seat (see the build and package validation below). The checks
 that need a real seat run in one command, `scripts\release-check.ps1`, on the release candidate:
-`main`'s newest commit with green Windows CI. The commit that set the version can be older and lack
-the fixes merged after it. It needs a free seat with nothing open you need, no game running in it,
-and the .NET 10 SDK, Node.js and Chrome installed. It takes the desktop lease, changes the seat's display (unless
-`-SkipDisplay`) and, on first use, installs Playwright under `artifacts` (a download).
+`main`'s newest commit, once its Windows build workflow is green. (The commit that set the version
+can be older and lack the fixes merged after it.) It needs a free seat with nothing open you need,
+no game running in it, and the .NET 10 SDK, Node.js and Chrome installed. It takes the desktop
+lease, changes the seat's display (unless `-SkipDisplay`) and, on first use, installs Playwright
+under `artifacts` (a download).
 
 1. **Build the candidate** (about 5 minutes):
 
    ```powershell
    git clone https://github.com/skulitom/Anode anode-X.Y.Z
    cd anode-X.Y.Z
-   $green = 'https://api.github.com/repos/skulitom/Anode/actions/workflows/build.yml/runs?branch=main&event=push&status=success&per_page=1'
-   $candidate = (Invoke-RestMethod $green).workflow_runs[0].head_sha
-   git checkout $candidate
-   git --no-pager log --oneline "vPREVIOUS..$candidate"
-   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -OutputDirectory artifacts\pkg-build -ArchiveDirectory artifacts\pkg-release -QuickTest -Package
    ```
 
-   `git log` (put the last release's tag in place of `vPREVIOUS`) prints what the release holds.
-   Every commit it prints belongs in the Scope of the release's section below. Add a missing one in
-   a pull request, merge it, and start again from the new candidate.
+   ```powershell
+   git fetch --quiet --tags origin main
+   $fetched = $LASTEXITCODE -eq 0
+   $candidate = git rev-parse origin/main
+   git checkout --quiet --detach $candidate
+   $runs = $null
+   $runs = Invoke-RestMethod "https://api.github.com/repos/skulitom/Anode/actions/workflows/build.yml/runs?head_sha=$candidate&event=push&status=success"
+   if ($fetched -and $runs.total_count -gt 0 -and (git rev-parse HEAD) -eq $candidate) {
+       git --no-pager log --oneline "$(git describe --tags --match 'v*' --abbrev=0)..HEAD"
+       Select-String '<Version>' src\Anode\Anode.csproj
+       powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -OutputDirectory artifacts\pkg-build -ArchiveDirectory artifacts\pkg-release -QuickTest -Package
+   } else { Write-Warning "No candidate: $candidate was not fetched or checked out, or has no green Windows build yet." }
+   ```
+
+   It builds nothing without a candidate: wait for the Windows build, or get it green, and run the
+   second block again in the same folder. Before the build it prints the commits since the last
+   release and the version. The version must be X.Y.Z, and every commit belongs in the Scope of the
+   release's section below: add a missing one in a pull request, which lists itself too, merge it,
+   and run the second block again.
 
 2. **Install it.** Close the agent apps and sessions that use Anode first; the installer stops
    rather than replace a running copy. `anode quit` closes every program in the seat.
@@ -62,8 +74,9 @@ and the .NET 10 SDK, Node.js and Chrome installed. It takes the desktop lease, c
 4. **Record and tag.** The evidence goes to `artifacts\release-check\<commit>\`: `summary.json`, each
    check's log and output, and `summary.txt`, the block it prints at the end. That block names the
    commit, the Anode version and each check's result; it goes into this record with the release.
-   The candidate is usually not the commit that set the version, so the block says so and notes
-   that a tag here releases the commits after that one too. Both are expected.
+   The candidate is usually not the commit that set the version (`summary.json`'s `candidateCommit`
+   and `headIsCandidate` mean that commit), so the block says so and notes that a tag here releases
+   the commits after that one too. Both are expected when its `Commit` is step 1's `$candidate`.
    When no check failed (a check skipped on purpose, such as with `-SkipDisplay`, still counts),
    its last line is the tag command for exactly the tested commit
    ([release process](../CONTRIBUTING.md#release-process), step 6).
@@ -87,12 +100,12 @@ live check) in CI and on any PC.
 - code cleanup: #93 (an unused default parameter on the CLI's validating `Connect` overload; no
   change in behaviour);
 - docs: #89 (the README, `llms.txt` and `docs/COMPARISON.md`: the refreshed Windows desktop
-  automation comparison), #94 (0.11.4's live validation record), #97 (this record), #99, #105 and
-  #108 (the README and `llms.txt` point at the Windows computer-use comparison and at the Claude
-  Code and Codex guides), #111 (the README and `docs/COMPARISON.md`: what a separate Windows
-  session adds), #112 (the by-hand `claude mcp add` and `codex mcp add` lines quote `--`, and this
-  file's live check takes `main`'s newest green commit; Compass B-062 and B-063) and #103, the
-  listing text (the one-line description in the server's `serverInfo`, `server.json`, the plugin,
+  automation comparison), #94 (0.11.4's live validation record), #97 (this record), #99 and #105
+  (the README and `llms.txt` point at the Windows computer-use comparison and the Claude Code
+  guide), #108 (the README points at the Codex and Orca guide), #111 (the README and
+  `docs/COMPARISON.md`: what a separate Windows session adds), #112 (the by-hand `claude mcp add`
+  and `codex mcp add` lines quote `--`, and this file's live check takes `main`'s newest commit once
+  it is green; Compass B-062 and B-063) and #103, the listing text (the one-line description in the server's `serverInfo`, `server.json`, the plugin,
   the MCPB manifest, Scoop and winget now reads "Background computer use on Windows for AI agents:
   GUI automation, screenshots and app testing."; the README's top, `llms.txt` and the skill's
   description use the same words, and `docs/CONNECTING-AGENTS.md` gains a paragraph on headless Claude Code runs; no

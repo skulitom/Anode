@@ -122,6 +122,8 @@ With the plugin, the names start with `mcp__plugin_anode_anode__` instead.
 codex mcp add anode "--" "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp
 ```
 
+Keep the quotes around `--` here too.
+
 That writes the command and arguments into `~/.codex/config.toml` (or `%CODEX_HOME%\config.toml`).
 Then add `tool_timeout_sec = 420` to the same table yourself, so a cold Windows seat can finish
 signing in; `anode configure codex` does this for you:
