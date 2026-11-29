@@ -15,6 +15,8 @@ listings now say what Anode is for. Anode's tools and commands are unchanged; th
   included 10.0.13. Upgrade to stay on a patched runtime; nothing else in Anode changes.
 - **Dependencies.** Seat audio uses NAudio.Wasapi 3.3.0 (was 3.2.0), and `anode setup`'s Remote
   Desktop service handling uses System.ServiceProcess.ServiceController 10.0.14 (was 10.0.13).
+- **Quoted `--` in the by-hand setup lines.** The docs' `claude mcp add` and `codex mcp add` lines
+  write `"--"`, because PowerShell drops a bare one when the client is an npm `.ps1` script.
 - **Says what it is for.** The one-line description in the server and its listings now reads
   "Background computer use on Windows for AI agents: GUI automation, screenshots and app testing.",
   and the skill's description opens with "Background computer use on Windows". Anode works as

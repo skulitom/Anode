@@ -57,8 +57,10 @@ The manual instructions below are alternatives to `anode configure`.
 ## 1. Claude Code
 
 ```powershell
-claude mcp add --transport stdio --scope user anode -- "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp
+claude mcp add --transport stdio --scope user anode "--" "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp
 ```
+
+Keep the quotes around `--`: PowerShell drops a bare one when the client is an npm `.ps1` script.
 
 `--scope user` (`-s user`) makes the seat available in every project. Drop it for `local` (this
 project only, the default), or use `--scope project` to write a `.mcp.json` that you commit and
@@ -117,7 +119,7 @@ With the plugin, the names start with `mcp__plugin_anode_anode__` instead.
 ## 2. Codex CLI
 
 ```powershell
-codex mcp add anode -- "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp
+codex mcp add anode "--" "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp
 ```
 
 That writes the command and arguments into `~/.codex/config.toml` (or `%CODEX_HOME%\config.toml`).

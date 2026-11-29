@@ -16,6 +16,9 @@
 - **Dependencies.** Seat audio uses NAudio.Wasapi 3.3.0 (was 3.2.0), and `anode setup`'s
   Remote Desktop service handling uses System.ServiceProcess.ServiceController 10.0.14 (was
   10.0.13). No change in behaviour.
+- **Quoted `--` in the by-hand setup lines.** The docs' `claude mcp add` and `codex mcp add` lines
+  write `"--"`, because PowerShell drops a bare one when the client is an npm `.ps1` script. The
+  dev channel's `claude` line then failed on `--channel`. `anode configure` was not affected.
 - **Says what it is for.** The one-line description that the server, the MCP Registry entry, the
   Claude Code plugin, the MCPB bundle, Scoop and winget show now reads "Background computer use on
   Windows for AI agents: GUI automation, screenshots and app testing.", and the skill's description
