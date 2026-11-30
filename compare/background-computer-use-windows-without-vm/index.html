@@ -11,9 +11,9 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Background computer use on Windows without a VM: Codex, Orca and a separate Windows session",
-  "description": "For Codex and Orca users on Windows who want an agent to test GUI apps without taking over their mouse, keyboard and screen and without a virtual machine: what Codex, Orca, Microsoft's MXC session containers, Agent Workspace and Windows Sandbox do, from their own docs read on 19 November 2026, how to register Anode with Codex, and what Anode's separate Windows session did in six measured runs on 15 November 2026.",
+  "description": "For Codex and Orca users on Windows who want an agent to test GUI apps without taking over their mouse, keyboard and screen and without a virtual machine: what Codex, Orca, Microsoft's MXC session containers, Agent Workspace and Windows Sandbox do, from their own docs read on 19 November 2026 (MXC's availability pages: 30 November), how to register Anode with Codex, and what Anode's separate Windows session did in six measured runs on 15 November 2026.",
   "datePublished": "2026-11-19",
-  "dateModified": "2026-11-19",
+  "dateModified": "2026-11-30",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/background-computer-use-windows-without-vm/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -65,13 +65,21 @@ Anode.</p>
 
 <p class="note"><strong>We make Anode.</strong> Codex is OpenAI's, Orca is Stably AI's and MXC, Agent Workspace and
 Windows Sandbox are Microsoft's; we are not affiliated with any of them. Everything about them below comes from their own
-docs, posts and issues, read on 19 November 2026 and linked, and we ran none of those features. Our numbers come from
+docs, posts and issues, read on 19 November 2026 (MXC's OS-support and availability pages and README, and Microsoft's pages for the updates they name: 30 November) and linked,
+and we ran none of those features. Our numbers come from
 the six recorded runs published with our <a href="../claude-code-background-computer-use-windows/">Claude Code
 guide</a>, where the data and the commands to repeat them are. If we got something wrong,
 <a href="https://github.com/skulitom/Anode/issues/new">open an issue</a> and we will correct it.</p>
 
+<p class="meta">Corrected 30 November 2026: the page said MXC's session-container backend calls a preview API behind an internal
+flag and left out MXC's OS-support page, which lists the Windows builds session isolation needs, and the availability page MXC added
+on 20 November, which says the build alone doesn't make it available; both are now in the short answer, the table and the section on
+Microsoft. It also said we "couldn't run" MXC and Agent Workspace, where it should have said we ran neither. The
+<code>codex mcp add</code> line now quotes <code>--</code>, as Anode's docs do since 29 November. MXC's README, Microsoft's pages for the two updates, and Anode's docs
+and pull request 112 were read that day too; the rest of the page rests on the reading of 19 November.</p>
+
 <p class="meta">Last checked: 19 November 2026 (runs: 15 November) · Anode 0.11.4 · Orca 1.4.264 · MXC 1.1.0 (docs
-of 18 November) · Windows 11 Pro 25H2 (build 26200) · Next check by 19 December 2026, or sooner when Codex, Orca, MXC
+of 18 November; OS-support and availability pages read 30 November) · Windows 11 Pro 25H2 (build 26200) · Next check by 19 December 2026, or sooner when Codex, Orca, MXC
 or Agent Workspace changes how agents use a Windows desktop.</p>
 
 <h2 id="short-answer">The short answer</h2>
@@ -91,13 +99,15 @@ go through UI Automation without moving your pointer, but coordinate clicks, dra
 you allow it to bring the window to the front (<a href="#orca">details</a>).</li>
 <li><strong>If you are waiting for Windows to do it:</strong> Agent Workspace, a separate session for agents, is still a
 private preview for Windows Insiders, and Microsoft's Ignite posts of 17 November don't mention it. MXC is generally
-available, but its session-container backend calls a preview Windows API behind an internal feature flag, and its design
+available, but its session-container backend calls a preview Windows API behind an internal feature flag. MXC's <a href="https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md#releases">OS-support page</a> lists session isolation from builds 26100.9550 (Windows 11 24H2), 26200.9550 (25H2), 26300.9550 (26H2) and 28000.3086 (26H1), the non-security preview updates of 22 September 2026, and a
+<a href="https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md">page added on 20 November</a> says Windows can still leave it off on such a device. MXC's design
 docs describe a session whose windows can't be seen from yours and where synthetic input is denied
 (<a href="#microsoft">details</a>).</li>
 </ul>
 
 <h2 id="compared">Each option, from its own docs</h2>
-<p class="muted">Read on 19 November 2026; we ran none of these except Anode.</p>
+<p class="muted">Read on 19 November 2026 (MXC's OS-support and availability pages, and Microsoft's pages for the updates: 30 November); we ran none of these except
+Anode.</p>
 <div class="wrap">
 <table>
 <thead>
@@ -107,7 +117,7 @@ docs describe a session whose windows can't be seen from yours and where synthet
 <tr><th scope="row">Codex's computer use</th><td>Your active desktop</td><td>Taken: it will "move the pointer, type, and take over the foreground while the task runs"</td><td>Yes</td><td>ChatGPT desktop app, a supported region, ChatGPT Work or Codex</td></tr>
 <tr><th scope="row">Codex's computer use in a Windows VM</th><td>The VM's desktop</td><td>Yours stay free: OpenAI says computer use then "takes over the VM instead of your main desktop"</td><td>Yes, inside the VM</td><td>A VM with Windows and the ChatGPT app installed in it</td></tr>
 <tr><th scope="row">Orca's computer use (Windows, beta)</th><td>Your desktop</td><td>Kept for element actions through UI Automation; the window comes forward for coordinate clicks, drags and keys, and some apps (WPF) come forward on their own</td><td>Yes; mouse and keys only with <code>--restore-window</code></td><td>Orca (its docs of 15 November; 1.4.264 is current)</td></tr>
-<tr><th scope="row">MXC session container</th><td>A separate session under a fresh Windows account</td><td>Not touched, by its docs</td><td>Not by synthetic input: its design docs say <code>SendInput</code> returns <code>ERROR_ACCESS_DENIED</code> there</td><td>Windows 11; its OS API is "gated on an internal Windows feature flag"</td></tr>
+<tr><th scope="row">MXC session container</th><td>A separate session under a fresh Windows account</td><td>Not touched, by its docs</td><td>Not by synthetic input: its design docs say <code>SendInput</code> returns <code>ERROR_ACCESS_DENIED</code> there</td><td>Windows 11; its OS API is "gated on an internal Windows feature flag". MXC's <a href="https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md#releases">OS-support page</a> lists session isolation from builds 26100.9550 (24H2), 26200.9550 (25H2), 26300.9550 (26H2) and 28000.3086 (26H1), the preview updates of 22 September 2026; a <a href="https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md">page added on 20 November</a> says Windows can still leave it off</td></tr>
 <tr><th scope="row">Agent Workspace</th><td>A separate session under an agent account</td><td>Not touched, by its docs (its own desktop)</td><td>Yes: Microsoft says agents there "interact with software, just like people"; the feature it names as using it is Copilot Actions</td><td>A private preview for Windows Insiders (support page of December 2025)</td></tr>
 <tr><th scope="row">Windows Sandbox</th><td>A disposable VM</td><td>Yours stay free</td><td>Yes, inside it</td><td>Pro, Enterprise or Education; your installed software isn't inside it</td></tr>
 <tr><th scope="row">Anode's seat</th><td>A child session running as you</td><td>Not touched in our runs (<a href="#measured">measured</a>)</td><td>Yes, through Anode's tools: UI Automation, clicks, typing and screenshots</td><td>Windows 10/11 Pro, Enterprise or Education, x64; not Home</td></tr>
@@ -117,14 +127,17 @@ docs describe a session whose windows can't be seen from yours and where synthet
 
 <h2 id="codex">Set it up with Codex</h2>
 <p>From Anode 0.11.4's README and
-<a href="https://github.com/skulitom/Anode/blob/v0.11.4/docs/CONNECTING-AGENTS.md#2-codex-cli">connecting Codex</a>; we
-didn't run these steps with Codex for this page.</p>
+<a href="https://github.com/skulitom/Anode/blob/v0.11.4/docs/CONNECTING-AGENTS.md#2-codex-cli">connecting Codex</a>, except the
+quoted <code>--</code>, which is from Anode's docs of 29 November; we didn't run these steps with Codex for this page.</p>
 <ol>
 <li><strong>Install and set up Anode</strong> with the install commands in its
 <a href="https://github.com/skulitom/Anode#readme">README</a> (its installer checks the release archive's SHA-256), then run <code>anode setup</code> once and approve its
 administrator prompt. It turns on Remote Desktop and child sessions, and can restart Remote Desktop Services.</li>
 <li><strong>Register it with the Codex CLI:</strong> <code>anode configure codex | Out-Host</code>. By hand, it is
-<pre><code>codex mcp add anode -- "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp</code></pre>
+<pre><code>codex mcp add anode "--" "$env:LOCALAPPDATA\Programs\Anode\anode.exe" mcp</code></pre>
+(keep the quotes around <code>--</code>: PowerShell drops a bare one when the client is an npm <code>.ps1</code> script,
+by <a href="https://github.com/skulitom/Anode/blob/05078cca9d11332a84b47456fe0e657857ae2817/docs/CONNECTING-AGENTS.md#1-claude-code">Anode's docs</a>; in a
+<a href="https://github.com/skulitom/Anode/pull/112">test of 29 November</a> Codex 0.172.0 registered the unquoted line too; <code>codex mcp get anode</code> shows the entry you have)
 plus <code>tool_timeout_sec = 420</code> in the <code>[mcp_servers.anode]</code> table of
 <code>~/.codex/config.toml</code>: Codex's default tool timeout is 60 seconds, shorter than Anode's startup wait.
 <code>anode start --hidden</code> before the first request avoids that wait too. <code>codex mcp remove anode</code>
@@ -187,8 +200,8 @@ of the runs (182 bursts of input).</li>
 <li><strong>Codex or Orca driving Anode.</strong> Our runs used Claude Code. Anode's tools are the same MCP server for
 any client, but a different model may choose different tools; we haven't measured that.</li>
 <li><strong>Codex's own computer use inside Anode's seat,</strong> or in a VM. We didn't run either.</li>
-<li><strong>MXC or Agent Workspace.</strong> We read their docs; we couldn't run them (one is gated, the other a private
-preview).</li>
+<li><strong>MXC or Agent Workspace.</strong> We read their docs and ran neither; we didn't check whether session isolation is available
+on our test PC. Agent Workspace is a private preview.</li>
 <li><strong>Speed or cost against a VM.</strong> Not measured.</li>
 <li><strong>Other apps and PCs.</strong> One small app on one PC, Windows 11 Pro.</li>
 </ul>
@@ -218,13 +231,20 @@ while the session's windows are "unreachable and invisible" from yours;</li>
 <li>this backend rejects every filesystem and UI policy field, and requires the network to be left fully open (the same
 docs).</li>
 </ul>
+<p>MXC's user-facing docs (read on 30 November) say where it is available: its <a href="https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md#releases">OS-support page</a> at 1.1.0 lists session isolation from
+builds 26100.9550 (Windows 11 24H2), 26200.9550 (25H2), 26300.9550 (26H2) and 28000.3086 (26H1), the non-security preview updates of 22 September 2026
+(<a href="https://support.microsoft.com/en-us/servicing/os/windows-11/2026/09/kb5124010-windows-11-24h2-25h2-update">KB5124010</a> and, for 26H1,
+<a href="https://support.microsoft.com/en-us/servicing/os/windows-11/2026/09/kb5124006-windows-11-26h1-update">KB5124006</a>). A <a href="https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md">page added on 20 November</a> says Windows "can leave [isolation sessions] disabled on a device that meets that build, so two
+devices on the same build can differ", that "MXC cannot enable them", and that the process that creates the sessions must run under an
+interactive Windows sign-in, in that user's session; <code>wxc-exec --probe</code> reports whether they are available. MXC's
+<a href="https://github.com/microsoft/mxc/blob/v1.1.0/README.md">README</a> doesn't mark this backend experimental, as it does Windows Sandbox's.</p>
 <p><strong>So, from the documents:</strong> a session container gives an agent's commands what Anode's seat doesn't, a
 fresh Windows account that can't reach your per-user data (though, by those docs, with no filesystem or UI policy and the
 network open). Anode's seat gives what a
 session container's docs say it doesn't: a desktop the agent can see in screenshots and drive with clicks and typing.</p>
 
 <h3>Agent Workspace</h3>
-<p>Microsoft's support page (last updated 5 December 2025, read today) says agent workspace "runs in a separate Windows
+<p>Microsoft's support page (last updated 5 December 2025, read on 19 November) says agent workspace "runs in a separate Windows
 session", that "Each agent operates using its own account", and that it is "available in a private preview for Windows
 Insiders in a release coming soon"; the page hasn't changed since. It also says agent connectors running in the workspace are "now available on preview
 builds 26100.7344+". It names Copilot Actions as the feature that uses
