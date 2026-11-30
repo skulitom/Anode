@@ -6,7 +6,8 @@ problems in other ways, and some of them suit a job better. This page says which
 can.
 
 Facts about the other tools come from their own pages and repositories, **read on 8 October 2026**
-(Windows-MCP's stars and supported Windows versions re-read on 16 October 2026).
+(Windows-MCP's stars and supported Windows versions re-read on 16 October 2026; MXC's docs and Microsoft's update pages
+read on 29 and 30 November 2026).
 They change often, so follow the links before you decide. Corrections are welcome as an
 [issue](https://github.com/skulitom/Anode/issues/new?template=bug_report.yml).
 
@@ -143,7 +144,7 @@ starts with non-interactive sessions
 ([Windows Developer Blog](https://blogs.windows.com/windowsdeveloper/2026/06/02/windows-platform-security-for-ai-agents/)).
 Its [MXC SDK](https://github.com/microsoft/mxc) reached 1.0 on 7 October 2026, and its
 [OS-support page](https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md)
-lists session isolation from builds 26100.9550 (24H2), 26200.9550 (25H2),
+lists session isolation from builds 26100.9550 (Windows 11 24H2), 26200.9550 (25H2),
 26300.9550 (26H2) and 28000.3086 (26H1), the preview updates of 22 September 2026, though
 [a later page](https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md)
 says Windows can still leave it off. By the docs of 1.1.0 (read 29 November 2026), a program in its session container
