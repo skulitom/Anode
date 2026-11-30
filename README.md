@@ -154,7 +154,8 @@ provider"](https://github.com/vercel-labs/agent-desktop/blob/v1.3.1/apps/docs/co
 can drive another PC. MXC is a sandbox for commands rather than a computer-use tool: its session container runs under
 a fresh Windows account, while Anode's seat runs as you and is not a security sandbox. MXC's
 [OS-support page](https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md)
-lists session isolation from the September 2026 updates of Windows 11 24H2, 25H2, 26H1 and 26H2, and
+lists session isolation from builds 26100.9550 (24H2), 26200.9550 (25H2),
+26300.9550 (26H2) and 28000.3086 (26H1), the preview updates of 22 September 2026, and
 [a later page](https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md)
 says Windows can still leave it off. Anode doesn't run on Windows Home, and agents take turns in one seat; BgDesk uses
 the same kind of session with several agents at once ([when to use which](docs/COMPARISON.md)).

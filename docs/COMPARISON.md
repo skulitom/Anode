@@ -143,7 +143,8 @@ starts with non-interactive sessions
 ([Windows Developer Blog](https://blogs.windows.com/windowsdeveloper/2026/06/02/windows-platform-security-for-ai-agents/)).
 Its [MXC SDK](https://github.com/microsoft/mxc) reached 1.0 on 7 October 2026, and its
 [OS-support page](https://github.com/microsoft/mxc/blob/v1.1.0/docs/backends/process-container/os-version-support.md)
-lists session isolation from the September 2026 updates of Windows 11 24H2, 25H2, 26H1 and 26H2, though
+lists session isolation from builds 26100.9550 (24H2), 26200.9550 (25H2),
+26300.9550 (26H2) and 28000.3086 (26H1), the preview updates of 22 September 2026, though
 [a later page](https://github.com/microsoft/mxc/blob/df29980a3202f0c4c14cc75c0e188b5965d284fd/docs/backends/isolation-session/availability.md)
 says Windows can still leave it off. By the docs of 1.1.0 (read 29 November 2026), a program in its session container
 can open windows, but they are "unreachable and invisible" from your session, and input injection is blocked: `SendInput`
