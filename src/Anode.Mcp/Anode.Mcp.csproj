@@ -25,6 +25,7 @@
   </Target>
 
   <ItemGroup>
+    <Compile Include="../Anode/Mcp/McpEnvelope.cs" Link="Mcp/McpEnvelope.cs" />
     <Compile Include="../Anode/Mcp/McpSession.cs" Link="Mcp/McpSession.cs" />
     <Compile Include="../Anode/Mcp/Tools.cs" Link="Mcp/Tools.cs" />
     <Compile Include="../Anode/Core/Display/DisplayMode.Limits.cs" Link="Core/Display/DisplayMode.Limits.cs" />

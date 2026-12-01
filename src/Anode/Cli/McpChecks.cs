@@ -474,6 +474,346 @@ internal static class McpChecks
         return "protocol negotiation, duplicate fields, invalid Unicode, envelopes, notifications and arguments validated before actions";
     }
 
+    private const string ModernVersion = "2026-07-28", MetaPrefix = "io.modelcontextprotocol/";
+    private const string ProtocolKey = MetaPrefix + "protocolVersion", CapabilitiesKey = MetaPrefix + "clientCapabilities",
+        ClientKey = MetaPrefix + "clientInfo", LevelKey = MetaPrefix + "logLevel", ServerKey = MetaPrefix + "serverInfo";
+    private static readonly string[] Protocols = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", ModernVersion];
+
+    private static JsonObject Meta() => new() { [ProtocolKey] = ModernVersion, [CapabilitiesKey] = new JsonObject() };
+    private static JsonObject ErrorBody(int code, string message) => new() { ["code"] = code, ["message"] = message };
+    private static JsonArray ExpectedVersions() => new(Protocols.Select(v => (JsonNode?)v).ToArray());
+    private static JsonObject ExpectedServer(bool full = false)
+    {
+        var server = new JsonObject { ["name"] = "anode", ["version"] = typeof(McpChecks).Assembly.GetName().Version!.ToString(3) };
+        if (full)
+        {
+            server["title"] = "Anode background Windows desktop";
+            server["description"] = AgentGuide.Description;
+            server["websiteUrl"] = Core.Util.Links.Repository;
+        }
+        return server;
+    }
+
+    private static void CheckComplete(string label, JsonObject? result, JsonObject expected, bool cacheable = false, bool discover = false)
+    {
+        Require(result?["resultType"]?.GetValue<string>() == "complete", $"{label}: resultType");
+        var body = (JsonObject)expected.DeepClone();
+        body["resultType"] = "complete";
+        if (cacheable)
+        {
+            Require(JsonNode.DeepEquals(result!["ttlMs"], 0), $"{label}: ttlMs");
+            Require(JsonNode.DeepEquals(result["cacheScope"], "private"), $"{label}: cacheScope");
+            body["ttlMs"] = 0;
+            body["cacheScope"] = "private";
+        }
+        if (body["_meta"] is null) body["_meta"] = new JsonObject();
+        body["_meta"]![ServerKey] = ExpectedServer(discover);
+        Require(JsonNode.DeepEquals(result, body), $"{label}: result body or serverInfo");
+    }
+
+    public static async Task<string> Protocol2026()
+    {
+        await EnvelopeFields();
+        await ModernMethods();
+        await ModernCancellation();
+        return "stateless discovery, envelope fields, both wire formats, identity, queued calls and cancellation";
+    }
+
+    private static async Task EnvelopeFields()
+    {
+        using var input = new Input();
+        using var output = new Output();
+        int actions = 0, identities = 0;
+        Task running = new McpSession((_, _, _) =>
+        {
+            actions++;
+            return Task.FromResult(new JsonObject());
+        }, (_, _) => identities++).RunAsync(input, output);
+        const string malformed = "request _meta is missing or has malformed required fields: ";
+        async Task Check(string label, string line, JsonObject? error = null, bool modern = false)
+        {
+            input.Send(line);
+            var reply = await output.Next();
+            if (error is not null)
+            {
+                JsonNode? id = error.Int("code") is -32600 or -32700 ? null : JsonValue.Create(1);
+                var expected = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["error"] = error };
+                Require(JsonNode.DeepEquals(expected, reply), $"{label}: expected {error.ToJsonString()}");
+            }
+            else if (modern) CheckComplete(label, reply.Obj("result"), new JsonObject());
+            else Require(reply.ToJsonString() == """{"jsonrpc":"2.0","id":1,"result":{}}""", $"{label}: legacy ping bytes");
+        }
+        Task Ping(string label, JsonNode? meta, bool modern = false) => Check(label,
+            Request(1, "ping", new JsonObject { ["_meta"] = meta }), modern: modern);
+        Task Invalid(string label, JsonObject meta, params string[] fields)
+        {
+            var tool = Tool("seat_status", new JsonObject());
+            tool["_meta"] = meta;
+            return Check(label, Request(1, "tools/call", tool), ErrorBody(-32602, malformed + string.Join(", ", fields)));
+        }
+        try
+        {
+            foreach (string raw in new[] { "{}", "null", "[]", "false", """{"progressToken":{}}""", """{"extension":1}""" })
+                await Ping($"unmarked _meta {raw}", JsonNode.Parse(raw));
+            var missingVersion = Meta();
+            missingVersion.Remove(ProtocolKey);
+            await Invalid("missing protocolVersion", missingVersion, ProtocolKey);
+            var missingCaps = Meta();
+            missingCaps.Remove(CapabilitiesKey);
+            await Invalid("missing clientCapabilities", missingCaps, CapabilitiesKey);
+            foreach (string raw in new[] { "{}", """{"_meta":null}""", """{"_meta":42}""", """{"_meta":{"progressToken":0}}""" })
+                await Check("discovery requires _meta", Request(1, "server/discover", JsonNode.Parse(raw)),
+                    ErrorBody(-32602, malformed + ProtocolKey + ", " + CapabilitiesKey));
+            foreach (var (key, values) in new (string, string[])[]
+            {
+                (ProtocolKey, ["null", "7", "{}"]),
+                (CapabilitiesKey, ["null", "false", "[]", "\"\"", """{"experimental":null}""", """{"experimental":{"x":1}}""",
+                    """{"extensions":[]}""", """{"extensions":{"x":null}}""", """{"roots":42}""", """{"roots":{"listChanged":0}}""",
+                    """{"sampling":null}""", """{"sampling":{"context":[]}}""", """{"sampling":{"tools":false}}""",
+                    """{"elicitation":[]}""", """{"elicitation":{"form":null}}""", """{"elicitation":{"form":{"applyDefaults":1}}}""",
+                    """{"elicitation":{"url":null}}"""]),
+                (ClientKey, ["null", "[]", "{}", "\"\"", """{"name":"a"}""", """{"version":"1"}""", """{"name":1,"version":"1"}""",
+                    """{"name":"a","version":null}"""]),
+                (LevelKey, ["null", "1", "\"\"", "\"INFO\""]),
+                ("progressToken", ["null", "{}", "true", "1e9999"])
+            })
+                foreach (string raw in values)
+                {
+                    var meta = Meta();
+                    meta[key] = JsonNode.Parse(raw);
+                    await Invalid($"{key} = {raw}", meta, key);
+                }
+            foreach (string fields in new[] { """{"title":null}""", """{"websiteUrl":false}""", """{"description":1}""",
+                """{"icons":{}}""", """{"icons":[null]}""", """{"icons":[{}]}""", """{"icons":[{"src":0}]}""",
+                """{"icons":[{"src":"","mimeType":false}]}""", """{"icons":[{"src":"","sizes":{}}]}""",
+                """{"icons":[{"src":"","sizes":[1]}]}""", """{"icons":[{"src":"","theme":"auto"}]}""" })
+            {
+                var client = JsonNode.Parse(fields)!.AsObject();
+                client["name"] = "test";
+                client["version"] = "1";
+                var meta = Meta();
+                meta[ClientKey] = client;
+                await Invalid($"clientInfo {fields}", meta, ClientKey);
+            }
+            var allNull = new JsonObject { ["progressToken"] = null, [LevelKey] = null, [ClientKey] = null,
+                [CapabilitiesKey] = null, [ProtocolKey] = null };
+            await Invalid("malformed field order", allNull, ProtocolKey, CapabilitiesKey, ClientKey, LevelKey, "progressToken");
+            foreach (string version in new[] { "", "2099-01-01", "quoted \"\\\n\0\u2028\U0001F680" })
+            {
+                allNull[ProtocolKey] = version;
+                var error = ErrorBody(-32022, $"Unsupported protocol version: {version}");
+                error["data"] = new JsonObject { ["supported"] = ExpectedVersions(), ["requested"] = version };
+                await Check($"unsupported version '{version}'", Request(1, "unknown", new JsonObject { ["_meta"] = allNull.DeepClone() }), error);
+            }
+            foreach (string version in Protocols[..^1])
+            {
+                allNull[ProtocolKey] = version;
+                await Ping($"older version {version}", allNull.DeepClone());
+                await Check($"older discovery {version} validates", Request(1, "server/discover", new JsonObject { ["_meta"] = allNull.DeepClone() }),
+                    ErrorBody(-32602, malformed + string.Join(", ", CapabilitiesKey, ClientKey, LevelKey, "progressToken")));
+            }
+            foreach (string line in new[] { "[]", "[{}]", "null", "1", Request(1, "ping").Replace("\"id\":1", "\"id\":[]") })
+                await Check("invalid request", line, ErrorBody(-32600, "Invalid request"));
+            await Check("params before discovery", Request(1, "server/discover", new JsonArray()), ErrorBody(-32602, "params must be an object"));
+            foreach (string raw in new[] { """{"progressToken":1,"progressToken":2}""", """{"io.modelcontextprotocol/protocolVersion":"\uD800"}""" })
+                await Check("parse before envelope", """{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":""" + raw + "}}",
+                    ErrorBody(-32700, "Parse error"));
+            Require(actions == 0 && identities == 0, "invalid or legacy envelopes dispatched or identified a client");
+
+            var rich = Meta();
+            rich[CapabilitiesKey] = JsonNode.Parse("""{"experimental":{"x":{}},"extensions":{"ui":{"mimeTypes":7}},"roots":{"listChanged":false},"sampling":{"context":{},"tools":{}},"elicitation":{"form":{"applyDefaults":true},"url":{}},"unknown":0}""");
+            rich[ClientKey] = JsonNode.Parse("""{"name":"","version":"","title":"","websiteUrl":"","description":"","icons":[{"src":"","mimeType":"","theme":"light","sizes":[""]},{"src":"","theme":"dark"}]}""");
+            foreach (string level in new[] { "debug", "info", "notice", "warning", "error", "critical", "alert", "emergency" })
+            {
+                rich[LevelKey] = level;
+                await Ping($"valid logLevel {level}", rich.DeepClone(), modern: true);
+            }
+            foreach (string token in new[] { "\"\"", "\"abc\"", "-1.25e3", "0", "1.79e308" })
+            {
+                rich["progressToken"] = JsonNode.Parse(token);
+                await Ping($"valid progressToken {token}", rich.DeepClone(), modern: true);
+            }
+        }
+        finally { input.Complete(); await running; }
+    }
+
+    private static async Task ModernMethods()
+    {
+        using var input = new Input();
+        using var output = new Output();
+        var identities = new List<(string?, string)>();
+        var shared = McpSession.TextResult("typed");
+        shared["_meta"] = new JsonObject { ["extension"] = 42, [ServerKey] = new JsonObject { ["name"] = "handler" } };
+        var original = (JsonObject)shared.DeepClone();
+        int actions = 0;
+        Task running = new McpSession((name, args, _) =>
+        {
+            if (name == "seat_type" && args.Str("text") == "throw") throw new InvalidOperationException("injected failure");
+            Require(name == "seat_type" && JsonNode.DeepEquals(args, JsonNode.Parse("""{"text":"ok"}""")), "handler arguments include envelope data");
+            actions++;
+            return Task.FromResult(shared);
+        }, (name, version) => identities.Add((name, version))).RunAsync(input, output);
+        int id = 0;
+        async Task<string> Send(string method, JsonObject parameters)
+        {
+            input.Send(Request(++id, method, parameters));
+            return await output.NextLine();
+        }
+        static JsonObject Named(string name)
+        {
+            var meta = Meta();
+            meta[ClientKey] = new JsonObject { ["name"] = name, ["version"] = "1" };
+            return meta;
+        }
+        try
+        {
+            foreach (string method in new[] { "tools/call", "server/discover", "notifications/initialized" })
+                foreach (var meta in new[] { Named("ignored"), new JsonObject { [ProtocolKey] = false } })
+                {
+                    var parameters = Tool("seat_status", new JsonObject());
+                    parameters["_meta"] = meta;
+                    input.Send(new JsonObject { ["jsonrpc"] = "2.0", ["method"] = method, ["params"] = parameters }.ToJsonString());
+                }
+            var caps = new JsonObject { ["tools"] = new JsonObject(), ["prompts"] = new JsonObject() };
+            var discover = new JsonObject { ["supportedVersions"] = ExpectedVersions(), ["capabilities"] = caps.DeepClone(),
+                ["instructions"] = AgentGuide.Instructions };
+            (string, string, JsonObject, JsonObject, bool)[] cases =
+            {
+                ("ping", "ping", new(), new(), false),
+                ("tools/list", "tools/list", new(), new() { ["tools"] = Tools.Definitions() }, false),
+                ("prompts/list", "prompts/list", new(), new() { ["prompts"] = AgentGuide.Prompts() }, false),
+                ("prompts/get", "prompts/get", new() { ["name"] = "desktop_test" }, AgentGuide.Prompt("desktop_test")!, false),
+                ("guide", "tools/call", Tool("anode_guide", new JsonObject()), McpSession.TextResult(AgentGuide.Text), false),
+                ("queued call", "tools/call", Tool("seat_type", new JsonObject { ["text"] = "ok" }), original, false),
+                ("handler exception", "tools/call", Tool("seat_type", new JsonObject { ["text"] = "throw" }), McpSession.TextResult("injected failure", true), false),
+                ("invalid arguments", "tools/call", Tool("seat_type", new JsonObject()), McpSession.TextResult("arguments.text is required.", true), false),
+                ("unknown tool", "tools/call", Tool("unknown", new JsonObject()), ErrorBody(-32602, "Unknown tool 'unknown'."), true),
+                ("unknown method", "unknown", new(), ErrorBody(-32601, "Method 'unknown' is not implemented."), true),
+                ("unknown prompt", "prompts/get", new() { ["name"] = "unknown" },
+                    ErrorBody(-32602, "Unknown prompt 'unknown'. Use desktop_test or desktop_guide."), true)
+            };
+            // Exercise the same legacy lines on a fresh connection and after the modern client.
+            foreach (bool modern in new[] { false, true, false })
+            {
+                if (modern)
+                {
+                    foreach (string version in Protocols.Reverse())
+                    {
+                        var meta = Meta();
+                        meta[ProtocolKey] = version;
+                        var reply = JsonLine.Parse(await Send("server/discover", new JsonObject { ["_meta"] = meta }))!;
+                        Require(reply.Int("id") == id && reply.Count == 3, "discovery response id or notification reply");
+                        CheckComplete("discovery", reply.Obj("result"), discover, cacheable: true, discover: true);
+                        Require(identities.SequenceEqual([(null, ModernVersion)]), "first unnamed client identity or repeated pair");
+                    }
+                }
+                foreach (var (label, method, parameters, body, error) in cases)
+                {
+                    var args = (JsonObject)parameters.DeepClone();
+                    if (modern) args["_meta"] = Named("first");
+                    string line = await Send(method, args);
+                    if (modern && !error)
+                    {
+                        var reply = JsonLine.Parse(line)!;
+                        Require(reply.Int("id") == id && reply.Count == 3 && reply.Str("jsonrpc") == "2.0", $"{label}: response envelope");
+                        CheckComplete(label, reply.Obj("result"), body, method is "tools/list" or "prompts/list");
+                    }
+                    else
+                    {
+                        var expected = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, [error ? "error" : "result"] = body.DeepClone() };
+                        Require(line == JsonLine.Serialize(expected), $"{label}: legacy or protocol error bytes");
+                    }
+                }
+            }
+            Require(actions == 3 && shared.Parent is null && JsonNode.DeepEquals(shared, original), "handler-owned result changed or unexpected tool dispatched");
+            var sameClient = Named("first");
+            sameClient[ClientKey]!["version"] = "2";
+            await Send("ping", new JsonObject { ["_meta"] = sameClient });
+            await Send("ping", new JsonObject { ["_meta"] = Named("second") });
+            var init = new JsonObject { ["protocolVersion"] = "2025-03-26", ["capabilities"] = new JsonObject(),
+                ["clientInfo"] = new JsonObject { ["name"] = "legacy" }, ["_meta"] = new JsonObject { [ProtocolKey] = "bad" } };
+            var initialized = JsonLine.Parse(await Send("initialize", init))!;
+            Require(JsonNode.DeepEquals(initialized["result"], new JsonObject { ["protocolVersion"] = "2025-03-26",
+                ["capabilities"] = caps, ["serverInfo"] = ExpectedServer(true), ["instructions"] = AgentGuide.Instructions }), "initialize after modern discovery");
+            await Send("ping", new JsonObject { ["_meta"] = Named("second") });
+            Require(identities.SequenceEqual([(null, ModernVersion), ("first", ModernVersion), ("second", ModernVersion),
+                ("legacy", "2025-03-26"), ("second", ModernVersion)]), "changed client identity or initialize callback");
+        }
+        finally { input.Complete(); await running; }
+        Require(output.Lines.Count == id, "notification produced an extra reply");
+    }
+
+    private static async Task ModernCancellation()
+    {
+        using var input = new Input();
+        using var output = new Output();
+        var started = Channel.CreateUnbounded<string>();
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseStop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        (string?, string)? identity = null;
+        Task running = new McpSession(async (name, args, token) =>
+        {
+            Require(identity == ("worker", ModernVersion), "tool queued before identity callback");
+            string text = args.Str("text") ?? name;
+            started.Writer.TryWrite(text);
+            if (name == "seat_stop") { await releaseStop.Task.WaitAsync(token); return McpSession.TextResult("stopped"); }
+            try { await Task.Delay(Timeout.Infinite, token); }
+            finally { if (text == "silent") cancelled.TrySetResult(); }
+            return new JsonObject();
+        }, (name, version) => identity = (name, version)).RunAsync(input, output);
+        var meta = Meta();
+        meta[ClientKey] = new JsonObject { ["name"] = "worker", ["version"] = "1" };
+        void Send(int id, string method, JsonObject parameters)
+        {
+            parameters["_meta"] = meta.DeepClone();
+            input.Send(Request(id, method, parameters));
+        }
+        void Type(int id, string text) => Send(id, "tools/call", Tool("seat_type", new JsonObject { ["text"] = text }));
+        async Task Started(string text) => Require(await started.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3)) == text,
+            $"{text}: tool dispatch order or identity");
+        try
+        {
+            Type(1, "silent");
+            await Started("silent");
+            input.Send(new JsonObject { ["jsonrpc"] = "2.0", ["method"] = "notifications/cancelled",
+                ["params"] = new JsonObject { ["requestId"] = 1, ["_meta"] = new JsonObject { [ProtocolKey] = null } } }.ToJsonString());
+            await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Type(2, "active");
+            await Started("active");
+            Type(2, "duplicate");
+            var duplicate = await output.Next();
+            Require(duplicate.Int("id") == 2 && JsonNode.DeepEquals(duplicate["error"], ErrorBody(-32600, "Request id is already in progress")),
+                "duplicate id in progress");
+            Type(3, "queued");
+            input.Send(Request(7, "tools/call", Tool("seat_type", new JsonObject { ["text"] = "legacy queued" })));
+            Send(4, "ping", new());
+            var ping = await output.Next();
+            Require(ping.Int("id") == 4, "ping waited behind 2026 call");
+            CheckComplete("busy ping", ping.Obj("result"), new());
+            Send(5, "tools/call", Tool("seat_stop", new JsonObject()));
+            await Started("seat_stop");
+            Type(6, "during stop");
+            var waiting = new HashSet<int> { 2, 3, 6, 7 };
+            while (waiting.Count > 0)
+            {
+                var reply = await output.Next();
+                int id = reply.Int("id") ?? 0;
+                Require(waiting.Remove(id), "unexpected cancellation reply");
+                string message = id == 6 ? "The seat is stopping. Wait for seat_stop to finish before issuing another command."
+                    : "Request cancelled by seat_stop. Actions already sent may have executed.";
+                var expected = McpSession.TextResult(message, true);
+                if (id == 7) Require(JsonNode.DeepEquals(reply["result"], expected), "legacy cancellation after a modern stop");
+                else CheckComplete(id == 6 ? "call during stop" : "stop cancellation", reply.Obj("result"), expected);
+            }
+            releaseStop.TrySetResult();
+            var stop = await output.Next();
+            Require(stop.Int("id") == 5, "stop response id");
+            CheckComplete("seat_stop", stop.Obj("result"), McpSession.TextResult("stopped"));
+        }
+        finally { releaseStop.TrySetResult(); input.Complete(); await running.WaitAsync(TimeSpan.FromSeconds(3)); }
+        Require(!started.Reader.TryRead(out _) && output.Lines.Count == 7, "cancelled notification replied or cancelled tool ran");
+    }
+
     public static async Task<string> StopAndCancellation()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -638,6 +978,7 @@ internal static class McpChecks
             _lines.Writer.TryWrite(value!);
             return Task.CompletedTask;
         }
-        public async Task<JsonObject> Next() => JsonLine.Parse(await _lines.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3)))!;
+        public Task<string> NextLine() => _lines.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        public async Task<JsonObject> Next() => JsonLine.Parse(await NextLine())!;
     }
 }

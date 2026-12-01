@@ -121,11 +121,14 @@ live check) in CI and on any PC.
 - directory checks: `src/Anode.Mcp` and a `Dockerfile` build the MCP host for Linux, where it lists
   the tools and answers every tool call with "Anode needs Windows 10 or 11" (#110, Compass B-049).
   In the Windows build this is code motion only: the MCP argument checks moved from `Mcp/Tools.cs`
-  to `Mcp/Tools.Validation.cs`, and `DisplayMode`'s limits to a file of their own.
+  to `Mcp/Tools.Validation.cs`, and `DisplayMode`'s limits to a file of their own;
+- MCP's 2026-07-28 revision beside the older ones (#B058, Compass B-058): `server/discover`, and
+  requests that carry their version and capabilities in `params._meta`. The rules are in
+  `Mcp/McpEnvelope.cs`; a request without that envelope gets the replies it got before.
 
-No tools or commands were added; the tool count stays 41. No features: 0.11.5 ships the runtime's
-security update, the `seat_run` fix, the new listing text, the Agent Plugins package and the Linux
-MCP host that directories can list tools from.
+No tools or commands were added; the tool count stays 41. The one protocol addition is MCP
+2026-07-28; the rest of 0.11.5 is the runtime's security update, the `seat_run` fix, the new
+listing text, the Agent Plugins package and the Linux MCP host that directories can list tools from.
 
 ### Live validation
 
@@ -135,11 +138,11 @@ release does not include it.
 
 ### Build and package validation
 
-- `scripts\build.ps1 -QuickTest` on the candidate: **121 quick self-tests** passed (120 at 0.11.4;
+- `scripts\build.ps1 -QuickTest` on the candidate: **122 quick self-tests** passed (120 at 0.11.4;
   the new "run behind a Windows prompt" check holds a start with an injected launcher, as a prompt
-  would, and fails on 0.11.4's code), and the documentation check passed (43 documents against
-  41 tools). `anode version` reports 0.11.5, and the published `anode.exe` carries the 10.0.14
-  runtime.
+  would, and fails on 0.11.4's code; the new "MCP 2026-07-28" check drives the server with injected
+  handlers), and the documentation check passed (43 documents against 41 tools). `anode version`
+  reports 0.11.5, and the published `anode.exe` carries the 10.0.14 runtime.
 - `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed (no Anode or
   seat started).
 - The release workflow's own package steps (`build.ps1 -QuickTest -Package -Mcpb`,
@@ -152,6 +155,9 @@ release does not include it.
 
 ### Coverage limits and known issues
 
+- MCP 2026-07-28 was checked with injected handlers, and with Claude Code and the MCP TypeScript SDK
+  against the Linux host's build, which refuses every call. No client has driven a seat over it yet.
+  Claude Code 2.1.333 asks for this revision first, so with 0.11.5 its calls to Anode take this path.
 - The runtime update and the two dependency bumps change no Anode code. The quick checks and the
   environment self-test run on the 10.0.14 runtime; the live check repeats the seat paths on it.
 - The `seat_run` fix is covered by a quick check with an injected launcher that blocks, as Windows'

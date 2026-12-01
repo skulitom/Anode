@@ -78,6 +78,9 @@ function Invoke-Mcp([string]$Method, [hashtable]$Params, [switch]$Notification) 
     $reply = ConvertFrom-Json -InputObject $utf8.GetString($line)
     if ($reply.jsonrpc -cne '2.0' -or $reply.id -ne $requestId) { throw 'Unexpected response envelope or id.' }
     if ($Method -ne 'tools/call' -and $null -eq $reply.result) { throw "Expected a result, got $($reply.error.message)." }
+    if ($Params -and $Params._meta -and $reply.result.resultType -cne 'complete') {
+        throw 'Expected a complete MCP 2026-07-28 result.'
+    }
     return $reply
 }
 
@@ -122,6 +125,19 @@ try {
             $reply = Invoke-Mcp 'prompts/get' @{ name = $prompt.name }
             if (-not $reply.result.messages) { throw 'Missing prompt messages.' }
         }
+        $meta = @{
+            'io.modelcontextprotocol/protocolVersion' = '2026-07-28'
+            'io.modelcontextprotocol/clientCapabilities' = @{}
+        }
+        $discover = (Invoke-Mcp 'server/discover' @{ _meta = $meta }).result
+        $versions = '2024-11-05,2025-03-26,2025-06-18,2025-11-25,2026-07-28'
+        if ($discover.supportedVersions -isnot [array] -or $discover.supportedVersions.Count -ne 5 -or
+            ($discover.supportedVersions -join ',') -cne $versions) {
+            throw 'Unexpected discovery version list.'
+        }
+        $null = Invoke-Mcp 'tools/list' @{ _meta = $meta }
+        $null = Invoke-Mcp 'prompts/list' @{ _meta = $meta }
+        $null = Invoke-Mcp 'prompts/get' @{ name = $prompts[0].name; _meta = $meta }
         if ($Reference -and $expected.Length -gt $answers.Length) {
             throw "Extra reference data after this response at file byte $($answers.Length + 1)."
         }
@@ -130,13 +146,15 @@ try {
             $refusal = 'Anode needs Windows 10 or 11 Pro, Enterprise or Education, or Windows Server. ' +
                 "This host only lists Anode's tools; none of them can run here. Install Anode on a Windows PC: " +
                 'https://github.com/skulitom/Anode/blob/main/docs/INSTALL.md'
-            foreach ($tool in $tools) {
-                $result = (Invoke-Mcp 'tools/call' @{ name = $tool.name }).result
+            function Assert-Refusal([hashtable]$Params) {
+                $result = (Invoke-Mcp 'tools/call' $Params).result
                 if ($result.isError -isnot [bool] -or -not $result.isError -or $result.content.Count -ne 1 -or
                     $result.content[0].type -cne 'text' -or $result.content[0].text -cne $refusal) {
                     throw 'Expected the Windows refusal as an isError text result.'
                 }
             }
+            foreach ($tool in $tools) { Assert-Refusal @{ name = $tool.name } }
+            Assert-Refusal @{ name = 'seat_status'; _meta = $meta }
             $reply = Invoke-Mcp 'tools/call' @{ name = 'unknown_anode_tool' }
             if ($reply.error.code -ne -32602) { throw 'Expected error -32602 for an unknown tool.' }
         }
