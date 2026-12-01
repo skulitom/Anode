@@ -249,9 +249,10 @@ internal static class DevelopmentChecks
         }
         using (var jobs = new ExecutionJobs(() => Worker("$p = Start-Process powershell.exe -ArgumentList '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 30' -WindowStyle Hidden -PassThru; [Console]::Out.WriteLine($p.Id); Start-Sleep -Seconds 30")))
         {
-            var started = await jobs.StartAsync(new JsonObject { ["path"] = "unused-test-command", ["waitMs"] = 2000 }, "test-agent");
-            // Two Windows PowerShell start-ups can outlast the first wait on a cold machine, so read until the
-            // worker's whole PID line has arrived; a partial line would name the wrong process.
+            var started = await jobs.StartAsync(new JsonObject { ["path"] = "unused-test-command", ["waitMs"] = 200 }, "test-agent");
+            // The worker sleeps on once it has started the descendant, so this wait ends with the job running. PowerShell
+            // can start slowly on a cold machine: read until its whole PID line has arrived, since a partial line would
+            // name the wrong process.
             var output = started;
             for (var clock = Stopwatch.StartNew(); output.Str("stdout") is not { } line || !line.Contains('\n'); )
             {
@@ -279,7 +280,8 @@ internal static class DevelopmentChecks
             }
             var stopped = await jobs.ReadAsync(new JsonObject { ["jobId"] = started.Str("jobId"), ["action"] = "cancel", ["waitMs"] = 5000 }, "test-agent");
             Require(stopped.Str("state") == "cancelled" && stopped.Bool("finished") == true, "job cancellation did not finish");
-            try { using var child = Process.GetProcessById(descendant); Require(child.HasExited || child.WaitForExit(2000), "descendant survived job cancellation"); } catch (ArgumentException) { }
+            // The descendant may still be starting, which can delay its end on a busy machine; left alone, it would sleep for 30 s.
+            try { using var child = Process.GetProcessById(descendant); Require(child.HasExited || child.WaitForExit(10000), "descendant survived job cancellation"); } catch (ArgumentException) { }
         }
         using (var jobs = new ExecutionJobs(() => Worker("Start-Sleep -Seconds 30")))
         {

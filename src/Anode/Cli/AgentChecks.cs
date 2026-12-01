@@ -333,30 +333,13 @@ internal static class AgentChecks
         AgentAccess.Spend(over, 9000);
         Require(tick.Int("timeoutMs") == 5000 && counted.Int("timeoutMs") == 59_900 && over.Int("timeoutMs") == 1,
             $"waits were counted wrongly: 99 ms left {tick.Int("timeoutMs")}, 100 ms left {counted.Int("timeoutMs")}, too long left {over.Int("timeoutMs")}");
-
-        // An action is stopped before its caller gives up, so its reply, even a cancellation, arrives in time.
-        Require(DesktopLease.StopAfterMs(60_000) == 59_000 && DesktopLease.StopAfterMs(8000) == 7000
-            && DesktopLease.StopAfterMs(1000) == 875 && DesktopLease.StopAfterMs(1) == 1, "the stop before the caller's deadline is miscounted");
-        var stopped = Signal();
-        var clock = Stopwatch.StartNew();
-        async Task<JsonObject> Hold(JsonObject request, CancellationToken cancel)
-        {
-            try { await Task.Delay(Timeout.Infinite, cancel); }
-            catch (OperationCanceledException) { stopped.TrySetResult(); }
-            return JsonLine.Ok();
-        }
-        var held = Input("A", token, "held");
-        held["timeoutMs"] = 2000;
-        clock.Restart();
-        await lease.HandleAsync(held, Hold).WaitAsync(TimeSpan.FromSeconds(5));
-        long ms = clock.ElapsedMilliseconds;
-        Require(stopped.Task.IsCompleted && ms >= 1500 && ms < 1990, $"an action with 2000 ms was stopped after {ms} ms, not before its caller gave up");
-        return "an action queued behind another of its agent's runs in the time its caller has left, and stops before it";
+        return "an action queued behind another of its agent's runs in the time its caller has left";
     }
 
     /// <summary>
     /// A desktop action its deadline cuts short answers <c>timed_out</c> with the time it had and whether it started,
-    /// not a bare "A task was canceled.": one still queued did nothing. A stopping seat still cancels.
+    /// not a bare "A task was canceled.": one still queued did nothing. It is stopped before its caller gives up. A
+    /// stopping seat still cancels.
     /// </summary>
     public static async Task<string> DeadlineReplies()
     {
@@ -377,6 +360,29 @@ internal static class AgentChecks
             return JsonLine.Ok();
         }
         string token = (await lease.HandleAsync(Lease("A", "acquire"), Dispatch)).Obj("result")!.Str("leaseToken")!;
+
+        // An action is stopped before its caller gives up, so its reply, even a cancellation, arrives in time.
+        Require(DesktopLease.StopAfterMs(60_000) == 59_000 && DesktopLease.StopAfterMs(8000) == 7000
+            && DesktopLease.StopAfterMs(1000) == 875 && DesktopLease.StopAfterMs(1) == 1, "the stop before the caller's deadline is miscounted");
+        // The two longest actions wait out their deadlines on leases of their own, beside the shorter waits below.
+        async Task<(JsonObject Reply, long Ms, DesktopLease Lease, string Token)> HoldAsync(int timeoutMs, Func<JsonObject, CancellationToken, Task<JsonObject>> hold)
+        {
+            var own = new DesktopLease(record: record.Enqueue);
+            var request = Input("A", (await own.HandleAsync(Lease("A", "acquire"), hold)).Obj("result")!.Str("leaseToken")!, "held");
+            request["timeoutMs"] = timeoutMs;
+            var clock = Stopwatch.StartNew();
+            var reply = await own.HandleAsync(request, hold).WaitAsync(TimeSpan.FromSeconds(5));
+            return (reply, clock.ElapsedMilliseconds, own, request.Str("leaseToken")!);
+        }
+        var partway = HoldAsync(1500, async (_, cancel) => { await Task.Delay(Timeout.Infinite, cancel); return JsonLine.Ok(); });
+        var noticed = Signal();
+        var answering = HoldAsync(2000, async (_, cancel) =>
+        {
+            try { await Task.Delay(Timeout.Infinite, cancel); }
+            catch (OperationCanceledException) { noticed.TrySetResult(); }
+            return JsonLine.Ok();
+        });
+
         Task<JsonObject> first = lease.HandleAsync(Input("A", token, "first"), Dispatch);
         JsonObject queued;
         try
@@ -393,12 +399,6 @@ internal static class AgentChecks
             && queued.Str("error") is { } never && never.Contains("800 ms") && never.Contains("Nothing was done"),
             "a request that ran out of time in the queue did not say so: " + queued.ToJsonString());
 
-        var held = Input("A", token, "held");
-        held["timeoutMs"] = 1500;
-        var stopped = await lease.HandleAsync(held, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
-        Require(stopped.Bool("ok") == false && stopped.Str("errorCode") == "timed_out" && stopped.Bool("started") == true
-            && stopped.Str("error") is { } partway && partway.Contains("1.5 s") && partway.Contains("may have run"),
-            "an action stopped partway did not say so: " + stopped.ToJsonString());
         var look = new JsonObject { ["op"] = "desktop.wait", ["agentId"] = "A", ["leaseToken"] = token, ["windowId"] = "w_1", ["textContains"] = "never", ["timeoutMs"] = 300 };
         var read = await lease.HandleAsync(look, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
         Require(read.Str("errorCode") == "timed_out" && read.Bool("started") == true && read.Str("error") is { } safe
@@ -407,6 +407,16 @@ internal static class AgentChecks
         var started = await lease.HandleAsync(start, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
         Require(started.Str("errorCode") == "timed_out" && started.Bool("started") == true && started.Str("error") is { } job
             && job.Contains("seat_job action=list"), "a command start cut short didn't point at the job list: " + started.ToJsonString());
+
+        var (stopped, _, holder, holderToken) = await partway;
+        Require(stopped.Bool("ok") == false && stopped.Str("errorCode") == "timed_out" && stopped.Bool("started") == true
+            && stopped.Str("error") is { } text && text.Contains("1.5 s") && text.Contains("may have run"),
+            "an action stopped partway did not say so: " + stopped.ToJsonString());
+        Require((await holder.HandleAsync(Input("A", holderToken), (_, _) => Task.FromResult(JsonLine.Ok())).WaitAsync(TimeSpan.FromSeconds(2))).Bool("ok") == true,
+            "an action stopped partway kept the desktop from the next one");
+        long ms = (await answering).Ms;
+        Require(noticed.Task.IsCompleted && ms >= 1500 && ms < 1990, $"an action with 2000 ms was stopped after {ms} ms, not before its caller gave up");
+
         Require(record.Any(line => line == "'input.text' ran out of its 800 ms before it got the desktop")
             && record.Any(line => line == "'input.text' ran out of its 1.5 s and was stopped"), "a timeout left no log line: " + string.Join(" | ", record));
         Require((await lease.HandleAsync(Input("A", token, "first"), Dispatch).WaitAsync(TimeSpan.FromSeconds(2))).Bool("ok") == true,
@@ -421,7 +431,8 @@ internal static class AgentChecks
             throw new InvalidOperationException("a stopping seat's cancellation was answered as a timeout: " + reply.ToJsonString());
         }
         catch (OperationCanceledException) { }
-        return "an action cut short by its deadline answers timed_out with its time and how far it got: nothing done, nothing changed, a job to find, or input that may have run";
+        return "an action stops before its caller gives up, and one cut short answers timed_out with its time and how far it got: "
+            + "nothing done, nothing changed, a job to find, or input that may have run";
     }
 
     public static async Task<string> Line()
