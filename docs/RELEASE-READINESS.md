@@ -122,9 +122,11 @@ live check) in CI and on any PC.
   the tools and answers every tool call with "Anode needs Windows 10 or 11" (#110, Compass B-049).
   In the Windows build this is code motion only: the MCP argument checks moved from `Mcp/Tools.cs`
   to `Mcp/Tools.Validation.cs`, and `DisplayMode`'s limits to a file of their own;
-- MCP's 2026-07-28 revision beside the older ones (#B058, Compass B-058): `server/discover`, and
+- MCP's 2026-07-28 revision beside the older ones (#117, Compass B-058): `server/discover`, and
   requests that carry their version and capabilities in `params._meta`. The rules are in
-  `Mcp/McpEnvelope.cs`; a request without that envelope gets the replies it got before.
+  `Mcp/McpEnvelope.cs`. A request that names neither field gets the replies it got before; two
+  answers change for requests no older client sends: `server/discover` without the envelope is
+  `-32602` (was `-32601`), and an envelope with an unknown version or only capabilities is an error.
 
 No tools or commands were added; the tool count stays 41. The one protocol addition is MCP
 2026-07-28; the rest of 0.11.5 is the runtime's security update, the `seat_run` fix, the new

@@ -37,7 +37,7 @@
 - **MCP 2026-07-28.** The server also answers the 2026-07-28 revision of MCP: `server/discover`,
   and requests that carry their version and capabilities in `params._meta` instead of following an
   `initialize` handshake. A client that asks only for that revision now sees the tools. Clients
-  that use an older revision get exactly the replies they got before.
+  that use an older revision get the replies they got before.
 - **MCP discovery on Linux.** Directories that check servers on Linux can build Anode's MCP host
   from source (the repository's `Dockerfile`, or `src/Anode.Mcp`) and list its tools. Anode still
   runs only on Windows: every tool call on Linux answers that Anode needs Windows 10 or 11.
