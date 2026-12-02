@@ -491,10 +491,15 @@ logcat. In Claude Code, `/mcp__anode__desktop_test` runs one (its `/` menu lists
 as `/anode:desktop_test`); in VS Code, `/mcp.anode.desktop_test`. The names follow the server name
 in the client's configuration. An unknown prompt name returns JSON-RPC error `-32602`.
 
-The stdio server supports MCP versions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`.
-An unsupported version negotiates `2025-11-25` rather than echoing a version the server does not know.
-Malformed JSON, invalid request envelopes and invalid parameters return JSON-RPC errors; invalid
-tool arguments return a tool result with `isError: true`. Notifications never execute tools.
+The stdio server supports MCP `2026-07-28`. Clients use `server/discover` and send their protocol
+version and capabilities in each request's `params._meta`. Results carry `resultType: "complete"`
+and server info in `_meta`.
+Discovery and list results have a private cache lifetime of zero. An unsupported version in
+`_meta` returns `-32022` with the supported versions. A malformed envelope returns `-32602`.
+Versions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25` keep their `initialize`
+handshake and replies. An unsupported version in `initialize` still negotiates `2025-11-25`.
+Malformed JSON, invalid requests and invalid parameters return JSON-RPC errors. Invalid tool
+arguments return a tool result with `isError: true`. Notifications never execute tools.
 
 Normal tool calls execute in arrival order. Protocol messages remain responsive during a tool call.
 `seat_stop` cancels outstanding tool requests and reaches the daemon through a separate pipe;

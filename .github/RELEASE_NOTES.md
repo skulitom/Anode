@@ -1,8 +1,8 @@
 ## What's new in 0.11.5
 
-This patch updates the .NET runtime that release builds include and fixes one bug, and its
-listings now say what Anode is for. Anode's tools and commands are unchanged; there are still
-41 tools.
+This patch updates the .NET runtime that release builds include, fixes one bug and adds MCP's
+2026-07-28 revision beside the older ones, and its listings now say what Anode is for. Anode's
+tools and commands are unchanged; there are still 41 tools.
 
 - **`seat_run` no longer freezes the seat behind a Windows prompt.** Starting a file Windows marks
   as downloaded (a script, or a shortcut to one) showed "Open File - Security Warning" inside the
@@ -26,6 +26,9 @@ listings now say what Anode is for. Anode's tools and commands are unchanged; th
   plugin. The Claude Code plugin is unchanged. The format has no tool timeout: start the seat
   with `anode start --hidden` before the first call, or register Anode with
   `anode configure codex` instead of the plugin, which sets 420 seconds.
+- **MCP 2026-07-28.** The server also answers the 2026-07-28 revision: `server/discover`, and
+  requests that carry their version and capabilities with them instead of an `initialize` handshake.
+  Clients that use an older revision get the replies they got before.
 - **MCP discovery on Linux.** Directories that check servers on Linux can build Anode's MCP host
   from source (the repository's `Dockerfile`, or `src/Anode.Mcp`) and list its tools. Anode still
   runs only on Windows: every tool call on Linux answers that Anode needs Windows 10 or 11. On Windows

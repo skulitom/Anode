@@ -15,15 +15,17 @@ internal sealed class McpSession
     private readonly SemaphoreSlim _tools = new(1, 1);
     private readonly SemaphoreSlim _output = new(1, 1);
     private readonly ConcurrentDictionary<string, Pending> _pending = new();
+    private (string? Name, string Protocol)? _identity;
 
     private sealed class Pending
     {
         public CancellationTokenSource Cancellation { get; } = new();
         public bool IsStop { get; init; }
+        public bool Modern { get; init; }
         public volatile bool SuppressResponse;
     }
 
-    /// <param name="initialized">Receives the client's name from initialize, to label this agent for others, and the
+    /// <param name="initialized">Receives the client's name, to label this agent for others, and the
     /// negotiated protocol version, which limits the content types a result may use.</param>
     public McpSession(Func<string, JsonObject, CancellationToken, Task<JsonObject>> call, Action<string?, string>? initialized = null)
     {
@@ -75,6 +77,14 @@ internal sealed class McpSession
                 }
 
                 var parameters = message.Obj("params");
+                var (modern, clientName, error) = McpEnvelope.Check(method, parameters, id);
+                if (error is not null)
+                {
+                    await WriteAsync(output, error).ConfigureAwait(false);
+                    continue;
+                }
+                if (modern && _identity != (clientName, McpEnvelope.Version)) Identify(clientName, McpEnvelope.Version);
+
                 JsonObject? response = null;
                 switch (method)
                 {
@@ -85,22 +95,12 @@ internal sealed class McpSession
                             response = Error(id, -32602, "initialize requires protocolVersion, capabilities and clientInfo");
                             break;
                         }
-                        string selected = protocol is "2024-11-05" or "2025-03-26" or "2025-06-18" or LatestProtocol
-                            ? protocol : LatestProtocol;
-                        _initialized?.Invoke(String(parameters.Obj("clientInfo")!["name"]), selected);
-                        response = Result(id, new JsonObject
-                        {
-                            ["protocolVersion"] = selected,
-                            ["capabilities"] = new JsonObject { ["tools"] = new JsonObject(), ["prompts"] = new JsonObject() },
-                            ["serverInfo"] = new JsonObject
-                            {
-                                ["name"] = "anode", ["title"] = "Anode background Windows desktop",
-                                ["version"] = typeof(McpSession).Assembly.GetName().Version?.ToString(3) ?? "unknown",
-                                ["description"] = AgentGuide.Description,
-                                ["websiteUrl"] = Links.Repository
-                            },
-                            ["instructions"] = AgentGuide.Instructions
-                        });
+                        string selected = McpEnvelope.IsLegacyVersion(protocol) ? protocol : LatestProtocol;
+                        Identify(String(parameters.Obj("clientInfo")!["name"]), selected);
+                        response = Result(id, McpEnvelope.Initialize(selected));
+                        break;
+                    case "server/discover":
+                        response = Result(id, McpEnvelope.Discover());
                         break;
                     case "ping":
                         response = Result(id, new JsonObject());
@@ -152,7 +152,7 @@ internal sealed class McpSession
                             response = Result(id, TextResult("The seat is stopping. Wait for seat_stop to finish before issuing another command.", true));
                             break;
                         }
-                        var pending = new Pending { IsStop = name == "seat_stop" };
+                        var pending = new Pending { IsStop = name == "seat_stop", Modern = modern };
                         string requestKey = id.ToJsonString();
                         if (!_pending.TryAdd(requestKey, pending))
                         {
@@ -168,7 +168,7 @@ internal sealed class McpSession
                         response = Error(id, -32601, $"Method '{method}' is not implemented.");
                         break;
                 }
-                if (response is not null) await WriteAsync(output, response).ConfigureAwait(false);
+                if (response is not null) await WriteAsync(output, response, modern ? method : null).ConfigureAwait(false);
             }
         }
         catch (IOException) { /* client closed the transport */ }
@@ -181,6 +181,7 @@ internal sealed class McpSession
 
     private async Task RunToolAsync(TextWriter output, JsonNode id, string key, string name, JsonObject args, Pending pending)
     {
+        Task Reply(JsonObject value) => WriteAsync(output, Result(id, value), pending.Modern ? "tools/call" : null);
         bool entered = false;
         try
         {
@@ -194,13 +195,14 @@ internal sealed class McpSession
             await Task.Yield();
             pending.Cancellation.Token.ThrowIfCancellationRequested();
             var result = await _call(name, args, pending.Cancellation.Token).ConfigureAwait(false);
-            if (!pending.SuppressResponse) await WriteAsync(output, Result(id, result)).ConfigureAwait(false);
+            // A handler may retain or reuse its result. Only the reply owns the envelope fields.
+            if (!pending.SuppressResponse) await Reply((JsonObject)result.DeepClone()).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (pending.Cancellation.IsCancellationRequested)
         {
             if (!pending.SuppressResponse)
             {
-                try { await WriteAsync(output, Result(id, TextResult("Request cancelled by seat_stop. Actions already sent may have executed.", true))).ConfigureAwait(false); }
+                try { await Reply(TextResult("Request cancelled by seat_stop. Actions already sent may have executed.", true)).ConfigureAwait(false); }
                 catch (IOException) { }
             }
         }
@@ -210,7 +212,7 @@ internal sealed class McpSession
             Log.Error($"MCP tool '{name}' failed", ex);
             if (!pending.SuppressResponse)
             {
-                try { await WriteAsync(output, Result(id, TextResult(ex.Message, true))).ConfigureAwait(false); }
+                try { await Reply(TextResult(ex.Message, true)).ConfigureAwait(false); }
                 catch (IOException) { }
             }
         }
@@ -231,8 +233,15 @@ internal sealed class McpSession
         }
     }
 
-    private async Task WriteAsync(TextWriter writer, JsonObject response)
+    private void Identify(string? name, string protocol)
     {
+        _initialized?.Invoke(name, protocol);
+        _identity = (name, protocol);
+    }
+
+    private async Task WriteAsync(TextWriter writer, JsonObject response, string? modernMethod = null)
+    {
+        if (modernMethod is not null && response["result"] is JsonObject result) McpEnvelope.Complete(modernMethod, result);
         await _output.WaitAsync().ConfigureAwait(false);
         try { await writer.WriteLineAsync(JsonLine.Serialize(response)).ConfigureAwait(false); }
         finally { _output.Release(); }
@@ -254,7 +263,7 @@ internal sealed class McpSession
         ["jsonrpc"] = "2.0", ["id"] = id?.DeepClone(), ["result"] = result
     };
 
-    private static JsonObject Error(JsonNode? id, int code, string message) => new()
+    internal static JsonObject Error(JsonNode? id, int code, string message) => new()
     {
         ["jsonrpc"] = "2.0", ["id"] = id?.DeepClone(),
         ["error"] = new JsonObject { ["code"] = code, ["message"] = message }
