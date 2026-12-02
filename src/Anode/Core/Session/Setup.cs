@@ -31,7 +31,7 @@ internal static class Setup
     public sealed record Result(List<string> Done, List<string> Skipped, List<string> Failed, bool RebootSuggested);
 
     /// <summary>Runs the elevated half. Throws when not elevated.</summary>
-    public static Result Apply(bool setFrameRate, bool useGpu = false, bool undo = false)
+    public static Result Apply(bool setFrameRate, bool useGpu, bool undo)
     {
         if (!Preconditions.IsElevated())
             throw new UnauthorizedAccessException("Setup must run elevated.");

@@ -47,7 +47,7 @@ internal static class DesktopWorker
         };
     }
 
-    public static async Task<JsonObject> CallAsync(JsonObject request, CancellationToken cancel = default)
+    public static async Task<JsonObject> CallAsync(JsonObject request, CancellationToken cancel)
     {
         var info = new ProcessStartInfo(Env.ExecutablePath)
         {

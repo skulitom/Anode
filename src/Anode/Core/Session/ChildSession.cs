@@ -67,7 +67,7 @@ internal static class ChildSession
     /// Waits for a child session to appear. The RDP control creates it asynchronously,
     /// so the id shows up a little after the control reports "connected".
     /// </summary>
-    public static async Task<uint?> WaitForIdAsync(TimeSpan timeout, CancellationToken cancel = default)
+    public static async Task<uint?> WaitForIdAsync(TimeSpan timeout, CancellationToken cancel)
     {
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline && !cancel.IsCancellationRequested)

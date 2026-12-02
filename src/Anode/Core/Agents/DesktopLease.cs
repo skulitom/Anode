@@ -97,7 +97,7 @@ internal sealed class DesktopLease
     private static string Label(string agent, string? name) =>
         name is null ? agent : $"{name} ({(agent.Length > 10 ? agent[..10] : agent)})";
 
-    private JsonObject State(string? caller = null, bool includeToken = false)
+    private JsonObject State(string? caller, bool includeToken = false)
     {
         long remaining = _owner is null ? 0 : Math.Max(0, _expires - _milliseconds());
         int position = caller is null ? 0 : _line.FindIndex(waiter => waiter.Agent == caller) + 1;
@@ -121,7 +121,7 @@ internal sealed class DesktopLease
         };
     }
 
-    private JsonObject Fail(string code, string message, string? caller = null)
+    private JsonObject Fail(string code, string message, string? caller)
     {
         var failure = JsonLine.Fail(message);
         failure["errorCode"] = code;

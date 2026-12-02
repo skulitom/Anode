@@ -14,7 +14,7 @@ internal static class ScreenCapture
 {
     public sealed record Shot(byte[] Bytes, string MimeType, int Width, int Height, int SourceWidth, int SourceHeight);
 
-    public static Shot Capture(int? maxWidth = null, string format = "png", int jpegQuality = 80, Rectangle? region = null)
+    public static Shot Capture(int? maxWidth, string format, int jpegQuality = 80, Rectangle? region = null)
     {
         Rectangle source = region ?? SeatBounds();
         if (source.Width <= 0 || source.Height <= 0)

@@ -203,7 +203,7 @@ internal static class InputInjector
         }
     }
 
-    public static void Scroll(int notches, bool horizontal = false) => Send(new Input
+    public static void Scroll(int notches, bool horizontal) => Send(new Input
     {
         Type = InputMouse,
         Union =
@@ -256,14 +256,14 @@ internal static class InputInjector
     private static readonly HashSet<(uint Up, uint Data)> HeldMouse = new();
     private static readonly HashSet<(ushort Key, bool Scan)> HeldKeys = new();
 
-    public static void KeyDown(string key, bool useScanCode = true)
+    public static void KeyDown(string key, bool useScanCode)
     {
         ushort vk = KeyCodes.Resolve(key);
         HeldKeys.Add((vk, useScanCode));
         Send(KeyEvent(vk, false, useScanCode));
     }
 
-    public static void KeyUp(string key, bool useScanCode = true)
+    public static void KeyUp(string key, bool useScanCode)
     {
         ushort vk = KeyCodes.Resolve(key);
         Send(KeyEvent(vk, true, useScanCode));

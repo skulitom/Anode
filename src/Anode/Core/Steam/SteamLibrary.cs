@@ -20,7 +20,7 @@ internal static class SteamLibrary
     /// Finds an installed game. <paramref name="executable"/>, absolute or relative to the install
     /// folder, replaces the launch configuration when Steam's is missing or names the wrong program.
     /// </summary>
-    public static SteamGame Find(string steamDirectory, int appId, string? executable = null)
+    public static SteamGame Find(string steamDirectory, int appId, string? executable)
     {
         foreach (string library in Libraries(steamDirectory))
         {
