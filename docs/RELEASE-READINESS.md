@@ -97,8 +97,12 @@ live check) in CI and on any PC.
   Desktop service handling);
 - packaging and CI: #96 (Scoop, winget and the skill's installer pinned to 0.11.4) and #101
   (`actions/setup-dotnet` 6.1.0 in the build and release workflows);
-- code cleanup: #93 (an unused default parameter on the CLI's validating `Connect` overload; no
-  change in behaviour);
+- code cleanup: #93 (an unused default parameter on the CLI's validating `Connect` overload) and
+  #118 (13 parameter defaults that every caller supplies); no change in behaviour;
+- tests: #116 (the quick self-test takes less time: "execution jobs" reads until its line arrives
+  instead of waiting a fixed 2 seconds, and the two longest deadline waits of "agent queue time"
+  and "agent deadline replies" run side by side on leases of their own; every assertion is kept
+  and one is added, so the count stays 122);
 - docs: #89 (the README, `llms.txt` and `docs/COMPARISON.md`: the refreshed Windows desktop
   automation comparison), #94 (0.11.4's live validation record), #97 (this record), #99 and #105
   (the README and `llms.txt` point at the Windows computer-use comparison and the Claude Code
@@ -106,7 +110,7 @@ live check) in CI and on any PC.
   `docs/COMPARISON.md`: what a separate Windows session adds), #112 (the by-hand `claude mcp add`
   and `codex mcp add` lines quote `--`, and this file's live check takes `main`'s newest commit once
   it is green; Compass B-062 and B-063), #114 (the README and `docs/COMPARISON.md` name the Windows
-  builds that MXC's support page lists session isolation from), #115 (this list: #114 and itself) and
+  builds that MXC's support page lists session isolation from), #115 (this list: #114 and itself), #119 (this list: #116, #118 and itself) and
   #103, the listing text (the one-line description in the server's `serverInfo`, `server.json`, the plugin,
   the MCPB manifest, Scoop and winget now reads "Background computer use on Windows for AI agents:
   GUI automation, screenshots and app testing."; the README's top, `llms.txt` and the skill's
