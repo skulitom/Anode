@@ -142,6 +142,39 @@ Recorded here on `main` after the owner's `scripts\release-check.ps1` run on the
 (its `summary.txt`). The tag stays on the tested commit, so the copy of this file inside the
 release does not include it.
 
+The owner's check was run on 2 December 2026 by compass-advisor, on Artem's word and with his seat
+sign-in, on `9580cf5`, the tagged commit. The build of `9580cf5` made for the check
+(`build.ps1 -QuickTest -Package`: 122 quick self-tests, zip SHA-256
+`577b358465870652ae4dc442061ed0253ba021efadffb6889050dd07925fc6ac`) was not installed: it ran as the
+dev channel (`-Anode artifacts\pkg-build\anode.exe -Channel dev`) beside the installed 0.11.4, after
+Artem quit the main Anode from its tray menu. Stopping the main seat was not enough: a daemon holds
+the session's one seat for as long as it runs. Windows refused automatic seat sign-in (disconnect
+reason 2055), so Artem signed the seat in with **Sign in…** from the dev tray icon; the check then
+ran in seat session 3, with the viewer visible. The release workflow built its own package from the
+same commit (zip SHA-256 `67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4`).
+
+```text
+Anode release check: PASSED
+Commit 9580cf53371b78c3950ae34f53c18784ed495877 (the commit that set 0.11.5: no, that is 37355d8)
+Anode 0.11.5, C:\DEV\Compass\scratch\compass-advisor\Anode\artifacts\pkg-build\anode.exe, channel dev, Windows 10.0.26200, seat session 3
+2026-12-02 12:29:57Z to 12:31:30Z
+desktop       passed   32 s   15 checks
+chrome-form   passed   24 s   Chrome 158.0.8127.37, no warnings
+development   passed   13 s   input delivery confirmed
+explorer      passed    8 s   90 controls
+display       passed   10 s   4 displays, reset to 1280x720 at 100%
+Note: HEAD is not the commit that set 0.11.5 (37355d8); a tag here releases the commits after it too.
+Tag: git tag v0.11.5 9580cf53371b78c3950ae34f53c18784ed495877  then  git push origin v0.11.5
+```
+
+A look at MCP 2026-07-28 against that seat, after the check and before the tag (12:31Z): requests
+shaped as Claude Code 2.1.333 sends them (no `initialize`; the version and capabilities in
+`params._meta`), over stdio to the candidate's `anode --channel dev mcp`. `server/discover` listed the
+five supported versions, `tools/list` 41 tools, and `seat_status` answered `ready` for seat session 3.
+`seat_windows` was refused with the lease holder's name, because another agent had taken the desktop
+by then. So the new revision has reached a running daemon and its seat's status, and no desktop
+action has run over it yet.
+
 ### Build and package validation
 
 - `scripts\build.ps1 -QuickTest` on the candidate: **122 quick self-tests** passed (120 at 0.11.4;
