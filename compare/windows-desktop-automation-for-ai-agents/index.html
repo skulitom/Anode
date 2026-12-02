@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Windows desktop automation for AI agents: 6 MCP servers compared</title>
-<meta name="description" content="Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Terminator, checked 24 Oct 2026: which move your pointer, tools, setup, telemetry.">
+<meta name="description" content="Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp, Terminator (24 Oct 2026), Slipwing, Sidehand (2 Dec 2026): which move your pointer.">
 <link rel="canonical" href="https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Windows desktop automation for AI agents: Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Terminator compared",
-  "description": "Six Windows desktop-automation MCP servers compared, and five more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry.",
+  "description": "Six Windows desktop-automation MCP servers compared, and five more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry. Slipwing and Sidehand were added on 2 December 2026, from their READMEs.",
   "datePublished": "2026-10-16",
-  "dateModified": "2026-10-24",
+  "dateModified": "2026-12-02",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -23,7 +23,9 @@
     {"@type": "SoftwareApplication", "name": "Windows-MCP", "url": "https://github.com/CursorTouch/Windows-MCP", "operatingSystem": "Windows"},
     {"@type": "SoftwareApplication", "name": "Desktop Touch MCP", "url": "https://github.com/Harusame64/desktop-touch-mcp", "operatingSystem": "Windows"},
     {"@type": "SoftwareApplication", "name": "windows-computer-use-mcp", "url": "https://github.com/sandraschi/windows-computer-use-mcp", "operatingSystem": "Windows"},
-    {"@type": "SoftwareApplication", "name": "Terminator", "url": "https://github.com/mediar-ai/terminator", "operatingSystem": "Windows"}
+    {"@type": "SoftwareApplication", "name": "Terminator", "url": "https://github.com/mediar-ai/terminator", "operatingSystem": "Windows"},
+    {"@type": "SoftwareApplication", "name": "Slipwing", "url": "https://github.com/narmi924/slipwing", "operatingSystem": "Windows"},
+    {"@type": "SoftwareApplication", "name": "Sidehand", "url": "https://github.com/Blue-B/sidehand", "operatingSystem": "Windows"}
   ]
 }
 </script>
@@ -70,7 +72,9 @@ you can repeat, and everything about the other tools links to where we read it. 
 <a href="https://github.com/skulitom/Anode/issues/new">open an issue</a> and we will correct it.</p>
 
 <p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 · Anode release 0.11.3
-(<code>0836c78</code>) · Next check by 23 November 2026, or sooner when one of these tools releases.</p>
+(<code>0836c78</code>) in the main table (0.11.5 is current) · <a href="#slipwing-sidehand">Slipwing and Sidehand</a> added
+2 December 2026, from their READMEs. The other columns are as read on 24 October 2026 and have not been re-read since;
+follow each link for its current release.</p>
 
 <h2>The short answer</h2>
 <ul>
@@ -79,7 +83,10 @@ BgDesk. Both give the agent a child session, a second Windows session for your a
 and keyboard focus, where its clicks and typing land. Anode has more tools (41, including UI Automation reads,
 command jobs, display changes and Android emulators) and one seat per Windows session that your agents share in turn.
 BgDesk has 13 tools and splits its session into up to 12 areas, so several agents work at once, and a local web page
-shows each one and lets you take it over.</li>
+shows each one and lets you take it over.
+Slipwing and Sidehand, added on 2 December 2026, also leave you your mouse and keyboard for the steps they can do in
+the background, and need your permission before they take the foreground or the real mouse and keyboard (<a
+href="#slipwing-sidehand">below</a>).</li>
 <li><strong>You want the agent to work on your own desktop while you watch:</strong> Windows-MCP, the most starred
 of these (10,216 GitHub stars) and listed in Claude's connector directory. Its 0.8.8 control gate pauses the agent
 when you use the mouse or keyboard (details below); to run it where your input doesn't reach it, see
@@ -91,11 +98,11 @@ lowlevel-computer-use-mcp and computer-use-plus work in the background on a hidd
 pointer, though Terminator brings the target window to the front by default; their mouse tools, Terminator's
 <code>click_element</code> (which puts the pointer back), Desktop Touch's <code>browser_click</code>, and Desktop
 Touch's <code>desktop_act</code> DevTools and mouse routes move it. Some apps ignore
-message input.</li>
+message input. Slipwing and Sidehand, added on 2 December 2026, are two more tools of this kind (<a href="#slipwing-sidehand">below</a>).</li>
 <li><strong>You are on Windows Home, or can't run an administrator step:</strong> not Anode, and probably not BgDesk.
 Both use child sessions, which <a href="https://github.com/skulitom/Anode/blob/0836c78/docs/INSTALL.md">Anode's install guide</a> says Windows Home can't host (BgDesk's README names no editions
 and says editions other than the one it was developed on are untested), and both need an administrator step once.
-Windows-MCP and the tools that act in your session name no edition limit.</li>
+Windows-MCP, Slipwing, Sidehand and the other tools that act in your session name no edition limit.</li>
 <li><strong>You need a security boundary for untrusted work:</strong> none of these. Use a virtual machine or
 Windows Sandbox.</li>
 </ul>
@@ -337,6 +344,88 @@ Anode</strong> when you need its wider tool set (UI Automation reads and waits, 
 gamepads and Android emulators), a published record of live checks for each release since 0.9, with their scripts in
 its repository, or would rather type your Windows password when Windows asks than have it stored.</p>
 
+<h2 id="slipwing-sidehand">Slipwing and Sidehand (added 2 December 2026)</h2>
+<p class="muted">Both work in the apps on your own desktop, behind the window you are using, and neither README describes a second
+Windows session of its own. Each row is from that project's README only, at the release named, read on 2 December
+2026. We did not read their other docs or their source and did not run them, so a row can miss what only those say.
+Anode's row is from its own docs.</p>
+<div class="wrap">
+<table>
+<thead>
+<tr><th></th><th>Where it works</th><th>A window with no readable controls (a game, a canvas)</th><th>Input that needs real focus or the pointer</th><th>Needs</th><th>Licence</th></tr>
+</thead>
+<tbody>
+<tr><th><a href="https://github.com/narmi924/slipwing/blob/v0.5.0/README.md">Slipwing 0.5.0</a> (2 December 2026)</th>
+<td>The apps on your own desktop, and your browser. It reads a window's controls through UI Automation and can fill in, press and select in windows behind the one you are using. A minimized window is restored behind your other windows for the work and minimized again afterwards, and an app closed to the tray must be opened from the tray before it can work on it (its table, tested on Windows 11). By default web pages run in a clean browser with no window on your screen; it can also use your own signed-in Chrome, where it gets its own tab and stays in the background, or a profile that the agent signs in to once.</td>
+<td>It reads such a window from its picture and tries clicks in the background first; typing arrives where the app accepts it.</td>
+<td>It uses the real mouse and keyboard only once you have agreed, or when you ask for that way of working; agents then take turns on them. It checks whether a click landed before it sends another, and stops the work when Windows keeps another window in front. Its own test of background work: across three runs, nothing typed into a note in the front window was lost (58 of 58, 55 of 55 and 51 of 51 characters). Its table of what works out of sight lists reading, clicking and filling in; it doesn't say whether right-click, drag or shortcuts work there (its own comparison table says upstream agent-desktop needs the screen for typing, drag and right-click on Windows).</td>
+<td>Windows 10 or 11 (x64) and Node.js 22.13 or later; <code>npm install -g slipwing --allow-scripts=slipwing</code>. Its README names no edition limit and no administrator step. To use your own Chrome you turn on remote debugging once, and Chrome asks you to allow the first connection after each restart.</td>
+<td>Apache-2.0</td></tr>
+<tr><th><a href="https://github.com/Blue-B/sidehand/blob/v0.6.0/README.md">Sidehand 0.6.0</a> (24 November 2026)</th>
+<td>Windows apps on your desktop, including windows covered by the one you are using. By its README it types, clicks and selects there, and reads windows as text, while your mouse and keyboard stay with you. An experimental <code>--isolated</code> option starts an app on a separate hidden desktop.</td>
+<td>For custom-drawn windows such as games, Qt apps and canvases it reads text with Windows OCR and can click what it finds; it can also click, drag or scroll at any pixel of a window capture. Games that read raw mouse input ignore its posted clicks, though capture and OCR still work.</td>
+<td>Its table of what works in the background marks every listed action in Win32 and WinForms apps. WPF: no right-click, hover or drag, and of keys only Enter on a button or link. Chrome and Edge: no <code>&lt;select&gt;</code>, and of keys those in text fields and Enter on a button or link. VS Code: clicks. Other keys and shortcuts need <code>--allow-foreground</code>, which it calls your permission to take the foreground. An app that runs as administrator needs the agent to run as administrator too.</td>
+<td>Windows 10 or 11 and Node 18.3 or later; one MCP entry that runs <code>npx -y sidehand mcp</code> (<code>cmd /c npx</code> for Claude Desktop, Cursor and Codex on native Windows). Its README names no edition limit. It uses PowerShell; where Group Policy disables scripts, only an administrator can change that.</td>
+<td>PolyForm Shield 1.0.0, which its README sums up as free for any use, at work too, except making or offering a product, free or paid, that competes with Sidehand or with Blue-B's products that use it.</td></tr>
+<tr><th><strong>Anode</strong> (ours)</th>
+<td>A second Windows session, signed in as you. The apps the agent uses run there, not among your own windows.</td>
+<td>Screenshots, the seat's pointer and its keys. No OCR.</td>
+<td>The seat has its own pointer, focus and input queue, and its mouse and keyboard tools send real input there; agents take turns in the one seat. Not for UAC prompts, secure sign-in screens or elevated windows.</td>
+<td>Windows 10/11 Pro, Enterprise or Education, or Windows Server; not Home; x64. One administrator step (<code>anode setup</code>, which turns on Remote Desktop and child sessions). If Windows won't sign the seat in by itself, you type your Windows password in its dialog (a PIN may not work).</td>
+<td>MIT</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="slipwing">Slipwing</h3>
+<p><a href="https://github.com/narmi924/slipwing">Slipwing</a> (release 0.5.0 of 2 December 2026) is an independent
+Windows build of Vercel Labs' agent-desktop and agent-browser, with a <code>slipwing</code> command, a skill for
+agents that run commands and an MCP server for the rest. By its README it adds one script that mixes web and desktop
+steps, saved tasks it calls routines, watches that wait for a window, a file, a notification or a line of text, and a
+hold on steps that send, submit, pay or delete until you say yes in the chat. Several agents can do background work at
+the same time. Its own comparison table describes Anode as "a second Windows session for the agent, with its own
+pointer and focus" and lists, as what Anode lacks, that it needs Pro, Enterprise or Education and won't run on Home.
+Both are correct.</p>
+<p><strong>Choose it</strong> when you are on Windows Home or can't run an administrator step (its README names neither
+limit; Anode has both); when the work is in an app that is already open on your desktop or in your own signed-in
+Chrome (Anode's tools reach only the seat: an app runs there as a separate copy, though one that allows only one copy
+may already be open on your desktop instead, and the browser uses a profile of its own that you sign in to once); when
+one task should run its web and desktop steps as one script in one call, or be saved and run again; or when several
+agents should work at the same time (Anode has one seat, which agents use in turn). <strong>Choose Anode</strong> when
+steps need real mouse or keyboard input, or the foreground. By its README Slipwing does such steps with the real mouse
+and keyboard, after you agree, so they happen on your own desktop. In Anode's seat the mouse and keyboard tools send
+real input to the seat's own pointer and focus, and the foreground on your desktop stays yours; agents take turns in
+the seat for all their desktop work. We have confirmed that input in headed Chrome inside the seat, with the viewer
+visible, in the <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">release checks</a>
+of 0.11.3, 0.11.4 and 0.11.5 (the last on 2 December 2026), not in every kind of app.</p>
+
+<h3 id="sidehand">Sidehand</h3>
+<p><a href="https://github.com/Blue-B/sidehand">Sidehand</a> (release 0.6.0 of 24 November 2026) is an MCP server and a
+command line, and installs in the pi client as well. Its README's demo shows three agents filling in three covered
+apps at the same time while you type. By its README, the first time the agent goes to an app you decide whether to
+allow it (once or always) or block it, and buttons such as Delete, Send and Pay, and closing a window, ask again, in
+MCP clients that support elicitation and in pi; a small strip at the corner of the screen shows the current action,
+and its Stop button halts every agent until you resume; actions are logged locally without the typed text;
+<code>ui_undo</code> reverses the agent's latest change to a text, checkbox or selection; text it reads that looks
+like instructions to the agent is marked (common phrasings, it says, not every attack), and
+<code>SIDEHAND_ALLOW</code> limits which windows it sees; and it can hide regions of a screenshot by blacking out,
+pixelating or blurring them. Its README reports its own benchmark task done in 2.0 s for 277 tokens, with no window
+brought forward and the cursor left where it was. We have no like-for-like number for Anode.</p>
+<p><strong>Choose it</strong> when you are on Windows Home (its README names no edition limit; Anode can't run there);
+when the app is already open on your desktop and the work is typing, clicking, checking and selecting, which its table
+marks as working in the background in Win32, WinForms, WPF, Chrome and Edge (a web page's <code>&lt;select&gt;</code>
+excepted), with clicks in VS Code (in Win32 and WinForms apps, every listed action); when several agents should work
+at the same time (Anode has one seat, which agents use in turn); when you want to approve each app, see a status strip
+and undo the last change; or when you want custom-drawn windows read as text (Anode gives screenshots there, and has
+no OCR). <strong>Choose Anode</strong> when the work is where Sidehand's README asks for the foreground or marks an
+action as not working in the background: the keys and shortcuts it marks "with consent" in WPF apps, Chrome, Edge and
+VS Code, right-click, hover or drag in WPF, a <code>&lt;select&gt;</code> on a web page, or a game that reads raw
+mouse input, which it says ignores posted clicks. In Anode's seat the mouse and keyboard tools send real input to the
+seat's own pointer and focus. We have confirmed that in headed Chrome inside the seat, with the viewer visible, in the
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">release checks</a> of 0.11.3,
+0.11.4 and 0.11.5 (the last on 2 December 2026), not in every kind of app on that list; no Anode release check has run
+a game.</p>
+
 <h2>Anode's limits</h2>
 <ul>
 <li>Windows 10/11 <strong>Pro, Enterprise or Education</strong>, or Windows Server with the Remote Desktop host, on
@@ -408,7 +497,8 @@ appeared in none (<a href="data/searches-2026-10-24.txt">the 24 October results<
 seat for this page; the live results come from the release record.</li>
 <li><strong>The other tools were not installed or run.</strong> They act on the live desktop, and we compare such
 tools from their docs and source only. We read each README and the files named below. Star counts and releases come
-from GitHub on 24 October 2026.</li>
+from GitHub on 24 October 2026; Slipwing's and Sidehand's releases from GitHub on 2 December 2026 (the page gives no
+star counts for them).</li>
 <li><strong>What changed on 24 October:</strong> BgDesk joined the table and the "other routes" section is new; Desktop
 Touch MCP's pointer row now includes <code>browser_click</code> and <code>desktop_act</code>'s DevTools route, which
 the first version missed; Windows-MCP's columns now follow the 0.8.8 release rather than its main branch, with its
@@ -417,11 +507,19 @@ calls until <code>approve_automation</code>, which the agent can call itself; th
 longer name a <code>hover_element</code> tool (the name appears in two focus-exemption lists in its
 <code>server.rs</code>, but it isn't one of the 35 tools), and now include <code>mouse_drag</code> and its
 typing tools' click fallback; Anode's numbers come from the 0.11.3 release.</li>
+<li><strong>What changed on 2 December 2026:</strong> Slipwing and Sidehand were added in
+<a href="#slipwing-sidehand">a section of their own</a>, each from its README at the release named under
+<a href="#sources">Sources</a>, not run by us. Anode's row there, and the release checks it cites, are from Anode's docs on
+<code>main</code> at <code>6de5445</code>. Read that day: the two READMEs, the three projects' release lists on GitHub (Anode's
+included), and those Anode docs. The main table's columns (Anode's still at 0.11.3) and the five tools under
+<a href="#other-routes">Hidden desktops and other routes</a> were not re-read. The line that promised a check by 23 November
+was replaced, because that check was not made.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
 <p class="muted">Read on 24 October 2026 at the commit shown. windows-computer-use-mcp, Terminator and umbriel
-were first read on 16 October 2026 and re-checked at the same commits on 24 October.</p>
+were first read on 16 October 2026 and re-checked at the same commits on 24 October. Slipwing and Sidehand were read on
+2 December 2026.</p>
 <ul>
 <li>Windows-MCP 0.8.8 (tag at <code>b74c507</code>):
 <a href="https://github.com/CursorTouch/Windows-MCP/blob/b74c507d9e709223a0904cf08019edf55f2a75bb/README.md">README</a> (ControlStatus, Supported Operating Systems, Telemetry),
@@ -498,6 +596,17 @@ were first read on 16 October 2026 and re-checked at the same commits on 24 Octo
 <a href="https://github.com/ShikeChen01/WindowsPC-MCP/blob/28ba4e087a887708ff5be171e20c24ba2b0d6d40/src/windowspc_mcp/desktop/manager.py">desktop/manager.py</a>.</li>
 <li>umbriel at <code>752d5f2</code>:
 <a href="https://github.com/ObscuritySRL/umbriel/blob/752d5f28be46ea510f47400e805927b9e9fd44b5/README.md">README</a>.</li>
+<li>Slipwing 0.5.0 (released 2 December 2026; tag at <code>a578ebd</code>):
+<a href="https://github.com/narmi924/slipwing/blob/a578ebdfaff9fe30497dd4233d16b1ded6878c9a/README.md">README</a> only; the release date is from its releases on GitHub.</li>
+<li>Sidehand 0.6.0 (released 24 November 2026; tag at <code>a0bfb32</code>):
+<a href="https://github.com/Blue-B/sidehand/blob/a0bfb328b68b41dbe5ccd0cca00549c38ee6c27d/README.md">README</a> only; the release date is from its releases on GitHub.</li>
+<li>Anode, for the Slipwing and Sidehand section, on <code>main</code> at <code>6de5445</code>, read on 2 December 2026:
+<a href="https://github.com/skulitom/Anode/blob/6de5445/README.md">README.md</a>,
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/INSTALL.md">INSTALL.md</a>,
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/DESKTOP-TOOLS.md">DESKTOP-TOOLS.md</a>,
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/MULTI-AGENT.md">MULTI-AGENT.md</a> and
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">RELEASE-READINESS.md</a> (the 0.11.3,
+0.11.4 and 0.11.5 release checks).</li>
 <li>Anode: the <a href="https://github.com/skulitom/Anode/releases/tag/v0.11.3">0.11.3 release</a> (tag at
 <code>0836c78</code>);
 <a href="https://github.com/skulitom/Anode/blob/1ad6eae/docs/RELEASE-READINESS.md">RELEASE-READINESS.md</a> on
@@ -511,7 +620,7 @@ searches</a>.</li>
 </ul>
 
 <footer class="muted">
-<p>Last checked 24 October 2026. A plain static page: no scripts, trackers or cookies.
+<p>Last checked 24 October 2026; Slipwing and Sidehand added 2 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·
