@@ -97,8 +97,12 @@ live check) in CI and on any PC.
   Desktop service handling);
 - packaging and CI: #96 (Scoop, winget and the skill's installer pinned to 0.11.4) and #101
   (`actions/setup-dotnet` 6.1.0 in the build and release workflows);
-- code cleanup: #93 (an unused default parameter on the CLI's validating `Connect` overload; no
-  change in behaviour);
+- code cleanup: #93 (an unused default parameter on the CLI's validating `Connect` overload) and
+  #118 (13 parameter defaults that every caller supplies); no change in behaviour;
+- tests: #116 (the quick self-test takes less time: "execution jobs" reads until its line arrives
+  instead of waiting a fixed 2 seconds, and the two longest deadline waits of "agent queue time"
+  and "agent deadline replies" run side by side on leases of their own; every assertion is kept
+  and one is added, so the count stays 122);
 - docs: #89 (the README, `llms.txt` and `docs/COMPARISON.md`: the refreshed Windows desktop
   automation comparison), #94 (0.11.4's live validation record), #97 (this record), #99 and #105
   (the README and `llms.txt` point at the Windows computer-use comparison and the Claude Code
