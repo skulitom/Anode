@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -78,14 +79,35 @@ internal static class ProcessControl
         return array;
     }
 
+    internal enum KillResult { Killed, AlreadyExited }
+
     /// <summary>Kills one process tree by pid, refusing to reach outside the given session.</summary>
-    public static void Kill(int pid, uint sessionId)
+    public static KillResult Kill(int pid, uint sessionId)
     {
-        using var process = Process.GetProcessById(pid);
-        if (process.SessionId != (int)sessionId)
-            throw new InvalidOperationException(
-                $"Process {pid} runs in session {process.SessionId}, not in the seat (session {sessionId}). Refusing to kill it.");
-        process.Kill(entireProcessTree: true);
+        Process process;
+        try { process = Process.GetProcessById(pid); }
+        catch (ArgumentException) { return KillResult.AlreadyExited; }
+
+        using (process)
+        {
+            int processSession;
+            try { processSession = process.SessionId; }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception && process.HasExited)
+            {
+                return KillResult.AlreadyExited;
+            }
+            // The refusal must never be mistaken for an exit race.
+            if (processSession != (int)sessionId)
+                throw new InvalidOperationException(
+                    $"Process {pid} runs in session {processSession}, not in the seat (session {sessionId}). Refusing to kill it.");
+
+            try { process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception && process.HasExited)
+            {
+                return KillResult.AlreadyExited;
+            }
+            return KillResult.Killed;
+        }
     }
 
     /// <summary>Kills every process with the given image name inside one session.</summary>

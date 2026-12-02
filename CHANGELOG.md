@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`ps kill` on a program that has already closed.** When the program had exited before the seat
+  closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.
+  They now answer that it had already exited (`"alreadyExited": true`), and nothing is logged as
+  an error. A process outside the seat is still refused.
 - **Dependencies.** `anode setup`'s Remote Desktop service handling uses
   System.ServiceProcess.ServiceController 11.0.0 (was 10.0.14). It brings System.Diagnostics.EventLog
   11.0.0, which replaces the .NET runtime's own copy; Anode reads the Remote Desktop client's event
