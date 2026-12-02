@@ -1,5 +1,5 @@
 {
-    "version": "0.11.4",
+    "version": "0.11.5",
     "description": "Background computer use on Windows for AI agents: GUI automation, screenshots and app testing.",
     "homepage": "https://github.com/skulitom/Anode",
     "license": "MIT",
@@ -15,8 +15,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/skulitom/Anode/releases/download/v0.11.4/anode-windows-x64.zip",
-            "hash": "c5dea4866079a635240e40d9bdeda0bb95ace537b90edebf6835c668b0e8d711"
+            "url": "https://github.com/skulitom/Anode/releases/download/v0.11.5/anode-windows-x64.zip",
+            "hash": "67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4"
         }
     },
     "##": "PATH entry instead of bin: Scoop's shim frees its console before starting a GUI-subsystem exe, which leaves anode.exe no console to attach for CLI output.",
