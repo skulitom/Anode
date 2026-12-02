@@ -29,7 +29,7 @@ internal static class SteamReadiness
     private const uint LoadWithAlteredSearchPath = 0x8;
 
     /// <summary>Runs the check in a helper process that reaches the client through <paramref name="name"/>.</summary>
-    public static SteamReady Ask(string name, int timeoutMs = 10_000)
+    public static SteamReady Ask(string name, int timeoutMs)
     {
         var info = new ProcessStartInfo
         {
