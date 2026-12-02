@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Dependencies.** `anode setup`'s Remote Desktop service handling uses
+  System.ServiceProcess.ServiceController 11.0.0 (was 10.0.14). It brings System.Diagnostics.EventLog
+  11.0.0, which replaces the .NET runtime's own copy; Anode reads the Remote Desktop client's event
+  log with it to say why a seat could not connect. No change in behaviour.
+
 ## 0.11.5 — 2026-11-01
 
 - **`seat_run` no longer freezes the seat behind a Windows prompt.** Starting a file Windows marks
