@@ -110,7 +110,7 @@ live check) in CI and on any PC.
   `docs/COMPARISON.md`: what a separate Windows session adds), #112 (the by-hand `claude mcp add`
   and `codex mcp add` lines quote `--`, and this file's live check takes `main`'s newest commit once
   it is green; Compass B-062 and B-063), #114 (the README and `docs/COMPARISON.md` name the Windows
-  builds that MXC's support page lists session isolation from), #115 (this list: #114 and itself) and
+  builds that MXC's support page lists session isolation from), #115 (this list: #114 and itself), #119 (this list: #116, #118 and itself) and
   #103, the listing text (the one-line description in the server's `serverInfo`, `server.json`, the plugin,
   the MCPB manifest, Scoop and winget now reads "Background computer use on Windows for AI agents:
   GUI automation, screenshots and app testing."; the README's top, `llms.txt` and the skill's
