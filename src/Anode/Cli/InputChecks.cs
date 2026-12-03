@@ -486,23 +486,33 @@ internal static class InputChecks
 
     public static string Waits()
     {
+        // A busy PC wakes the thread late, which only makes waits longer, so one batch's median failed there (B-066).
+        // The check waits instead, for up to 105 waits, for 3 in a row under 10 ms, which a plain sleep can't give: it
+        // ends on the 15.6 ms clock tick, so a wait under 10 ms needs the wake before it over 5.6 ms late and leaves its
+        // own wake under 5 ms late, and the next wait then reaches the tick.
+        const int InARow = 3, MostWaits = 105;
         double median;
         bool precise;
+        int run = 0, longest = 0, count;
         using (var timer = new TextTyping.PreciseTimer())
         {
             precise = timer.HighResolution;
             var times = new List<double>();
-            for (int i = 0; i < 21; i++)
+            // Before Windows 10 1803 there is no high-resolution timer, and the fallback sleep only has to be long enough.
+            while (times.Count < 21 || (precise && longest < InARow && times.Count < MostWaits))
             {
                 var clock = Stopwatch.StartNew();
                 timer.Wait(5);
-                times.Add(clock.Elapsed.TotalMilliseconds);
+                double took = clock.Elapsed.TotalMilliseconds;
+                times.Add(took);
+                run = took < 10 ? run + 1 : 0;
+                longest = Math.Max(longest, run);
             }
             times.Sort();
-            median = times[times.Count / 2];
-            // Before Windows 10 1803 there is no high-resolution timer, and the fallback sleep only has to be long enough.
-            Require(times[0] >= 4 && (!precise || median < 10), string.Create(CultureInfo.InvariantCulture,
-                $"5 ms waits took {times[0]:0.0} to {times[^1]:0.0} ms (median {median:0.0}); a plain sleep rounds up to the 15.6 ms clock tick"));
+            count = times.Count;
+            median = times[count / 2];
+            Require(times[0] >= 4 && (!precise || longest >= InARow), string.Create(CultureInfo.InvariantCulture,
+                $"5 ms waits took {times[0]:0.0} to {times[^1]:0.0} ms (median {median:0.0}; at most {longest} in a row under 10 ms in {count}, {InARow} needed); a plain sleep rounds up to the 15.6 ms clock tick"));
         }
 
         // A message-only window on a thread of its own stands in for the focused program: it is never shown or focused.
@@ -535,7 +545,7 @@ internal static class InputChecks
         }
         Require(TextTyping.Responsive(handle, 500) is null, "a closed window counted as a program that stopped responding");
         return string.Create(CultureInfo.InvariantCulture,
-            $"5 ms waits take {median:0.0} ms (median, {(precise ? "high-resolution timer" : "fallback sleep")}); a busy thread holds the next character, a free one releases it");
+            $"5 ms waits take {median:0.0} ms (median of {count}, {(precise ? "high-resolution timer" : "fallback sleep")}); a busy thread holds the next character, a free one releases it");
     }
 
     /// <summary>
