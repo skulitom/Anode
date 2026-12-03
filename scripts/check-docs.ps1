@@ -4,8 +4,8 @@
     Read-only documentation checks: links, GitHub anchors, tool counts and tool names.
 .DESCRIPTION
     Resolves every relative link and #anchor, and every link into github.com/skulitom/Anode (main)
-    or raw.githubusercontent.com/skulitom/Anode/main, in README.md, CHANGELOG.md, CONTRIBUTING.md,
-    AGENTS.md, CLAUDE.md, llms.txt, docs/*.md, examples/**/*.md, packaging/**/*.md, the agent skill
+    or raw.githubusercontent.com/skulitom/Anode/main, in README.md, README.zh-CN.md, CHANGELOG.md,
+    CONTRIBUTING.md, AGENTS.md, CLAUDE.md, llms.txt, docs/*.md, examples/**/*.md, packaging/**/*.md, the agent skill
     and the distribution manifests that exist (packaging/mcpb, packaging/winget, server.json, plugin
     and marketplace JSON, glama.json, bucket/anode.json). Tool counts, the PROTOCOL.md tool list and
     seat_/anode_/steam_/gamepad_/android_ tokens are compared with the tools/list reply of 'anode mcp'.
@@ -170,7 +170,7 @@ function Test-Link([string]$Document, [int]$Line, [string]$Target) {
 }
 
 # Distribution manifests quote documentation URLs, tool names and counts as well.
-$documents = @(@('README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'llms.txt', 'skills\anode-desktop\SKILL.md',
+$documents = @(@('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'llms.txt', 'skills\anode-desktop\SKILL.md',
     'packaging\mcpb\manifest.json', 'server.json', 'plugin.json', '.claude-plugin\plugin.json', '.claude-plugin\marketplace.json',
     '.codex-plugin\plugin.json', '.agents\plugins\marketplace.json', 'glama.json', 'bucket\anode.json') |
     ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
@@ -205,8 +205,9 @@ foreach ($path in $documents) {
         foreach ($target in $targets) { if ($target) { Test-Link $document ($i + 1) $target } }
         # CHANGELOG keeps historical counts and names.
         if ($document -ne 'CHANGELOG.md') {
-            foreach ($match in [regex]::Matches($source.Prose[$i], '\b(\d+) (?:MCP )?tools\b')) {
-                if ([int]$match.Groups[1].Value -ne $tools.Count) { Report $document ($i + 1) "says '$($match.Value)'; tools/list has $($tools.Count)" }
+            # README.zh-CN.md writes '<n> \u4e2a MCP \u5de5\u5177'; the escapes keep this file ASCII for Windows PowerShell 5.1.
+            foreach ($match in [regex]::Matches($source.Prose[$i], '\b(?<n>\d+) (?:MCP )?tools\b|(?<n>\d+) ?\u4e2a ?(?:MCP ?)?\u5de5\u5177')) {
+                if ([int]$match.Groups['n'].Value -ne $tools.Count) { Report $document ($i + 1) "says '$($match.Value)'; tools/list has $($tools.Count)" }
             }
             foreach ($match in $toolPattern.Matches($source.Lines[$i])) {
                 if ($match.Value -cnotin $tools -and $match.Value -cnotin $nonTools) { Report $document ($i + 1) "unknown tool name $($match.Value)" }
