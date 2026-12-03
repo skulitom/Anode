@@ -1,13 +1,20 @@
 # <img src="assets/anode.svg" width="36" height="36" alt=""> Anode — background computer use on Windows for Claude Code and Codex
 
+English · [简体中文](https://github.com/skulitom/Anode/blob/main/README.zh-CN.md)
+
 <!-- mcp-name: io.github.skulitom/anode -->
 
 **Computer-use agents that drive your Windows desktop can take over your mouse and keyboard; Anode gives them their own desktop instead.**
 Anode is a Windows MCP server and CLI for background computer use, isolated GUI testing and UI automation. Claude Code,
 Codex or another local (stdio) MCP client gets a separate interactive Windows session with its own screen, pointer and
-keyboard focus, hidden by default and called the *seat*. The agent drives native apps and headed browsers there with
-Anode's own tools and takes screenshots while you keep working in yours. Anode does not change Claude's or Codex's
-built-in computer use: the agent works through Anode's MCP tools instead.
+keyboard focus, called the *seat*. Whether you see it is set when Anode itself starts: if your agent starts Anode over
+MCP, or you start it with `anode start --hidden`, the seat is hidden; if you start it with `anode start` or `anode up`,
+its viewer opens. `anode show` opens the viewer later. The agent drives native apps and headed browsers there with
+Anode's own tools and takes screenshots while you keep working in yours.
+Anode does not change Claude's or Codex's built-in computer use: the agent works through Anode's MCP tools instead.
+
+**While the agent works in the hidden seat, no capture border appears on your screen, your app keeps the keyboard
+focus, and your mouse stays yours:** its clicks, keys and screenshots all happen in the seat.
 
 **Limits, up front:** Windows 10/11 Pro, Enterprise or Education, or Windows Server with a Remote Desktop host, on
 x64; not Windows Home, macOS or Linux. The seat is a second Windows session signed in as you, with your files, account and
