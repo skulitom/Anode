@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using Anode.Core.Bridge;
 using Anode.Core.Capture;
 using Anode.Core.Launch;
+using Anode.Core.Processes;
 using Anode.Core.Session;
 using Anode.Core.Util;
 using Anode.Daemon;
@@ -88,6 +89,89 @@ internal static class DiagnosticsChecks
         catch (Win32Exception ex) when (ex.NativeErrorCode == 2) { }
         return "a start held by a Windows prompt answers as pending within its wait or the request's deadline and finishes once answered; "
             + "ordinary starts and start failures answer as before";
+    }
+
+    /// <summary>B-065: an exited program is already gone; a live program outside the seat is still refused.</summary>
+    public static string ProcessKillAfterExit()
+    {
+        Process StartChild() => Process.Start(new ProcessStartInfo("cmd.exe", "/d /q /c \"set /p anodeExit= > nul & exit 0\"")
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true
+        }) ?? throw new InvalidOperationException("could not launch the process kill child");
+
+        void Cleanup(Process child)
+        {
+            try
+            {
+                if (!child.HasExited) child.Kill(entireProcessTree: true);
+                Require(child.WaitForExit(10_000), "process kill child survived cleanup");
+            }
+            finally { child.Dispose(); }
+        }
+
+        void AlreadyExited(int pid, uint session)
+        {
+            ProcessControl.KillResult? outcome = null;
+            Exception? error = null;
+            try { outcome = ProcessControl.Kill(pid, session); }
+            catch (Exception ex) { error = ex; }
+            Require(error is null && outcome == ProcessControl.KillResult.AlreadyExited,
+                $"exited pid was not already exited: {error?.Message ?? outcome?.ToString()}");
+            var reply = Seat.SeatHost.KillProcess(pid, session);
+            var result = reply.Obj("result");
+            Require(reply.Bool("ok") == true && result?.Bool("alreadyExited") == true
+                && result.Int("killed") == 0 && result.Int("pid") == pid,
+                "already-exited reply lost its success, pid, killed count or alreadyExited flag");
+        }
+
+        var exited = StartChild();
+        try
+        {
+            int pid = exited.Id;
+            // Holding stdin open lets us read the child's own session before it exits, including in session 0.
+            uint session = (uint)exited.SessionId;
+            exited.StandardInput.Close();
+            Require(exited.WaitForExit(10_000), "short-lived process kill child did not exit");
+            AlreadyExited(pid, session);
+        }
+        finally { Cleanup(exited); }
+
+        int missingPid = int.MaxValue - 1;
+        while (true)
+        {
+            try { using var existing = Process.GetProcessById(missingPid); }
+            catch (ArgumentException) { break; }
+            missingPid -= 2;
+        }
+        // An impossible session prevents a kill even if Windows allocates this pid after the probe.
+        AlreadyExited(missingPid, uint.MaxValue);
+
+        var live = StartChild();
+        try
+        {
+            int pid = live.Id;
+            uint session = (uint)live.SessionId;
+            string refusal = $"Process {pid} runs in session {session}, not in the seat (session {session + 1}). Refusing to kill it.";
+            bool refused = false;
+            try { ProcessControl.Kill(pid, session + 1); }
+            catch (InvalidOperationException ex) when (ex.Message == refusal) { refused = true; }
+            Require(refused, "process kill did not refuse the wrong session");
+            Require(!live.HasExited, "session refusal killed the child");
+
+            refused = false;
+            try { Seat.SeatHost.KillProcess(pid, session + 1, (_, _) => throw new InvalidOperationException(refusal)); }
+            catch (InvalidOperationException ex) when (ex.Message == refusal) { refused = true; }
+            Require(refused, "process kill reply swallowed the session refusal");
+
+            var outcome = ProcessControl.Kill(pid, session);
+            Require(outcome == ProcessControl.KillResult.Killed, "live child was not reported killed");
+            Require(live.WaitForExit(10_000), "killed child did not exit within 10 seconds");
+            var reply = Seat.SeatHost.KillProcess(pid, session, (_, _) => outcome);
+            Require(reply.Bool("ok") == true && reply.Obj("result") is { Count: 1 } result && result.Int("killed") == pid,
+                "killed reply changed its single killed field");
+        }
+        finally { Cleanup(live); }
+        return "exited and absent pids succeed, live children are killed only in their own session, and replies preserve all three outcomes";
     }
 
     private static void Require(bool condition, string detail)

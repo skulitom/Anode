@@ -302,7 +302,7 @@ plus key is `plus`.
 | `steam.status` | | `{steamExe, seatSession, runningSessions, runningOutsideSeat, clientSession, signedIn, summary}` |
 | `steam.launch` | `appId`, `args`, `exe`, `force`, `timeoutMs` | `{appId, session, pid, path, steamSession, bridged, note}` |
 | `ps.list` | `windowedOnly` | `{session, processes:[{pid,name,title,started,memoryMb}]}` |
-| `ps.kill` | `pid` or `name` | `{killed}` |
+| `ps.kill` | `pid` or `name` | `{killed}`, or `{pid, killed: 0, alreadyExited}` when the pid had already exited |
 
 `steam.launch` never moves Steam. When the Steam client runs outside the seat, the seat host starts
 the game's program in the seat (`bridged: true`, with its `pid` and `path`) and connects it to that

@@ -387,10 +387,7 @@ internal static class SeatHost
             {
                 uint session = ChildSession.CurrentSessionId();
                 if (r.Int("pid") is int pid)
-                {
-                    ProcessControl.Kill(pid, session);
-                    return JsonLine.Ok(new JsonObject { ["killed"] = pid });
-                }
+                    return KillProcess(pid, session);
                 string name = r.Str("name") ?? throw new ArgumentException("ps.kill needs 'pid' or 'name'.");
                 int count = ProcessControl.KillByName(name, session);
                 return JsonLine.Ok(new JsonObject { ["killed"] = count, ["name"] = name });
@@ -432,6 +429,14 @@ internal static class SeatHost
             default:
                 return JsonLine.Fail($"Unknown seat operation '{op}'.");
         }
+    }
+
+    internal static JsonObject KillProcess(int pid, uint session, Func<int, uint, ProcessControl.KillResult>? kill = null)
+    {
+        var outcome = (kill ?? ProcessControl.Kill)(pid, session);
+        return JsonLine.Ok(outcome == ProcessControl.KillResult.AlreadyExited
+            ? new JsonObject { ["pid"] = pid, ["killed"] = 0, ["alreadyExited"] = true }
+            : new JsonObject { ["killed"] = pid });
     }
 
     /// <summary>How long <c>run</c> waits for Windows to start a program before it answers that the start is pending.</summary>
