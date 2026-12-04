@@ -98,7 +98,9 @@ live check) in CI and on any PC.
   [release process](../CONTRIBUTING.md#release-process));
 - tests: #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
   judging one batch's median, which failed on a busy PC with the timer working; Compass B-066). It
-  adds no check and removes none;
+  adds no check and removes none. #129: the same check fails when the high-resolution timer can't be
+  created on a Windows that has it (build 17134, Windows 10 1803, or later), where it used to skip its
+  speed test and pass on the fallback sleep (Compass B-070);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;

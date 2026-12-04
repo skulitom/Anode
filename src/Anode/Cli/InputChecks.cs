@@ -497,6 +497,10 @@ internal static class InputChecks
         using (var timer = new TextTyping.PreciseTimer())
         {
             precise = timer.HighResolution;
+            // Windows 10 1803 (build 17134) added the high-resolution timer. From there on a timer that can't be created
+            // is a fault, not an old Windows, so the check fails instead of measuring the fallback sleep (B-070).
+            Require(precise || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134), string.Create(CultureInfo.InvariantCulture,
+                $"the high-resolution waitable timer could not be created on Windows {Environment.OSVersion.Version}, which has it from build 17134 (Windows 10 1803); typing would fall back to sleeps that round up to the 15.6 ms clock tick"));
             var times = new List<double>();
             // Before Windows 10 1803 there is no high-resolution timer, and the fallback sleep only has to be long enough.
             while (times.Count < 21 || (precise && longest < InARow && times.Count < MostWaits))
