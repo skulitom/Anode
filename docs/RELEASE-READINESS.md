@@ -84,6 +84,65 @@ under `artifacts` (a download).
 `scripts\test-release-check.ps1` tests the script's dry run (`-DryRun`, which starts no Anode and no
 live check) in CI and on any PC.
 
+## 0.11.6 release validation
+
+**Scope:** everything merged since 0.11.5 (the tag `v0.11.5` is on `9580cf5`):
+- one fix: `anode ps kill` and `seat_kill_process` on a program that had already exited answer
+  `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
+  process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
+  after exit", kills only children it started;
+- dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to **11.0.0** for `anode
+  setup`'s Remote Desktop service handling, from Dependabot #106; it brings
+  System.Diagnostics.EventLog 11.0.0 in place of the runtime's own copy);
+- packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
+  [release process](../CONTRIBUTING.md#release-process));
+- tests: #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
+  judging one batch's median, which failed on a busy PC with the timer working; Compass B-066). It
+  adds no check and removes none;
+- docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
+  and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
+  `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
+  Compass B-067) and RECORD_PR (this record, and the README's comparison row names Anode 0.11.5).
+
+No tools or commands were added; the tool count stays 41. The version is not set yet: the commit
+that sets 0.11.6 (steps 1 to 4 of the release process, with the runtime checked against Microsoft's
+latest 10.0 patch first) comes with the release, on the owner's word.
+
+### Live validation
+
+Recorded here on `main` after the owner's `scripts\release-check.ps1` run on the release commit
+(its `summary.txt`). The tag stays on the tested commit, so the copy of this file inside the
+release does not include it. Not run yet.
+
+### Build and package validation
+
+- `scripts\build.ps1 -QuickTest` on `main` at `f6346f8`, this record's base: **123 quick
+  self-tests** passed (122 at 0.11.5; #125 adds "process kill after exit"), and the documentation
+  check passed (44 documents against 41 tools). The candidate repeats both once the version is set.
+- To repeat on the candidate, as at 0.11.5: `scripts\release-check.ps1 -DryRun` and
+  `scripts\test-release-check.ps1`; the release workflow's own package steps (`build.ps1 -QuickTest
+  -Package -Mcpb`, `registry-entry.ps1`, `test-distribution.ps1 -Release`); Windows CI (build,
+  packaging, quick suite, installation, distribution and documentation checks, the environment
+  self-test on a GitHub-hosted Windows runner, and the Linux MCP host job).
+
+### Coverage limits and known issues
+
+- The `ps kill` fix is covered by its quick check, which starts children of its own and kills
+  exited, absent and live ones. The live check kills no process in the seat.
+- ServiceController 11.0.0 runs only in `anode setup`'s Remote Desktop service steps, which need
+  administrator rights and are not part of the live check. EventLog 11.0.0 is read only when a seat
+  fails to connect (the RDP client's event 226); the quick checks cover how a failure is described
+  from given event data, not the read itself, and the live check does not make a seat fail.
+- The skill inside 0.11.6 (`anode_guide`, and the copy `anode configure` installs) names 0.11.5's
+  installer, as #123 pinned it. Its install steps matter only on a PC without Anode. The
+  repository's skill moves to 0.11.6 after the release (step 7).
+- The environment self-test runs on CI's hosted runner, not inside a seat. Audio, the virtual
+  gamepad, Android, the foreground pointer phases and the Claude Desktop bundle test are not part
+  of the live check.
+- Known issues: a Chrome window's first observation can omit the page (observe again with
+  `maxDepth` 16); `invoke` on Windows' Open File security dialog reports success without running
+  anything; `anode type` has no pace option; `anode.log` is not rotated.
+
 ## 0.11.5 release validation
 
 **Scope:** everything merged since 0.11.4:
