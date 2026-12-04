@@ -102,7 +102,7 @@ live check) in CI and on any PC.
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
-  Compass B-067) and RECORD_PR (this record, and the README's comparison row names Anode 0.11.5).
+  Compass B-067) and #128 (this record, and the README's comparison row names Anode 0.11.5).
 
 No tools or commands were added; the tool count stays 41. The version is not set yet: the commit
 that sets 0.11.6 (steps 1 to 4 of the release process, with the runtime checked against Microsoft's
