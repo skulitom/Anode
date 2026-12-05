@@ -13,7 +13,7 @@
   "headline": "Windows desktop automation for AI agents: Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Terminator compared",
   "description": "Six Windows desktop-automation MCP servers compared, and five more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry. Slipwing and Sidehand were added on 2 December 2026, from their READMEs.",
   "datePublished": "2026-10-16",
-  "dateModified": "2026-12-02",
+  "dateModified": "2026-12-05",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -65,16 +65,27 @@ window messages (Ghost and computer-use-plus also use UI Automation), starting t
 session: by default it leaves your pointer alone, but some apps ignore message input. In Anode's live validation of
 version 0.11.1 (2 October 2026), with your real pointer over Anode's hidden viewer, Windows' Remote Desktop control
 tried 7 times to copy the agent's pointer moves to your pointer, and Anode blocked all 7; the 0.11.3 release passed
-its 112 quick checks for this page. Method, sources and data are below.</p>
+its 112 quick checks for this page, and the 0.11.5 release its 122 on 5 December 2026. Method, sources and data
+are below.</p>
 
 <p class="note"><strong>We make Anode.</strong> Read this as a vendor's page: our own numbers come from real runs that
 you can repeat, and everything about the other tools links to where we read it. If we got something wrong,
 <a href="https://github.com/skulitom/Anode/issues/new">open an issue</a> and we will correct it.</p>
 
-<p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 · Anode release 0.11.3
-(<code>0836c78</code>) in the main table (0.11.5 is current) · <a href="#slipwing-sidehand">Slipwing and Sidehand</a> added
-2 December 2026, from their READMEs. The other columns are as read on 24 October 2026 and have not been re-read since;
-follow each link for its current release.</p>
+<p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 for the other tools' columns, which
+have not been re-read since (follow each link for its current release); 5 December 2026 for Anode's column, against
+release 0.11.5 (<code>9580cf5</code>, 2 December 2026) · <a href="#slipwing-sidehand">Slipwing and Sidehand</a> added
+2 December 2026, from their READMEs.</p>
+<p class="meta"><strong>What has moved in the other tools since we read them on 24 October</strong>, by GitHub's release
+lists and commit history on 5 December 2026 (<a href="data/other-tools-since-2026-10-24.json">data</a>; apart from one
+commit's title, we have not read the releases or the commits): Windows-MCP has released 0.8.9, 0.9.0 and 0.9.1 (2 December), and its opt-out and gate policies (#458,
+#466) are in 0.8.9 and later; Desktop Touch MCP has released eight versions, up to 2.4.5 (2 December);
+windows-computer-use-mcp has no newer release, but its default branch, which this page read at <code>1ace9e5</code>,
+has 18 newer commits (to 1 December), one of them titled "feat(cua): background input without cursor warp plus
+allowlist in direct tools"; and Ghost has released seven versions, up to 0.24.8 (28 November). BgDesk, Terminator,
+lowlevel-computer-use-mcp, computer-use-plus, WindowsPC-MCP and umbriel show no newer release there and no commit
+after the one we read. So what this page says of Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Ghost
+may no longer hold for their current versions.</p>
 
 <h2>The short answer</h2>
 <ul>
@@ -88,7 +99,7 @@ Slipwing and Sidehand, added on 2 December 2026, also leave you your mouse and k
 the background, and need your permission before they take the foreground or the real mouse and keyboard (<a
 href="#slipwing-sidehand">below</a>).</li>
 <li><strong>You want the agent to work on your own desktop while you watch:</strong> Windows-MCP, the most starred
-of these (10,216 GitHub stars) and listed in Claude's connector directory. Its 0.8.8 control gate pauses the agent
+of these (10,216 GitHub stars on 24 October 2026) and listed in Claude's connector directory. Its 0.8.8 control gate pauses the agent
 when you use the mouse or keyboard (details below); to run it where your input doesn't reach it, see
 <a href="../windows-mcp-in-the-background/">Windows-MCP in the background</a>.</li>
 <li><strong>You want the agent in your session but without moving your pointer where it can:</strong> Ghost works
@@ -108,9 +119,11 @@ Windows Sandbox.</li>
 </ul>
 
 <h2>Side by side</h2>
-<p class="muted">Anode's column is measured or taken from its own release record. The other columns are from each
+<p class="muted">Anode's column is measured or taken from its own release record and docs, and since 5 December
+2026 describes release 0.11.5 (<a href="#measured">what we ran</a>). The other columns are from each
 project's README, docs and source at the commit named under <a href="#sources">Sources</a>, read on 24 October 2026,
-not run by us.</p>
+not run by us; their star counts and releases are that day's, and three of the five have moved since (the note at
+the top of this page).</p>
 <div class="wrap">
 <table>
 <thead>
@@ -195,7 +208,7 @@ not run by us.</p>
 <td>A local action log (SQLite); no remote analytics found</td>
 <td>On by default: PostHog usage analytics (always built in) and Sentry error reports (a default build feature); environment variables turn them off</td></tr>
 <tr><th>Licence · stars · latest release</th>
-<td>MIT · 3 · 0.11.3, 18 Oct 2026</td>
+<td>MIT · 45 (read 5 Dec 2026; the other columns' counts and releases are of 24 Oct) · 0.11.5, 2 Dec 2026</td>
 <td>MIT · 5 · 2.0.0, 17 Oct 2026</td>
 <td>MIT · 10,216 · 0.8.8, 10 Oct 2026</td>
 <td>MIT · 22 · 2.3.2, 24 Oct 2026</td>
@@ -206,8 +219,8 @@ not run by us.</p>
 </div>
 
 <h2 id="measured">What we measured on Anode</h2>
-<p>Two sources: a fresh run for this page, and Anode's own release record, where each live check names the script that
-repeats it.</p>
+<p>Two sources: runs made for this page, on 24 October and 5 December 2026, and Anode's own release record, where each
+live check names the script that repeats it.</p>
 
 <h3>Run for this page (24 October 2026)</h3>
 <ul>
@@ -229,6 +242,19 @@ Expand-Archive anode-windows-x64.zip anode-0.11.3
 the 0.11.3 tag: 110 quick checks passed and 41 tools listed (<a href="data/anode-quick-checks-2026-10-16.txt">output</a>,
 <a href="data/anode-tools-list-2026-10-16.json">tool list</a>).</p>
 
+<h3>Run again for release 0.11.5 (5 December 2026)</h3>
+<p>The same two steps on the 0.11.5 release (2 December 2026, tag at <code>9580cf5</code>) as users install it
+(<code>anode-windows-x64.zip</code>, its SHA-256 matching the release's <code>SHA256SUMS</code>), on Windows 11 Pro
+(build 26200): all 122 quick checks passed in each of three runs, about 23 s each
+(<a href="data/anode-quick-checks-2026-12-05.txt">full output</a>), and <code>tools/list</code>, run as
+<code>anode --channel compare-probe-1205 mcp</code>, listed 41 tools under the same 41 names as 0.11.3
+(<a href="data/anode-tools-list-v0.11.5.json">tool names and description sizes</a>). No seat was started. To repeat it,
+put <code>v0.11.5</code> and <code>anode-0.11.5</code> in the commands above. One timing check in 0.11.5, "text typing
+waits", can fail when higher-priority work keeps the PC busy; it passed in every run here, and a change to that check
+is on <code>main</code> since 3 December 2026 (<a href="https://github.com/skulitom/Anode/pull/126">#126</a>), not yet
+in a release. We also checked each cell of Anode's column in the table against the docs inside that download, and only
+its last row needed a change (<a href="data/anode-column-0.11.5-2026-12-05.txt">cell by cell</a>).</p>
+
 <h3>Live checks from Anode's release record</h3>
 <p>These ran in a real seat on Windows 11 Pro build 26200
 (<a href="https://github.com/skulitom/Anode/blob/1ad6eae/docs/RELEASE-READINESS.md">release record</a>), with the
@@ -238,13 +264,19 @@ viewer hidden except where noted:</p>
 <code>scripts\release-check.ps1</code> passed all five parts: 15 native-control checks, a Chrome form with no
 warnings, real mouse, key and text input confirmed in headed Chrome, a File Explorer window listing 148 controls, and
 four display sizes, then back to the startup display.</li>
+<li><strong>The 0.11.5 release check (2 December 2026, on the tagged commit, with the viewer visible):</strong>
+<code>scripts\release-check.ps1</code> passed all five parts again: 15 native-control checks, a Chrome form with no
+warnings, input delivery confirmed in headed Chrome, a File Explorer window listing 90 controls, and four display
+sizes, then back to 1280x720 at 100%. It ran on a build of the tagged commit made for the check and started without
+installing it; the release's own package is a separate build of the same commit
+(<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md#0115-release-validation">record</a>).</li>
 <li><strong>Pointer isolation (0.11.1, 2 October 2026):</strong> <code>scripts\test-pointer-isolation.ps1
 -PlacePointer</code> put the real pointer over the hidden viewer, where Windows' Remote Desktop control would otherwise
 copy the seat's pointer moves to it, and a probe in the seat moved its pointer the way an SDL game does. The control
 tried 7 pointer updates; Anode blocked all 7, forwarded none, and the watcher saw no matching jump of the real
-pointer. Later releases rely on the regression check above; the live script was last run on
-0.11.1.</li>
-<li><strong>Real input in a headed browser (0.11.1 and 0.11.2, and 0.11.3 above):</strong> <code>test-development.ps1 -VerifyInput</code>
+pointer. Later releases rely on the quick check "viewer pointer guard", which passed in the runs for this page on
+0.11.3 and 0.11.5; the release checks don't run the pointer script, which was last run on 0.11.1.</li>
+<li><strong>Real input in a headed browser (0.11.1 and 0.11.2 with the viewer hidden, and the release checks of 0.11.3, 0.11.4 and 0.11.5 with it visible):</strong> <code>test-development.ps1 -VerifyInput</code>
 confirmed that Anode's mouse, key and text input arrived in a Chrome page inside the seat.</li>
 <li><strong>Native controls (0.11.2, 10 October 2026):</strong> <code>test-desktop.ps1</code> passed UI Automation
 discovery, text replacement with read-back, invocation, waits, check boxes, lists and sliders, and a File Explorer
@@ -269,7 +301,8 @@ its indicator to take a screenshot). It then refuses new calls until you have le
 seconds. A screen edge and a cursor glow show when the agent has
 control, and its README calls the takeover best-effort. Its main branch has an opt-out and gate policies
 (<a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a>,
-<a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>) that no release carries yet. Its security
+<a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>) that no release carried when we read it
+on 24 October 2026; both are in 0.8.9 (12 November 2026) and later, which we have not read. Its security
 notes say it is not sandboxed and suggest a VM or Windows Sandbox. Anonymous telemetry is on until you set
 <code>ANONYMIZED_TELEMETRY=false</code>.</p>
 <p><strong>Choose it</strong> when you are happy to watch the agent work on your own desktop, are on Windows Home
@@ -435,12 +468,19 @@ restart Remote Desktop Services
 (<a href="https://github.com/skulitom/Anode/blob/main/docs/SECURITY.md#what-anode-setup-changes">what it changes</a>).</li>
 <li>One seat per Windows session, shared by your agents in turn.</li>
 <li>Windows may refuse to sign the seat in automatically; then you sign it in from the tray icon with your Windows
-password (it happened in the 0.11.3 release check). A PIN or Windows Hello sign-in may not work there.</li>
+password (it happened in every live validation in Anode's
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">release record</a> from 0.11.1 to
+0.11.5). A PIN or Windows Hello sign-in may not work there. An agent can't type the password for you; a seat signed in
+that way asks for it again at every Reconnect, and Windows may ask when you create another seat
+(<a href="https://github.com/skulitom/Anode/blob/v0.11.5/docs/TROUBLESHOOTING.md#it-asks-for-a-password-every-time">sign-in troubleshooting in 0.11.5</a>).
+Where Windows is set to sign local accounts in as Guest over the network (ForceGuest = 1), a local account's seat
+can't sign in with any password until that setting is changed
+(<a href="https://github.com/skulitom/Anode/blob/v0.11.5/docs/TROUBLESHOOTING.md#windows-refuses-the-right-password-for-a-local-account">the same page</a>).</li>
 <li>The seat runs as you, with your files, accounts and network: desktop isolation, not a security sandbox.</li>
 <li>The seat runs unelevated, so elevated windows may ignore its input, and UAC prompts inside the seat are
 awkward.</li>
 <li>Apps that allow one copy may already be open in your own session; browsers need a separate profile.</li>
-<li>Builds are unsigned, so SmartScreen may warn. Anode is young and has few users so far (3 GitHub stars).</li>
+<li>Builds are unsigned, so SmartScreen may warn. Anode is young and has few users so far (45 GitHub stars on 5 December 2026).</li>
 </ul>
 
 <h2 id="other-routes">Hidden desktops and other routes</h2>
@@ -493,12 +533,15 @@ desktop screenshots click type" and "Windows MCP server separate virtual desktop
 use UIA"). Directories and marketplaces ranked (Glama, Playbooks, Enterprise DNA, mcpservers.org, G2, LobeHub and
 others), with Claude's connector listing for Windows-MCP; none of the results was a head-to-head comparison, and Anode
 appeared in none (<a href="data/searches-2026-10-24.txt">the 24 October results</a>).</li>
-<li><strong>Anode</strong> was checked as described above, from its 0.11.3 release download. We did not start a
-seat for this page; the live results come from the release record.</li>
+<li><strong>Anode</strong> was checked as described above, from its 0.11.3 release download on 24 October 2026 and
+its 0.11.5 release download on 5 December 2026. We did not start a seat for this page; the live results come from the
+release record.</li>
 <li><strong>The other tools were not installed or run.</strong> They act on the live desktop, and we compare such
 tools from their docs and source only. We read each README and the files named below. Star counts and releases come
 from GitHub on 24 October 2026; Slipwing's and Sidehand's releases from GitHub on 2 December 2026 (the page gives no
-star counts for them).</li>
+star counts for them); Anode's own star count and latest release from GitHub on 5 December 2026, with the release
+lists and commit history, not the files, of the ten other tools read on 24 October, for the note at the top of the
+page (<a href="data/other-tools-since-2026-10-24.json">data</a>).</li>
 <li><strong>What changed on 24 October:</strong> BgDesk joined the table and the "other routes" section is new; Desktop
 Touch MCP's pointer row now includes <code>browser_click</code> and <code>desktop_act</code>'s DevTools route, which
 the first version missed; Windows-MCP's columns now follow the 0.8.8 release rather than its main branch, with its
@@ -514,6 +557,22 @@ typing tools' click fallback; Anode's numbers come from the 0.11.3 release.</li>
 included), and those Anode docs. The main table's columns (Anode's still at 0.11.3) and the five tools under
 <a href="#other-routes">Hidden desktops and other routes</a> were not re-read. The line that promised a check by 23 November
 was replaced, because that check was not made.</li>
+<li><strong>What changed on 5 December 2026:</strong> Anode's column in the main table now describes release 0.11.5
+(2 December 2026) in place of 0.11.3. Its last row gives 0.11.5 and a star count read that day (45; it was 3 on
+24 October); the quick checks and the tool list were run again on the 0.11.5 download; the 0.11.5 release check joined
+the list from the release record; and the column's other cells were checked against the docs inside the download and
+left as they were. Under Anode's limits, the star count is that day's, and the sign-in line now says that Windows
+refused to sign the seat in automatically in every live validation in the release record from 0.11.1 to 0.11.5 (it
+named 0.11.3's only, though the records of the other four say the same) and adds what the 0.11.5 docs say: the
+password is asked for again at every Reconnect, and a guest-only setting stops a local account signing in. The line on
+pointer isolation now names the quick check that later releases rely on; the real-input line names the release checks
+of 0.11.4 and 0.11.5 and says which runs had the viewer visible; and the run's paragraph notes a timing check that can
+fail on a busy PC. Of the other tools, only GitHub's release lists and commit history (counts, dates, one commit's
+title, and whether two pull requests are in a release) and their star counts, given only in the data, were read that
+day, for the note at the top of the page. Two lines about them changed: the sentence that said no Windows-MCP release carried #458 and
+#466 was no longer true and now says so, here and under Sources, and the short answer's star count for Windows-MCP
+gained its date. Their columns, star counts and releases are as of 24 October 2026, and Slipwing's and Sidehand's rows
+as of 2 December 2026.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
@@ -530,7 +589,7 @@ were first read on 16 October 2026 and re-checked at the same commits on 24 Octo
 <a href="https://github.com/CursorTouch/Windows-MCP/blob/b74c507d9e709223a0904cf08019edf55f2a75bb/src/windows_mcp/desktop/control_hooks.py">control_hooks.py</a> (the control gate),
 <a href="https://github.com/CursorTouch/Windows-MCP/tree/b74c507d9e709223a0904cf08019edf55f2a75bb/src/windows_mcp/tools">tools/</a>,
 <a href="https://github.com/CursorTouch/Windows-MCP/blob/b74c507d9e709223a0904cf08019edf55f2a75bb/SECURITY.md">SECURITY.md</a>; its main branch at <code>9170e1b</code>:
-<a href="https://github.com/CursorTouch/Windows-MCP/blob/9170e1b2a2c0153f6a1d629afaab986c26538b93/README.md">README</a> (control options and policies, not yet released);
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/9170e1b2a2c0153f6a1d629afaab986c26538b93/README.md">README</a> (control options and policies, not released on 24 October 2026);
 <a href="https://claude.com/marketplace/connectors/windows-mcp">Claude connector listing</a>.</li>
 <li>Desktop Touch MCP 2.3.2 (tag at <code>c49a5d5</code>):
 <a href="https://github.com/Harusame64/desktop-touch-mcp/blob/c49a5d5697dd4062209e2ea55b71a2de066d0241/README.md">README</a>,
@@ -617,10 +676,20 @@ works), <a href="https://github.com/skulitom/Anode/blob/0836c78/docs/USAGE.md">U
 <a href="https://github.com/skulitom/Anode/blob/0836c78/docs/INSTALL.md">INSTALL.md</a> (Windows Home), and this page's data: <a href="data/anode-quick-checks-2026-10-24.txt">quick checks</a>,
 <a href="data/anode-tools-list-v0.11.3.json">tool list</a> and <a href="data/searches-2026-10-24.txt">the
 searches</a>.</li>
+<li>Anode 0.11.5, read on 5 December 2026: the <a href="https://github.com/skulitom/Anode/releases/tag/v0.11.5">0.11.5 release</a>
+(2 December 2026; tag at <code>9580cf5</code>) and, inside its download, README.md, LICENSE and the docs folder's
+INSTALL.md, USAGE.md, TROUBLESHOOTING.md, ANDROID.md, PRIVACY.md and RELEASE-READINESS.md, which read the same
+<a href="https://github.com/skulitom/Anode/tree/v0.11.5">at the tag</a>; the live validations of 0.11.1 to 0.11.5 in
+<a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md#0115-release-validation">RELEASE-READINESS.md</a> on <code>main</code> at <code>6de5445</code>; Anode's star count and latest
+release from GitHub, and the release lists and commit comparisons there for the ten other tools read on 24 October
+(<a href="data/other-tools-since-2026-10-24.json">data</a>); and this page's data for 0.11.5:
+<a href="data/anode-quick-checks-2026-12-05.txt">quick checks</a>,
+<a href="data/anode-tools-list-v0.11.5.json">tool list</a> and
+<a href="data/anode-column-0.11.5-2026-12-05.txt">the column, cell by cell</a>.</li>
 </ul>
 
 <footer class="muted">
-<p>Last checked 24 October 2026; Slipwing and Sidehand added 2 December 2026. A plain static page: no scripts, trackers or cookies.
+<p>Last checked 24 October 2026 (Anode's column: 5 December 2026, on release 0.11.5); Slipwing and Sidehand added 2 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·
