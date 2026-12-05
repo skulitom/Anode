@@ -1,0 +1,253 @@
+{
+ "what": "For each of the ten other tools this page read on 24 October 2026: what GitHub showed on 5 December 2026 against the commit the page read. Release lists, commit counts and dates, star counts, one commit title and where two pull requests' merge commits sit; no file of any tool was read, and nothing here was run.",
+ "read": "2026-12-05, 15:29 UTC, from GitHub's REST API (repos/<repo>, repos/<repo>/releases, repos/<repo>/compare/<commit read>...<default branch>)",
+ "one_commit_title_read": "sandraschi/windows-computer-use-mcp eb6cb91 (1 November 2026): \"feat(cua): background input without cursor warp plus allowlist in direct tools\"",
+ "tools": [
+  {
+   "tool": "BgDesk",
+   "repo": "enwong93-sketch/background-computer-use",
+   "on_the_page": "main table",
+   "commit_read": "c25e1bc",
+   "commit_read_was": "release 2.0.0",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 17
+  },
+  {
+   "tool": "Windows-MCP",
+   "repo": "CursorTouch/Windows-MCP",
+   "on_the_page": "main table",
+   "commit_read": "b74c507",
+   "commit_read_was": "release 0.8.8",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 171,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": "2026-12-05",
+   "releases_published_after_24_October_2026": [
+    {
+     "tag": "v0.8.9",
+     "published": "2026-11-12",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.9.0",
+     "published": "2026-11-22",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.9.1",
+     "published": "2026-12-02",
+     "prerelease": false
+    }
+   ],
+   "stars_today": 12516
+  },
+  {
+   "tool": "Desktop Touch MCP",
+   "repo": "Harusame64/desktop-touch-mcp",
+   "on_the_page": "main table",
+   "commit_read": "c49a5d5",
+   "commit_read_was": "release 2.3.2",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 248,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": "2026-12-03",
+   "releases_published_after_24_October_2026": [
+    {
+     "tag": "v2.3.3",
+     "published": "2026-10-26",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.3.4",
+     "published": "2026-10-28",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.0",
+     "published": "2026-10-30",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.1",
+     "published": "2026-11-11",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.3",
+     "published": "2026-11-14",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.2",
+     "published": "2026-11-14",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.4",
+     "published": "2026-11-28",
+     "prerelease": false
+    },
+    {
+     "tag": "v2.4.5",
+     "published": "2026-12-02",
+     "prerelease": false
+    }
+   ],
+   "stars_today": 28
+  },
+  {
+   "tool": "windows-computer-use-mcp",
+   "repo": "sandraschi/windows-computer-use-mcp",
+   "on_the_page": "main table",
+   "commit_read": "1ace9e5",
+   "commit_read_was": "its default branch",
+   "default_branch": "master",
+   "commits_on_default_branch_after_the_commit_read": 18,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": "2026-12-01",
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 62
+  },
+  {
+   "tool": "Terminator",
+   "repo": "mediar-ai/terminator",
+   "on_the_page": "main table",
+   "commit_read": "73a381c",
+   "commit_read_was": "its default branch",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 1677
+  },
+  {
+   "tool": "Ghost",
+   "repo": "NORTHTEKDevs/ghost",
+   "on_the_page": "other routes",
+   "commit_read": "f966463",
+   "commit_read_was": "its default branch, one commit after release 0.23.4",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 176,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": "2026-12-05",
+   "releases_published_after_24_October_2026": [
+    {
+     "tag": "v0.24.1",
+     "published": "2026-11-26",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.5",
+     "published": "2026-11-27",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.4",
+     "published": "2026-11-27",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.3",
+     "published": "2026-11-27",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.2",
+     "published": "2026-11-27",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.8",
+     "published": "2026-11-28",
+     "prerelease": false
+    },
+    {
+     "tag": "v0.24.6",
+     "published": "2026-11-28",
+     "prerelease": false
+    }
+   ],
+   "stars_today": 30
+  },
+  {
+   "tool": "lowlevel-computer-use-mcp",
+   "repo": "Ding-Ding-Projects/lowlevel-computer-use-mcp",
+   "on_the_page": "other routes",
+   "commit_read": "dbe1588",
+   "commit_read_was": "its default branch",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 4
+  },
+  {
+   "tool": "computer-use-plus",
+   "repo": "Ethanout/computer-use-plus",
+   "on_the_page": "other routes",
+   "commit_read": "6667b50",
+   "commit_read_was": "its default branch",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 3
+  },
+  {
+   "tool": "WindowsPC-MCP",
+   "repo": "ShikeChen01/WindowsPC-MCP",
+   "on_the_page": "other routes",
+   "commit_read": "28ba4e0",
+   "commit_read_was": "its default branch",
+   "default_branch": "master",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 2
+  },
+  {
+   "tool": "umbriel",
+   "repo": "ObscuritySRL/umbriel",
+   "on_the_page": "other routes",
+   "commit_read": "752d5f2",
+   "commit_read_was": "its default branch",
+   "default_branch": "main",
+   "commits_on_default_branch_after_the_commit_read": 0,
+   "commit_read_is_on_default_branch": true,
+   "newest_commit_date": null,
+   "releases_published_after_24_October_2026": [],
+   "stars_today": 3
+  }
+ ],
+ "windows_mcp_pull_requests_458_and_466": {
+  "note": "'in' says whether the pull request's merge commit is an ancestor of the release tag",
+  "458": {
+   "merged_at": "2026-10-12T19:08:57Z",
+   "merge_commit": "2be4043",
+   "in": {
+    "v0.8.8": false,
+    "v0.8.9": true,
+    "v0.9.0": true,
+    "v0.9.1": true
+   }
+  },
+  "466": {
+   "merged_at": "2026-10-16T01:20:19Z",
+   "merge_commit": "e8dfe71",
+   "in": {
+    "v0.8.8": false,
+    "v0.8.9": true,
+    "v0.9.0": true,
+    "v0.9.1": true
+   }
+  }
+ }
+}

@@ -1,0 +1,71 @@
+Anode's column in the main table, cell by cell, checked against the docs inside the Anode 0.11.5 download
+Made on 2026-12-05 for https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/
+Source: anode-windows-x64.zip of https://github.com/skulitom/Anode/releases/tag/v0.11.5 (tag v0.11.5 = 9580cf5), unpacked;
+  the files named below read the same at that tag. Each line shown is the file's own text at the line number given.
+A cell is backed by what the docs say, not by a new live run: no seat was started for this page.
+
+## Where the agent acts
+Cell: A second Windows session for your account (a child session), with its own screen; one seat, shared by your agents in turn
+  README.md:122: The seat is a Windows *child session*: a second session for your own account, created by Windows'
+  README.md:7: Codex or another local (stdio) MCP client gets a separate interactive Windows session with its own screen, pointer and
+  README.md:105: Agents share one seat and take turns; see [multiple agents](docs/MULTI-AGENT.md).
+
+## Your real pointer
+Cell: Not used by the agent; the seat has its own. Live check (0.11.1, your pointer over the hidden viewer): 7 of 7 copied pointer updates blocked
+  README.md:123: built-in loopback Remote Desktop feature. It has its own pointer and focus; adding a virtual
+  this page: quick check 'viewer pointer guard' passed in the 0.11.5 run: hidden managed/native calls cannot move the real pointer
+  docs/RELEASE-READINESS.md:462: | Hidden-viewer pointer isolation | `test-pointer-isolation.ps1 -PlacePointer` ran with the real pointer inside the viewer rectangle. All seven attempted updates were suppressed, none forwarded, and the watcher recorded no correlated real-pointer jumps. The viewer stayed hidden. |
+  note: the live check in the cell is 0.11.1's (the line above is its record); that script was not run on a later release
+
+## Your keyboard focus
+Cell: Not used; the seat has its own focus
+  README.md:123: built-in loopback Remote Desktop feature. It has its own pointer and focus; adding a virtual
+
+## How you take over or stop it
+Cell: anode show opens its viewer, where Take control lets you drive the seat; Ctrl+Alt+Shift+K or anode kill signs the seat out
+  README.md:100: - **Watch or stop it:** `anode show` opens the viewer and `anode hide` closes it. **Ctrl+Alt+Shift+K**
+  docs/USAGE.md:93: **Take control** when you want to drive it yourself.
+  README.md:101: or `anode kill` signs the seat out and closes every application in it, including unsaved work.
+
+## Signing in to the agent's session
+Cell: Automatic when Windows allows it; otherwise your Windows password in Windows' own dialog (a PIN may not work), not saved by Anode
+  docs/TROUBLESHOOTING.md:128: Anode shows the native Windows credential dialog. Enter your account password there; the PIN may not
+  docs/TROUBLESHOOTING.md:129: work. Anode does not retrieve or save the password and disables the dialog's save-credentials
+  README.md:238: If Windows Hello/PIN sign-in prevents automatic login, choose **Sign in…** from the Anode tray
+  note: the same docs state limits this cell does not carry, and the page gives them under Anode's limits: the password is asked for again at every Reconnect (docs/TROUBLESHOOTING.md:126), and with ForceGuest = 1 a local account's seat sign-in fails with any password (docs/TROUBLESHOOTING.md, 'Windows refuses the right password for a local account')
+
+## MCP tools
+Cell: 41 (counted from tools/list)
+  this page: tools/list on the 0.11.5 download listed 41 tools (data/anode-tools-list-v0.11.5.json)
+
+## Browsers
+Cell: Headed Chrome or Edge inside the seat, on its own profile
+  docs/USAGE.md:290: | `anode browser [url] [--edge] [--json]` | *Lease.* Open a page in Chrome, or Edge, in the seat on Anode's seat profile, apart from your own browser. |
+  README.md:8: keyboard focus, hidden by default and called the *seat*. The agent drives native apps and headed browsers there with
+
+## Android emulators
+Cell: Yes, booted inside the seat
+  docs/ANDROID.md:3: Agents can test Android apps on an emulator inside the seat, open Android Studio there, and work in
+
+## Windows editions
+Cell: 10/11 Pro, Enterprise, Education, or Windows Server with the Remote Desktop host; not Home; x64
+  docs/INSTALL.md:5: - Windows 10/11 Pro, Enterprise or Education, or Windows Server with the Remote Desktop host.
+  docs/INSTALL.md:6: Windows Home cannot host a child session.
+  docs/INSTALL.md:7: - The downloadable package targets Windows x64. ARM64 is not validated.
+
+## Install
+Cell: install.ps1, then anode setup (one administrator prompt: Remote Desktop and child sessions)
+  README.md:72: iwr -UseBasicParsing https://github.com/skulitom/Anode/releases/latest/download/install.ps1 -OutFile install.ps1; powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+  README.md:73: anode setup | Out-Host       # in a NEW terminal: one administrator prompt, once per machine
+  README.md:216: `setup` enables Remote Desktop and child sessions. It adds no firewall rules, but can restart
+
+## Telemetry
+Cell: None
+  README.md:92: `anode kill`). Unsigned builds may trigger SmartScreen. No telemetry.
+  docs/PRIVACY.md:8: Nothing, at run time. The CLI, MCP server, daemon and seat host have no telemetry, analytics,
+
+## Licence · stars · latest release
+Cell: MIT · 45 (read 5 Dec 2026; the other columns' counts and releases are of 24 Oct) · 0.11.5, 2 Dec 2026
+  (changed on 2026-12-05; it read: MIT · 3 · 0.11.3, 18 Oct 2026)
+  LICENSE:1: MIT License
+  GitHub: stargazers_count 45 and latest release v0.11.5, published 2026-12-02 (read 2026-12-05T15:03:37Z)
