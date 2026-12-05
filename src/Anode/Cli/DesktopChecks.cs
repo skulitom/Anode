@@ -334,10 +334,13 @@ internal static class DesktopChecks
         {
             var list = Root(AccessibilityReader.Observe(target, new JsonObject { ["maxDepth"] = 0 }));
             Require(list["actions"]!.AsArray().Any(action => action?.GetValue<string>() == "set_value"), "the list does not offer set_value");
-            JsonObject Set(string mode, JsonObject? control = null)
+            JsonObject Set(string mode, JsonObject? control = null, int? settleMs = null)
             {
                 window.Use(mode, field: control is not null);
-                return AccessibilityReader.Act(target, control ?? list, new JsonObject { ["action"] = "set_value", ["value"] = "Team" });
+                var request = new JsonObject { ["action"] = "set_value", ["value"] = "Team" };
+                // Without a time, the call takes Act's own default, as the seat's worker does.
+                return settleMs is int shorter ? AccessibilityReader.Act(target, control ?? list, request, shorter)
+                    : AccessibilityReader.Act(target, control ?? list, request);
             }
             foreach (string mode in new[] { "apply", "late" })
             {
@@ -371,12 +374,14 @@ internal static class DesktopChecks
             var field = Root(AccessibilityReader.Observe(target, new JsonObject { ["maxDepth"] = 0 }));
             try
             {
-                var ignored = Set("ignore", field);
+                // A short wait keeps this quick; the list above waited the shipped time.
+                var ignored = Set("ignore", field, settleMs: 100);
                 throw new InvalidOperationException("a value the text field ignored was reported as " + ignored.ToJsonString());
             }
             catch (InvalidOperationException error) when (error.Message.Contains("still showed its old value", StringComparison.Ordinal))
             {
-                Require(!error.Message.Contains("expand the list", StringComparison.Ordinal), "a text field was told to expand a list: " + error.Message);
+                Require(!error.Message.Contains("expand the list", StringComparison.Ordinal) && error.Message.Contains("100 ms later", StringComparison.Ordinal),
+                    "a text field was told to expand a list, or the failure did not say how long it waited: " + error.Message);
             }
             return "set_value reads the control back: an ignored value (as Chrome's <select>) fails instead of reporting performed; applied, late and reformatted values pass";
         });

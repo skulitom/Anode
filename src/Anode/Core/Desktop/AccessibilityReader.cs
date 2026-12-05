@@ -205,7 +205,8 @@ internal static class AccessibilityReader
         return node;
     }
 
-    public static JsonObject Act(WindowTarget target, JsonObject reference, JsonObject request)
+    /// <param name="setValueSettleMs">How long set_value watches for the new value; only the self-test passes a shorter time.</param>
+    public static JsonObject Act(WindowTarget target, JsonObject reference, JsonObject request, int setValueSettleMs = SetValueSettleMs)
     {
         var root = AutomationElement.FromHandle(WindowAccess.Verify(target));
         var element = root;
@@ -234,7 +235,7 @@ internal static class AccessibilityReader
         {
             case "invoke": Pattern<InvokePattern>(InvokePattern.Pattern).Invoke(); break;
             case "focus": element.SetFocus(); break;
-            case "set_value": return SetValue(Pattern<ValuePattern>(ValuePattern.Pattern), request.Str("value")!, state.ControlType == ControlType.ComboBox);
+            case "set_value": return SetValue(Pattern<ValuePattern>(ValuePattern.Pattern), request.Str("value")!, state.ControlType == ControlType.ComboBox, setValueSettleMs);
             case "toggle": Pattern<TogglePattern>(TogglePattern.Pattern).Toggle(); break;
             case "select": Pattern<SelectionItemPattern>(SelectionItemPattern.Pattern).Select(); break;
             case "expand": Pattern<ExpandCollapsePattern>(ExpandCollapsePattern.Pattern).Expand(); break;
@@ -264,7 +265,7 @@ internal static class AccessibilityReader
     /// (&lt;select&gt;) do, and "performed" would then let an agent submit a form with the old choice. The failure never
     /// quotes the control's text: the pipe server logs errors, and a field can hold anything.
     /// </summary>
-    private static JsonObject SetValue(ValuePattern pattern, string value, bool list)
+    private static JsonObject SetValue(ValuePattern pattern, string value, bool list, int settleMs)
     {
         string before = pattern.Current.Value ?? "";
         pattern.SetValue(value);
@@ -273,7 +274,7 @@ internal static class AccessibilityReader
         try
         {
             now = pattern.Current.Value ?? "";
-            while (now == before && now != value && watch.ElapsedMilliseconds < SetValueSettleMs)
+            while (now == before && now != value && watch.ElapsedMilliseconds < settleMs)
             {
                 Thread.Sleep(50);
                 now = pattern.Current.Value ?? "";
@@ -297,7 +298,7 @@ internal static class AccessibilityReader
             return changed;
         }
         throw new InvalidOperationException(
-            $"The control accepted set_value but still showed its old value {SetValueSettleMs} ms later. It ignored the change, or "
+            $"The control accepted set_value but still showed its old value {settleMs} ms later. It ignored the change, or "
             + "took it and kept its old text (a tag field that adds a tag, a value it rewrites, a change still pending). "
             + (list ? "Drop-down lists such as Chrome's ignore set_value: expand the list and select the option, or click it. " : "")
             + "Inspect again before you retry.");
