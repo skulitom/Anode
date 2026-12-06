@@ -11,6 +11,8 @@ internal static partial class Tools
         var tool = All.First(t => t.Name == name);
         if (ValidateValue(arguments, tool.Schema, "arguments") is { } error) return error;
         if (name == "seat_audio_play") return Core.Audio.AudioClip.ValidateSource(arguments);
+        if (name == "seat_screenshot" && arguments.Str("path") is { } shotPath
+            && ScreenshotPathProblem(shotPath, arguments.Str("format") ?? "png") is { } badPath) return badPath;
         if (name == "seat_key") return Core.Input.KeyCodes.ChordProblem(arguments.Str("keys")!);
         bool Has(string field) => arguments.ContainsKey(field);
         if (name == "seat_lease")
@@ -91,6 +93,26 @@ internal static partial class Tools
             if (Has("direction") != (action == "scroll") || Has("amount") && action != "scroll") return "Only scroll takes direction and amount; direction is required.";
             if (arguments["value"]?.GetValue<string>().Length > 16000) return "value is limited to 16000 characters.";
         }
+        return null;
+    }
+
+    /// <summary>
+    /// Where seat_screenshot may save its image: a new file, named for its format, in a folder that
+    /// exists. Checked before any daemon is reached; the write itself still refuses a file that
+    /// appeared since.
+    /// </summary>
+    internal static string? ScreenshotPathProblem(string path, string format)
+    {
+        if (path.Length is 0 or > 1024 || path.Contains('\0') || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0
+            || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal))
+            return @"path must be an absolute local file path, such as C:\evidence\step-1.png.";
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        if (format == "jpeg" ? extension is not ".jpg" and not ".jpeg" : extension != ".png")
+            return format == "jpeg" ? "path must end in .jpg or .jpeg for format jpeg." : "path must end in .png for format png (or pass format jpeg with a .jpg path).";
+        if (Path.GetDirectoryName(path) is not { Length: > 0 } folder || !Directory.Exists(folder))
+            return "path's folder must already exist.";
+        if (File.Exists(path) || Directory.Exists(path))
+            return "path names an existing file; choose a new name, since a saved screenshot never replaces a file.";
         return null;
     }
 

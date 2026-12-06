@@ -240,6 +240,8 @@ internal sealed class McpServer : IDisposable
         // The daemon gives the seat 60 seconds unless told otherwise; Steam may first have to start on the desktop,
         // a display change Windows does not make live reconnects the viewer, and an emulator takes minutes to boot.
         if (toolName is "steam_launch" or "seat_display" or "android_emulator") payload["timeoutMs"] = timeout - 5_000;
+        // The file is written here, on the agent's side; a daemon from an older release refuses arguments it does not know.
+        if (toolName == "seat_screenshot") payload.Remove("path");
         var response = leaseAction == "acquire"
             ? await AcquireInLineAsync(client, payload, arguments.Int("waitSeconds") ?? DefaultWaitSeconds, cancel).ConfigureAwait(false)
             : await client.RequestAsync(op, payload, timeout, cancel).ConfigureAwait(false);
@@ -280,7 +282,41 @@ internal sealed class McpServer : IDisposable
         if (response.Int("waitingAgents") is int waiting and > 0)
             note = (note is null ? "" : note + " ") + (waiting == 1 ? "Another agent is" : $"{waiting} other agents are")
                 + " waiting for the desktop; release it with seat_lease action=release when you finish.";
-        return WithNote(Present(toolName, result, _protocol), note);
+        var reply = Present(toolName, result, _protocol);
+        if (toolName == "seat_screenshot" && arguments.Str("path") is { } target && result?.Str("data") is { } image)
+        {
+            var (saved, failed) = SaveScreenshot(target, image);
+            reply = WithNote(reply, saved);
+            if (failed) reply["isError"] = true;
+        }
+        return WithNote(reply, note);
+    }
+
+    /// <summary>
+    /// Keeps a screenshot the agent asked to save as a new file, never over an existing one, and
+    /// names its SHA-256 so the evidence can be checked after the session ends.
+    /// </summary>
+    internal static (string Text, bool Failed) SaveScreenshot(string target, string base64)
+    {
+        bool created = false;
+        try
+        {
+            byte[] bytes = Convert.FromBase64String(base64);
+            using (var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                file.Write(bytes);
+            }
+            string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+            return ($"Saved to {target} ({bytes.Length} bytes, SHA-256 {hash}).", false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or NotSupportedException
+            or ArgumentException or System.Security.SecurityException)
+        {
+            // A partly written file is not evidence.
+            if (created) try { File.Delete(target); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+            return ($"The screenshot was taken but not saved to {target}: {ex.Message}", true);
+        }
     }
 
     /// <summary>Forgets an ended lease. The desktop may change hands before the next one, so input then waits for a look.</summary>

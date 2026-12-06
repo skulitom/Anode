@@ -80,7 +80,8 @@ Annotations help clients decide which calls need an approval prompt:
 
 Read-only tools observe and never start a seat. Some still need your lease: `seat_windows`,
 `seat_observe`, `seat_screenshot` and `seat_wait`. `seat_start` and `seat_hide` at most start a
-hidden seat or hide the viewer. The conservative group changes the shared desktop, files, jobs or
+hidden seat or hide the viewer. `seat_screenshot` writes a file only when you pass `path`, and then
+only a new image file; it never replaces one. The conservative group changes the shared desktop, files, jobs or
 machine: input, launches, command jobs, window and element actions, process termination, Steam
 launches, the virtual gamepad, display changes, Android emulators and Studio, the seat browser, `seat_lease` (release can cancel jobs), `seat_stop`, and
 `seat_show`, which puts the viewer on the user's screen. Annotations describe effects; they are

@@ -1,7 +1,12 @@
 ## What's new in 0.11.6
 
-This patch fixes one bug and updates one dependency, and the README now comes in Chinese too.
-Anode's tools and commands are unchanged; there are still 41 tools.
+This patch fixes one bug, updates one dependency, and lets `seat_screenshot` save its picture to a
+file; the README now comes in Chinese too. There are still 41 tools.
+
+- **`seat_screenshot` can save the picture as evidence.** Pass `path` (a new absolute `.png` file,
+  or `.jpg` with `format: "jpeg"`, in a folder that exists) and the image is also written there; the
+  reply names the file and its SHA-256 beside the picture, so the screenshot outlives the agent
+  session. An existing file is never replaced, and a bad path is refused before anything runs.
 
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.

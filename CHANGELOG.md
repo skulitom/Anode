@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`seat_screenshot` can save the picture as evidence.** Its new `path` argument writes the image
+  to a new file on your side (an absolute path in an existing folder, `.png`, or `.jpg` for JPEG)
+  and the reply names the file and its SHA-256 beside the picture, so a screenshot outlives the
+  agent session. An existing file is never replaced; a bad path is refused before anything runs.
+  Without `path` nothing changes. The CLI's `anode shot <file>` already wrote files.
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.
   They now answer that it had already exited (`"alreadyExited": true`), and nothing is logged as

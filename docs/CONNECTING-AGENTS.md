@@ -315,7 +315,8 @@ installed; otherwise they are machine-wide.
   If capture fails, use the accessible tree or stop pixel-based input.
 - Use `seat_screenshot` with `maxWidth: 1000` and `format: "jpeg"` while waiting on something, and
   full size only when you need detail. Click coordinates always use the capture size, not the
-  scaled size.
+  scaled size. To keep a screenshot as evidence after the session, pass `path` (a new absolute
+  `.png` file, or `.jpg` with `format: "jpeg"`): the reply names the file and its SHA-256.
 - Use `seat_display` to test an app at another resolution or Windows scaling; the seat's apps keep
   running. Start the app under test again after changing the scaling, observe again before acting,
   and pass `reset: true` when done; releasing the lease also restores the startup display.
