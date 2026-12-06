@@ -51,6 +51,9 @@ internal sealed class McpServer : IDisposable
     private readonly string? _workspace;
     private string? _agentName;
     private string? _leaseToken;
+    /// <summary>Where seat_screenshot's saveAs files go: Anode's own folder, as its log is. Checks point it elsewhere.</summary>
+    internal string? ScreenshotFolderOverride { get; set; }
+    internal string ScreenshotFolder => ScreenshotFolderOverride ?? Path.Combine(Env.StateDirectory, "screenshots");
     // Set when this server takes the lease for the agent or the agent's lease ends, cleared by its next look at the desktop.
     private bool _lookPending;
     // The client's negotiated MCP version; results use only the content types it defines.
@@ -200,6 +203,9 @@ internal sealed class McpServer : IDisposable
         if (toolName == "anode_guide") return TextResult(AgentGuide.Text);
         if (Tools.ValidateArguments(toolName, arguments) is { } invalid) return TextResult(invalid, true);
         if (toolName == "seat_stop") return await StopAsync(arguments, cancel).ConfigureAwait(false);
+        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } shotName
+            && (File.Exists(Path.Combine(ScreenshotFolder, shotName)) || Directory.Exists(Path.Combine(ScreenshotFolder, shotName))))
+            return TextResult($"{Path.Combine(ScreenshotFolder, shotName)} already exists; choose a new saveAs name, since a saved screenshot never replaces a file.", true);
         string? leaseAction = toolName == "seat_lease" ? arguments.Str("action") ?? "status" : null;
         bool leaseGated = AgentAccess.RequiresLease(op);
         // A missing lease for a desktop tool is taken below when the desktop is free; everything
@@ -240,6 +246,8 @@ internal sealed class McpServer : IDisposable
         // The daemon gives the seat 60 seconds unless told otherwise; Steam may first have to start on the desktop,
         // a display change Windows does not make live reconnects the viewer, and an emulator takes minutes to boot.
         if (toolName is "steam_launch" or "seat_display" or "android_emulator") payload["timeoutMs"] = timeout - 5_000;
+        // The file is written here, on the agent's side; a daemon from an older release refuses arguments it does not know.
+        if (toolName == "seat_screenshot") payload.Remove("saveAs");
         var response = leaseAction == "acquire"
             ? await AcquireInLineAsync(client, payload, arguments.Int("waitSeconds") ?? DefaultWaitSeconds, cancel).ConfigureAwait(false)
             : await client.RequestAsync(op, payload, timeout, cancel).ConfigureAwait(false);
@@ -280,7 +288,48 @@ internal sealed class McpServer : IDisposable
         if (response.Int("waitingAgents") is int waiting and > 0)
             note = (note is null ? "" : note + " ") + (waiting == 1 ? "Another agent is" : $"{waiting} other agents are")
                 + " waiting for the desktop; release it with seat_lease action=release when you finish.";
-        return WithNote(Present(toolName, result, _protocol), note);
+        var reply = Present(toolName, result, _protocol);
+        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } name)
+        {
+            var (saved, failed) = result?.Str("data") is { } image ? SaveScreenshot(ScreenshotFolder, name, image)
+                : ("The reply carried no image, so nothing was saved.", true);
+            reply = WithNote(reply, saved);
+            if (failed) reply["isError"] = true;
+        }
+        return WithNote(reply, note);
+    }
+
+    /// <summary>
+    /// Keeps a screenshot the agent asked to save as a new file, never over an existing one, and
+    /// names its SHA-256 so the evidence can be checked after the session ends.
+    /// </summary>
+    internal static (string Text, bool Failed) SaveScreenshot(string folder, string name, string base64)
+    {
+        bool created = false;
+        string target = Path.Combine(folder, name);
+        try
+        {
+            byte[] bytes = Convert.FromBase64String(base64);
+            Directory.CreateDirectory(folder);
+            using (var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                file.Write(bytes);
+            }
+            string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+            // A packaged client app (MSIX) sees a redirected AppData folder: name where the file really is.
+            string shown = target;
+            try { shown = Path.Combine(Env.ResolveDirectory(folder), name); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
+            return ($"Saved to {shown} ({bytes.Length} bytes, SHA-256 {hash}).", false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or NotSupportedException
+            or ArgumentException or System.Security.SecurityException)
+        {
+            // A partly written file is not evidence.
+            if (created) try { File.Delete(target); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+            return ($"The screenshot was taken but not saved to {target}: {ex.Message}", true);
+        }
     }
 
     /// <summary>Forgets an ended lease. The desktop may change hands before the next one, so input then waits for a look.</summary>

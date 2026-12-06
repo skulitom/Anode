@@ -221,6 +221,7 @@ internal static class SelfTest
         Check(results, "rendering backup locations", DiagnosticsChecks.RenderingBackups);
         Check(results, "MCP stdio", () => TransportChecks.McpStdio().GetAwaiter().GetResult());
         Check(results, "MCP validation", () => McpChecks.Validation().GetAwaiter().GetResult());
+        Check(results, "MCP screenshot saved as a file", () => McpChecks.ScreenshotFile().GetAwaiter().GetResult());
         Check(results, "MCP 2026-07-28", () => McpChecks.Protocol2026().GetAwaiter().GetResult());
         Check(results, "MCP agent discovery", () => McpChecks.Discovery().GetAwaiter().GetResult());
         Check(results, "MCP stop and cancellation", () => McpChecks.StopAndCancellation().GetAwaiter().GetResult());

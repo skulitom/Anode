@@ -11,6 +11,8 @@ internal static partial class Tools
         var tool = All.First(t => t.Name == name);
         if (ValidateValue(arguments, tool.Schema, "arguments") is { } error) return error;
         if (name == "seat_audio_play") return Core.Audio.AudioClip.ValidateSource(arguments);
+        if (name == "seat_screenshot" && arguments.Str("saveAs") is { } shotName
+            && ScreenshotNameProblem(shotName, arguments.Str("format") ?? "png") is { } badName) return badName;
         if (name == "seat_key") return Core.Input.KeyCodes.ChordProblem(arguments.Str("keys")!);
         bool Has(string field) => arguments.ContainsKey(field);
         if (name == "seat_lease")
@@ -91,6 +93,25 @@ internal static partial class Tools
             if (Has("direction") != (action == "scroll") || Has("amount") && action != "scroll") return "Only scroll takes direction and amount; direction is required.";
             if (arguments["value"]?.GetValue<string>().Length > 16000) return "value is limited to 16000 characters.";
         }
+        return null;
+    }
+
+    /// <summary>
+    /// The file name seat_screenshot may save its image under, in Anode's own screenshots folder: a
+    /// plain name for its format, never a path or a Windows device name. A string check only, since
+    /// arguments are validated on the protocol loop; the save refuses a file that already exists.
+    /// </summary>
+    internal static string? ScreenshotNameProblem(string name, string format)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z"))
+            return "saveAs must be a file name of letters, digits, '.', '-' and '_' (at most 100), such as step-1.png; it is saved in Anode's screenshots folder.";
+        string extension = Path.GetExtension(name).ToLowerInvariant();
+        if (format == "jpeg" ? extension is not ".jpg" and not ".jpeg" : extension != ".png")
+            return format == "jpeg" ? "saveAs must end in .jpg or .jpeg for format jpeg." : "saveAs must end in .png for format png (or pass format jpeg with a .jpg name).";
+        string stem = name.Split('.')[0].ToUpperInvariant();
+        if (stem is "CON" or "PRN" or "AUX" or "NUL"
+            || stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal)) && char.IsAsciiDigit(stem[3]))
+            return $"saveAs cannot start with {stem}, a Windows device name.";
         return null;
     }
 
