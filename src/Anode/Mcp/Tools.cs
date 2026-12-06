@@ -178,14 +178,14 @@ internal static partial class Tools
         new("seat_screenshot", "Anode: screenshot the background desktop", "screenshot", false, Effect.ReadOnly,
             "Take a screenshot of Anode's background Windows desktop (the seat) and return it as an image; it never shows the user's monitors. "
             + "Prefer maxWidth around 1000 and format jpeg while polling, to keep the image cheap. "
-            + "To keep the screenshot as evidence after this session, pass path: the image is also saved as a new file there, "
-            + "and the reply names the file and its SHA-256.",
+            + "To keep the screenshot as evidence after this session, pass saveAs: the image is also saved as a new file in Anode's screenshots folder, "
+            + "and the reply gives the file's full path and SHA-256; copy it from there to keep it with your project.",
             Schema(
                 ("maxWidth", "integer", "Scale the image down to at most this many pixels wide. Click coordinates still use the captured size.", false),
                 ("format", "string", "png (default) or jpeg.", false),
                 ("quality", "integer", "JPEG quality, 1 to 100. Default 80.", false),
-                ("path", "string", "Also save the image to this new file: an absolute local path in an existing folder, ending in .png (or .jpg or .jpeg with format jpeg). "
-                    + "An existing file is never replaced. Files are shared with the parent session.", false))
+                ("saveAs", "string", "Also save the image under this new file name in Anode's screenshots folder: letters, digits, '.', '-' and '_', "
+                    + "ending in .png (or .jpg or .jpeg with format jpeg), such as step-1.png. An existing file is never replaced.", false))
                 .OneOf("format", "png", "jpeg")),
 
         new("seat_display", "Anode: change the seat's screen resolution and scaling", "display.set", false, Effect.Action,

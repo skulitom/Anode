@@ -51,6 +51,9 @@ internal sealed class McpServer : IDisposable
     private readonly string? _workspace;
     private string? _agentName;
     private string? _leaseToken;
+    /// <summary>Where seat_screenshot's saveAs files go: Anode's own folder, as its log is. Checks point it elsewhere.</summary>
+    internal string? ScreenshotFolderOverride { get; set; }
+    internal string ScreenshotFolder => ScreenshotFolderOverride ?? Path.Combine(Env.StateDirectory, "screenshots");
     // Set when this server takes the lease for the agent or the agent's lease ends, cleared by its next look at the desktop.
     private bool _lookPending;
     // The client's negotiated MCP version; results use only the content types it defines.
@@ -200,6 +203,8 @@ internal sealed class McpServer : IDisposable
         if (toolName == "anode_guide") return TextResult(AgentGuide.Text);
         if (Tools.ValidateArguments(toolName, arguments) is { } invalid) return TextResult(invalid, true);
         if (toolName == "seat_stop") return await StopAsync(arguments, cancel).ConfigureAwait(false);
+        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } shotName && File.Exists(Path.Combine(ScreenshotFolder, shotName)))
+            return TextResult($"{Path.Combine(ScreenshotFolder, shotName)} already exists; choose a new saveAs name, since a saved screenshot never replaces a file.", true);
         string? leaseAction = toolName == "seat_lease" ? arguments.Str("action") ?? "status" : null;
         bool leaseGated = AgentAccess.RequiresLease(op);
         // A missing lease for a desktop tool is taken below when the desktop is free; everything
@@ -241,7 +246,7 @@ internal sealed class McpServer : IDisposable
         // a display change Windows does not make live reconnects the viewer, and an emulator takes minutes to boot.
         if (toolName is "steam_launch" or "seat_display" or "android_emulator") payload["timeoutMs"] = timeout - 5_000;
         // The file is written here, on the agent's side; a daemon from an older release refuses arguments it does not know.
-        if (toolName == "seat_screenshot") payload.Remove("path");
+        if (toolName == "seat_screenshot") payload.Remove("saveAs");
         var response = leaseAction == "acquire"
             ? await AcquireInLineAsync(client, payload, arguments.Int("waitSeconds") ?? DefaultWaitSeconds, cancel).ConfigureAwait(false)
             : await client.RequestAsync(op, payload, timeout, cancel).ConfigureAwait(false);
@@ -283,9 +288,10 @@ internal sealed class McpServer : IDisposable
             note = (note is null ? "" : note + " ") + (waiting == 1 ? "Another agent is" : $"{waiting} other agents are")
                 + " waiting for the desktop; release it with seat_lease action=release when you finish.";
         var reply = Present(toolName, result, _protocol);
-        if (toolName == "seat_screenshot" && arguments.Str("path") is { } target && result?.Str("data") is { } image)
+        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } name)
         {
-            var (saved, failed) = SaveScreenshot(target, image);
+            var (saved, failed) = result?.Str("data") is { } image ? SaveScreenshot(ScreenshotFolder, name, image)
+                : ("The reply carried no image, so nothing was saved.", true);
             reply = WithNote(reply, saved);
             if (failed) reply["isError"] = true;
         }
@@ -296,12 +302,14 @@ internal sealed class McpServer : IDisposable
     /// Keeps a screenshot the agent asked to save as a new file, never over an existing one, and
     /// names its SHA-256 so the evidence can be checked after the session ends.
     /// </summary>
-    internal static (string Text, bool Failed) SaveScreenshot(string target, string base64)
+    internal static (string Text, bool Failed) SaveScreenshot(string folder, string name, string base64)
     {
         bool created = false;
+        string target = Path.Combine(folder, name);
         try
         {
             byte[] bytes = Convert.FromBase64String(base64);
+            Directory.CreateDirectory(folder);
             using (var file = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 created = true;

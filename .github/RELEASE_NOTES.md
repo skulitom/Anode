@@ -3,10 +3,10 @@
 This patch fixes one bug, updates one dependency, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
 
-- **`seat_screenshot` can save the picture as evidence.** Pass `path` (a new absolute `.png` file,
-  or `.jpg` with `format: "jpeg"`, in a folder that exists) and the image is also written there; the
-  reply names the file and its SHA-256 beside the picture, so the screenshot outlives the agent
-  session. An existing file is never replaced, and a bad path is refused before anything runs.
+- **`seat_screenshot` can save the picture as evidence.** Pass `saveAs` (a new file name such as
+  `step-1.png`, or `.jpg`/`.jpeg` with `format: "jpeg"`) and the image is also written to Anode's
+  `screenshots` folder, beside `anode.log`; the reply gives the file's full path and SHA-256 beside
+  the picture, so the screenshot outlives the agent session. An existing file is never replaced.
 
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.

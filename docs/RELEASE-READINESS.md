@@ -87,11 +87,11 @@ live check) in CI and on any PC.
 ## 0.11.6 release validation
 
 **Scope:** everything merged since 0.11.5 (the tag `v0.11.5` is on `9580cf5`):
-- one feature: `seat_screenshot` takes an optional `path` and saves the returned image there as a
-  new file, naming the file and its SHA-256 in the reply (Compass B-072, from an outside user's
-  written gap, LEDGER C-222). The MCP server writes the file; `path` never reaches the daemon, so a
-  0.11.5 daemon still answers. Its quick check, "MCP screenshot to a file", runs on a stand-in
-  daemon;
+- one feature: `seat_screenshot` takes an optional `saveAs` file name and saves the returned image
+  as a new file in Anode's `screenshots` folder, naming the file's full path and SHA-256 in the
+  reply (Compass B-072, from an outside user's written gap, LEDGER C-222). The MCP server writes the
+  file; `saveAs` never reaches the daemon, so a 0.11.5 daemon still answers. Its quick check, "MCP
+  screenshot saved as a file", runs on a stand-in daemon;
 - one fix: `anode ps kill` and `seat_kill_process` on a program that had already exited answer
   `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
   process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
@@ -115,7 +115,7 @@ live check) in CI and on any PC.
   Compass B-067) and #128 (this record, and the README's comparison row names Anode 0.11.5).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
-argument. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
+argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
 process, with the runtime checked against Microsoft's latest 10.0 patch first) comes with the
 release, on the owner's word.
 
@@ -138,8 +138,9 @@ release does not include it. Not run yet.
 
 ### Coverage limits and known issues
 
-- `seat_screenshot`'s `path` is covered by its quick check against a stand-in daemon (the file's
-  bytes and SHA-256, and eight refused paths); the live check takes no screenshot with `path`.
+- `seat_screenshot`'s `saveAs` is covered by its quick check against a stand-in daemon and a
+  temporary folder (the file's bytes and SHA-256, 20 refused names, a reply without an image); the
+  live check takes no screenshot with `saveAs`.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.0 runs only in `anode setup`'s Remote Desktop service steps, which need

@@ -413,69 +413,79 @@ internal static class McpChecks
     }
 
     /// <summary>
-    /// seat_screenshot's path: the image is saved on the agent's side as a new file and the reply
-    /// names it with its SHA-256; bad paths are refused before the daemon, and nothing is replaced.
+    /// seat_screenshot's saveAs: the image is saved as a new file in Anode's screenshots folder and the
+    /// reply names it with its SHA-256; names that aren't plain file names, device names, the wrong
+    /// extension and existing files are refused before the daemon, and nothing is replaced.
     /// </summary>
     public static async Task<string> ScreenshotFile()
     {
         byte[] image = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4 };
         string base64 = Convert.ToBase64String(image);
         var shots = new ConcurrentQueue<JsonObject>();
+        bool blank = false;
         string pipe = PipeName();
         using var daemon = new JsonPipeServer(pipe, request =>
         {
             if (request.Str("op") == "lease") return Task.FromResult(JsonLine.Ok(new JsonObject { ["leaseToken"] = "shot-token" }));
             shots.Enqueue((JsonObject)request.DeepClone());
-            return Task.FromResult(request.Str("op") == "screenshot"
-                ? JsonLine.Ok(new JsonObject { ["data"] = base64, ["mimeType"] = "image/png", ["width"] = 4, ["height"] = 3, ["sourceWidth"] = 8, ["sourceHeight"] = 6 })
-                : JsonLine.Fail("unexpected operation"));
+            var shot = new JsonObject { ["mimeType"] = "image/png", ["width"] = 4, ["height"] = 3, ["sourceWidth"] = 8, ["sourceHeight"] = 6 };
+            if (!blank) shot["data"] = base64;
+            return Task.FromResult(request.Str("op") == "screenshot" ? JsonLine.Ok(shot) : JsonLine.Fail("unexpected operation"));
         });
         daemon.Start();
-        string folder = Path.Combine(Path.GetTempPath(), "anode-selftest-shot-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        string parent = Path.Combine(Path.GetTempPath(), "anode-selftest-shot-" + Guid.NewGuid().ToString("N"));
+        // The folder does not exist yet: the first save makes it.
+        string folder = Path.Combine(parent, "screenshots");
         try
         {
             using var backend = Isolated(pipe, "shot");
+            backend.ScreenshotFolderOverride = folder;
             Task<JsonObject> Shot(JsonObject arguments) => backend.CallAsync("seat_screenshot", arguments, CancellationToken.None);
             string target = Path.Combine(folder, "step-1.png");
-            var saved = await Shot(new JsonObject { ["path"] = target });
+            var saved = await Shot(new JsonObject { ["saveAs"] = "step-1.png" });
             string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(image));
             Require(saved.Bool("isError") != true && File.Exists(target) && File.ReadAllBytes(target).AsSpan().SequenceEqual(image),
-                "seat_screenshot did not save the image it returned to path");
+                "seat_screenshot did not save the image it returned under saveAs");
             Require(Text(saved).Contains(target, StringComparison.Ordinal) && Text(saved).Contains("SHA-256 " + hash, StringComparison.Ordinal)
                 && (saved["content"] as JsonArray)?.OfType<JsonObject>().Any(c => c.Str("type") == "image" && c.Str("data") == base64) == true,
                 "the reply lost the image or does not name the saved file and its SHA-256");
-            Require(shots.Count == 1 && shots.All(s => !s.ContainsKey("path")), "path reached the daemon, which an older release refuses");
+            Require(shots.Count == 1 && shots.All(s => !s.ContainsKey("saveAs")), "saveAs reached the daemon, which an older release refuses");
+            Require(Tools.ValidateArguments("seat_screenshot", new JsonObject { ["saveAs"] = "step-2.JPEG", ["format"] = "jpeg" }) is null
+                && Tools.ValidateArguments("seat_screenshot", new JsonObject { ["saveAs"] = "Step_2.v1.PNG" }) is null,
+                "a plain name with the format's extension was refused");
 
-            // Each is refused before the daemon: an existing file, a relative or network path, a missing folder, an extension that isn't the format's.
+            // Each is refused before the daemon: an existing file, a path in any spelling, a stream, a device name,
+            // a trailing dot or space, and an extension that isn't the format's.
             File.WriteAllBytes(Path.Combine(folder, "kept.png"), new byte[] { 7 });
-            var refused = new[]
+            string[] names =
             {
-                new JsonObject { ["path"] = target }, new JsonObject { ["path"] = Path.Combine(folder, "kept.png") },
-                new JsonObject { ["path"] = "step-2.png" }, new JsonObject { ["path"] = @"\\server\share\step-2.png" },
-                new JsonObject { ["path"] = Path.Combine(folder, "missing", "step-2.png") },
-                new JsonObject { ["path"] = Path.Combine(folder, "step-2.jpg") },
-                new JsonObject { ["path"] = Path.Combine(folder, "step-2.png"), ["format"] = "jpeg" },
-                new JsonObject { ["path"] = folder + Path.DirectorySeparatorChar }
+                "step-1.png", "kept.png", @"C:\evidence\step-2.png", "//server/share/step-2.png", @"\\server\share\step-2.png",
+                @"..\step-2.png", "../step-2.png", "sub/step-2.png", "x:step-2.png", "NUL.png", "con.png", "COM1.png", "lpt9.x.png",
+                "step-2.png.", "step-2.png ", ".png", "step-2.jpg", "step-2", new string('a', 101) + ".png"
             };
-            foreach (var arguments in refused)
-                Require((await Shot(arguments)).Bool("isError") == true, $"seat_screenshot accepted path {arguments.Str("path")}");
-            Require(shots.Count == 1 && File.ReadAllBytes(target).AsSpan().SequenceEqual(image) && File.ReadAllBytes(Path.Combine(folder, "kept.png")).Length == 1,
-                "a refused path reached the daemon or replaced a file");
-            Require(Tools.ValidateArguments("seat_screenshot", new JsonObject { ["path"] = Path.Combine(folder, "step-2.JPEG"), ["format"] = "jpeg" }) is null
-                && Tools.ValidateArguments("seat_screenshot", new JsonObject { ["path"] = Path.Combine(folder, "step-2.PNG") }) is null,
-                "a path with the format's extension was refused");
+            foreach (string name in names)
+                Require((await Shot(new JsonObject { ["saveAs"] = name })).Bool("isError") == true, $"seat_screenshot accepted saveAs {name}");
+            Require((await Shot(new JsonObject { ["saveAs"] = "step-2.png", ["format"] = "jpeg" })).Bool("isError") == true, "a .png name was accepted for jpeg");
+            Require(shots.Count == 1 && File.ReadAllBytes(target).AsSpan().SequenceEqual(image) && File.ReadAllBytes(Path.Combine(folder, "kept.png")).Length == 1
+                && Directory.GetFiles(folder).Length == 2 && Directory.GetFileSystemEntries(parent).Length == 1,
+                "a refused name reached the daemon, replaced a file or wrote outside the screenshots folder");
 
             // A file that appears between the check and the write is still not replaced, and a failed save says so.
-            var (raced, failed) = McpServer.SaveScreenshot(Path.Combine(folder, "kept.png"), base64);
+            var (raced, failed) = McpServer.SaveScreenshot(folder, "kept.png", base64);
             Require(failed && raced.Contains("not saved", StringComparison.Ordinal) && File.ReadAllBytes(Path.Combine(folder, "kept.png")).Length == 1,
                 "a save replaced a file that appeared after the check");
+            // A reply without an image saves nothing and says so.
+            blank = true;
+            var empty = await Shot(new JsonObject { ["saveAs"] = "step-3.png" });
+            Require(empty.Bool("isError") == true && Text(empty).Contains("nothing was saved", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "step-3.png")),
+                "a reply without an image claimed a save or wrote a file");
+            blank = false;
             var unsaved = await Shot(new JsonObject());
             Require(unsaved.Bool("isError") != true && !Text(unsaved).Contains("Saved to", StringComparison.Ordinal) && Directory.GetFiles(folder).Length == 2,
-                "a screenshot without path wrote a file");
+                "a screenshot without saveAs wrote a file");
         }
-        finally { Directory.Delete(folder, recursive: true); }
-        return "path saves the returned image as a new file named in the reply with its SHA-256; existing files, relative, network and missing-folder paths and the wrong extension are refused before the daemon";
+        finally { try { Directory.Delete(parent, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        return "saveAs saves the returned image as a new file in the screenshots folder, named in the reply with its SHA-256; paths, streams, device names, trailing dots, wrong extensions and existing files are refused before the daemon";
     }
 
     public static async Task<string> Validation()
