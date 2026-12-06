@@ -96,8 +96,8 @@ live check) in CI and on any PC.
   nothing and set no exit code (a GUI program gets no handles in a real console, and shells don't wait
   for one; Compass B-074, met by a winget moderator). The package adds `anode.com`, a console
   launcher built by `build.ps1` with the .NET Framework's C# compiler, which runs `anode.exe` with an
-  `ANODE_CONSOLE_PARENT` marker and waits; `anode.exe` writes to that console only when it has no
-  handles, and clears the marker before any role starts. Quick check "CLI console launcher" (the
+  `ANODE_CONSOLE_PARENT` marker and waits; `anode.exe` writes to that console only a stream it got no
+  handle for (so `2>NUL` and `1>NUL` keep working), and clears the marker before any role starts. Quick check "CLI console launcher" (the
   decision and the marker), `build.ps1 -QuickTest`'s launcher step (version and exit code through
   pipes), and, by hand in a pseudoconsole, pwsh 7, Windows PowerShell 5.1 and cmd;
 - one fix: `anode ps kill` and `seat_kill_process` on a program that had already exited answer

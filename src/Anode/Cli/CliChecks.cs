@@ -316,19 +316,22 @@ internal static class CliChecks
     /// </summary>
     public static string ConsoleLauncher()
     {
-        // (output redirected, error redirected, handles present, started by anode.com) -> attach?
-        (bool Out, bool Err, bool Present, bool Launcher, bool Attach)[] cases =
+        // (output redirected, error redirected, output handle, error handle, started by anode.com) -> attach?
+        (bool Out, bool Err, bool OutHandle, bool ErrHandle, bool Launcher, bool Attach)[] cases =
         {
-            (true, true, false, true, true),     // a real console through anode.com: no handles, the launcher waits
-            (true, true, false, false, false),   // a real console, anode.exe typed directly: the prompt is already back
-            (true, true, true, true, false),     // `$o = anode --version` through anode.com: write to the pipe
-            (true, true, true, false, false),    // piped or redirected anode.exe, as today
-            (false, false, true, false, true),   // console handles that .NET sees, as today
-            (false, true, true, true, true), (true, false, true, false, true)
+            (true, true, false, false, true, true),    // a real console through anode.com: no handles, the launcher waits
+            (true, true, false, false, false, false),  // a real console, anode.exe typed directly: the prompt is already back
+            (true, true, true, true, true, false),     // `$o = anode --version 2>&1` through anode.com: pipes only
+            (true, true, false, true, true, true),     // `anode --version 2>NUL` through anode.com: output to the console
+            (true, true, true, false, true, true),     // `anode help x 1>NUL` through anode.com: errors to the console
+            (true, true, true, true, false, false),    // piped or redirected anode.exe, as today
+            (true, true, false, true, false, false),   // anode.exe typed directly with 2>NUL, as today
+            (false, false, true, true, false, true),   // console handles that .NET sees, as today
+            (false, true, true, true, true, true), (true, false, true, true, false, true)
         };
         foreach (var c in cases)
-            Require(ConsoleBridge.ShouldAttach(c.Out, c.Err, c.Present, c.Launcher) == c.Attach,
-                $"console attach for out={c.Out} err={c.Err} present={c.Present} launcher={c.Launcher} should be {c.Attach}");
+            Require(ConsoleBridge.ShouldAttach(c.Out, c.Err, c.OutHandle, c.ErrHandle, c.Launcher) == c.Attach,
+                $"console attach for out={c.Out} err={c.Err} handles={c.OutHandle}/{c.ErrHandle} launcher={c.Launcher} should be {c.Attach}");
         string? before = Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable);
         try
         {
@@ -337,7 +340,7 @@ internal static class CliChecks
             Require(Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable) is null, "anode.com's marker would pass to the daemon and jobs");
         }
         finally { Environment.SetEnvironmentVariable(ConsoleBridge.LauncherVariable, before); }
-        return "attach to anode.com's console only without handles; pipes and files used as they are; the marker is cleared before any role starts";
+        return "through anode.com a stream without a handle goes to its console, one with a handle stays redirected; anode.exe alone as before; the marker is cleared before any role starts";
     }
 
     public static string HelpText()
