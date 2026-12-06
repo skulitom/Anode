@@ -317,7 +317,8 @@ installed; otherwise they are machine-wide.
   full size only when you need detail. Click coordinates always use the capture size, not the
   scaled size. To keep a screenshot as evidence after the session, pass `saveAs` (a new file
   name such as `step-1.png`, or `.jpg`/`.jpeg` with `format: "jpeg"`): the image is saved in Anode's
-  `screenshots` folder, and the reply gives the file's full path and SHA-256 to copy it from.
+  `screenshots` folder, and the reply gives the file's full path and SHA-256 to copy it from. Anode
+  never deletes these files.
 - Use `seat_display` to test an app at another resolution or Windows scaling; the seat's apps keep
   running. Start the app under test again after changing the scaling, observe again before acting,
   and pass `reset: true` when done; releasing the lease also restores the startup display.

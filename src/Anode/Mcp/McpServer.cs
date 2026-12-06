@@ -203,7 +203,8 @@ internal sealed class McpServer : IDisposable
         if (toolName == "anode_guide") return TextResult(AgentGuide.Text);
         if (Tools.ValidateArguments(toolName, arguments) is { } invalid) return TextResult(invalid, true);
         if (toolName == "seat_stop") return await StopAsync(arguments, cancel).ConfigureAwait(false);
-        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } shotName && File.Exists(Path.Combine(ScreenshotFolder, shotName)))
+        if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } shotName
+            && (File.Exists(Path.Combine(ScreenshotFolder, shotName)) || Directory.Exists(Path.Combine(ScreenshotFolder, shotName))))
             return TextResult($"{Path.Combine(ScreenshotFolder, shotName)} already exists; choose a new saveAs name, since a saved screenshot never replaces a file.", true);
         string? leaseAction = toolName == "seat_lease" ? arguments.Str("action") ?? "status" : null;
         bool leaseGated = AgentAccess.RequiresLease(op);
@@ -316,7 +317,11 @@ internal sealed class McpServer : IDisposable
                 file.Write(bytes);
             }
             string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
-            return ($"Saved to {target} ({bytes.Length} bytes, SHA-256 {hash}).", false);
+            // A packaged client app (MSIX) sees a redirected AppData folder: name where the file really is.
+            string shown = target;
+            try { shown = Path.Combine(Env.ResolveDirectory(folder), name); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
+            return ($"Saved to {shown} ({bytes.Length} bytes, SHA-256 {hash}).", false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or NotSupportedException
             or ArgumentException or System.Security.SecurityException)

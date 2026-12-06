@@ -446,7 +446,10 @@ internal static class McpChecks
             string hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(image));
             Require(saved.Bool("isError") != true && File.Exists(target) && File.ReadAllBytes(target).AsSpan().SequenceEqual(image),
                 "seat_screenshot did not save the image it returned under saveAs");
-            Require(Text(saved).Contains(target, StringComparison.Ordinal) && Text(saved).Contains("SHA-256 " + hash, StringComparison.Ordinal)
+            // The reply names where Windows really wrote the file (a packaged client's AppData is redirected).
+            string named = System.Text.RegularExpressions.Regex.Match(Text(saved), @"Saved to (.+) \(\d+ bytes").Groups[1].Value;
+            Require(named.Length > 0 && Path.GetFileName(named) == "step-1.png" && File.Exists(named) && File.ReadAllBytes(named).AsSpan().SequenceEqual(image)
+                && Text(saved).Contains("SHA-256 " + hash, StringComparison.Ordinal)
                 && (saved["content"] as JsonArray)?.OfType<JsonObject>().Any(c => c.Str("type") == "image" && c.Str("data") == base64) == true,
                 "the reply lost the image or does not name the saved file and its SHA-256");
             Require(shots.Count == 1 && shots.All(s => !s.ContainsKey("saveAs")), "saveAs reached the daemon, which an older release refuses");
@@ -457,17 +460,18 @@ internal static class McpChecks
             // Each is refused before the daemon: an existing file, a path in any spelling, a stream, a device name,
             // a trailing dot or space, and an extension that isn't the format's.
             File.WriteAllBytes(Path.Combine(folder, "kept.png"), new byte[] { 7 });
+            Directory.CreateDirectory(Path.Combine(folder, "taken.png"));
             string[] names =
             {
                 "step-1.png", "kept.png", @"C:\evidence\step-2.png", "//server/share/step-2.png", @"\\server\share\step-2.png",
                 @"..\step-2.png", "../step-2.png", "sub/step-2.png", "x:step-2.png", "NUL.png", "con.png", "COM1.png", "lpt9.x.png",
-                "step-2.png.", "step-2.png ", ".png", "step-2.jpg", "step-2", new string('a', 101) + ".png"
+                "step-2.png.", "step-2.png ", "step-2.png\n", "taken.png", ".png", "step-2.jpg", "step-2", new string('a', 101) + ".png"
             };
             foreach (string name in names)
                 Require((await Shot(new JsonObject { ["saveAs"] = name })).Bool("isError") == true, $"seat_screenshot accepted saveAs {name}");
             Require((await Shot(new JsonObject { ["saveAs"] = "step-2.png", ["format"] = "jpeg" })).Bool("isError") == true, "a .png name was accepted for jpeg");
             Require(shots.Count == 1 && File.ReadAllBytes(target).AsSpan().SequenceEqual(image) && File.ReadAllBytes(Path.Combine(folder, "kept.png")).Length == 1
-                && Directory.GetFiles(folder).Length == 2 && Directory.GetFileSystemEntries(parent).Length == 1,
+                && Directory.GetFiles(folder).Length == 2 && Directory.GetDirectories(folder).Length == 1 && Directory.GetFileSystemEntries(parent).Length == 1,
                 "a refused name reached the daemon, replaced a file or wrote outside the screenshots folder");
 
             // A file that appears between the check and the write is still not replaced, and a failed save says so.

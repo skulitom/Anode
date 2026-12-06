@@ -139,7 +139,7 @@ release does not include it. Not run yet.
 ### Coverage limits and known issues
 
 - `seat_screenshot`'s `saveAs` is covered by its quick check against a stand-in daemon and a
-  temporary folder (the file's bytes and SHA-256, 20 refused names, a reply without an image); the
+  temporary folder (the file's bytes and SHA-256, 22 refused names, a reply without an image); the
   live check takes no screenshot with `saveAs`.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.

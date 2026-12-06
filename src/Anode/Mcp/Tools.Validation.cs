@@ -103,7 +103,7 @@ internal static partial class Tools
     /// </summary>
     internal static string? ScreenshotNameProblem(string name, string format)
     {
-        if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"))
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z"))
             return "saveAs must be a file name of letters, digits, '.', '-' and '_' (at most 100), such as step-1.png; it is saved in Anode's screenshots folder.";
         string extension = Path.GetExtension(name).ToLowerInvariant();
         if (format == "jpeg" ? extension is not ".jpg" and not ".jpeg" : extension != ".png")

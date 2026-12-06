@@ -470,8 +470,9 @@ block plus capture-size text. With `saveAs`, a plain file name ending in `.png` 
 `.jpeg` for JPEG), the MCP server also writes the image as a new file in Anode's `screenshots`
 folder (beside `anode.log`) and adds a line naming the file's full path, size and SHA-256. Paths,
 streams, Windows device names and existing files are refused before the daemon is asked, and
-`saveAs` never reaches the daemon. If the file can't be written, the result keeps the image and is
-`isError: true`. Errors from the daemon or seat host return `isError: true` with the
+`saveAs` never reaches the daemon. Under a packaged (MSIX) client app the line names the folder
+Windows actually wrote to. Anode never deletes these files. If the file can't be written, or the
+reply has no image, the result says nothing was saved and is `isError: true`. Errors from the daemon or seat host return `isError: true` with the
 failure object, including any `errorCode`, in `structuredContent`.
 
 Annotations follow each tool's effect. `anode_guide`, `seat_status`, `seat_windows`, `seat_observe`,
