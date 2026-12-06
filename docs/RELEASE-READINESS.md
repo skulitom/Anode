@@ -92,6 +92,14 @@ live check) in CI and on any PC.
   reply (Compass B-072, from an outside user's written gap, LEDGER C-222). The MCP server writes the
   file; `saveAs` never reaches the daemon, so a 0.11.5 daemon still answers. Its quick check, "MCP
   screenshot saved as a file", runs on a stand-in daemon;
+- a second fix: at a PowerShell or cmd prompt, `anode --version` and other short commands printed
+  nothing and set no exit code (a GUI program gets no handles in a real console, and shells don't wait
+  for one; Compass B-074, met by a winget moderator). The package adds `anode.com`, a console
+  launcher built by `build.ps1` with the .NET Framework's C# compiler, which runs `anode.exe` with an
+  `ANODE_CONSOLE_PARENT` marker and waits; `anode.exe` writes to that console only when it has no
+  handles, and clears the marker before any role starts. Quick check "CLI console launcher" (the
+  decision and the marker), `build.ps1 -QuickTest`'s launcher step (version and exit code through
+  pipes), and, by hand in a pseudoconsole, pwsh 7, Windows PowerShell 5.1 and cmd;
 - one fix: `anode ps kill` and `seat_kill_process` on a program that had already exited answer
   `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
   process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
@@ -138,6 +146,11 @@ release does not include it. Not run yet.
 
 ### Coverage limits and known issues
 
+- `anode.com` is checked through pipes on every `build.ps1 -QuickTest`; the real console was checked
+  by hand on Windows 11 in a pseudoconsole (as Windows Terminal hosts shells), not in the classic
+  console window. A Node-based MCP client configured with the bare command `anode` also finds
+  `anode.com` first (stdio passes through; an Electron client hides its window); naming `anode.exe`
+  in `mcp.json` and the plugin manifests is a later change, since the Linux host's file is `anode`.
 - `seat_screenshot`'s `saveAs` is covered by its quick check against a stand-in daemon and a
   temporary folder (the file's bytes and SHA-256, 22 refused names, a reply without an image); the
   live check takes no screenshot with `saveAs`.

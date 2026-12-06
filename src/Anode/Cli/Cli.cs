@@ -22,6 +22,8 @@ internal static partial class Cli
 
     public static int Run(string[] args)
     {
+        // Read and cleared before any role starts, so nothing this process starts inherits it.
+        ConsoleBridge.TakeLauncherMarker();
         try { args = PrefixOptions(args); }
         catch (ArgumentException ex) { ConsoleBridge.Attach(); Console.Error.WriteLine($"anode: {ex.Message}"); return 2; }
         bool bare = args.Length == 0;
@@ -1467,10 +1469,29 @@ internal sealed class Args
 internal static class ConsoleBridge
 {
     private const int StdOutput = -11, StdError = -12;
-    private static bool _attached;
+    /// <summary>Set by anode.com, the console launcher beside anode.exe, for the one anode.exe it starts and waits for.</summary>
+    internal const string LauncherVariable = "ANODE_CONSOLE_PARENT";
+    private static bool _attached, _fromLauncher;
 
     /// <summary>True when output can reach someone: a borrowed console, or a pipe or file.</summary>
     public static bool HasConsole { get; private set; }
+
+    /// <summary>Notes and clears anode.com's marker, so the daemon, workers and jobs this process starts never see it.</summary>
+    public static void TakeLauncherMarker()
+    {
+        if (Environment.GetEnvironmentVariable(LauncherVariable) is not { } marker) return;
+        Environment.SetEnvironmentVariable(LauncherVariable, null);
+        _fromLauncher = marker == "1";
+    }
+
+    /// <summary>
+    /// Whether to write to the parent's console. A pipe or file (both outputs redirected) is used as it
+    /// is. In a real console a GUI program gets no standard handles at all, which .NET also reports as
+    /// redirected; then only a parent that waits, anode.com, is worth writing to, since a prompt that
+    /// did not wait has already come back.
+    /// </summary>
+    internal static bool ShouldAttach(bool outputRedirected, bool errorRedirected, bool handlesPresent, bool fromLauncher) =>
+        !(outputRedirected && errorRedirected) || fromLauncher && !handlesPresent;
 
     public static void Attach()
     {
@@ -1478,7 +1499,7 @@ internal static class ConsoleBridge
         _attached = true;
         HasConsole = Present(StdOutput) || Present(StdError);
 
-        if (Console.IsOutputRedirected && Console.IsErrorRedirected) return;
+        if (!ShouldAttach(Console.IsOutputRedirected, Console.IsErrorRedirected, HasConsole, _fromLauncher)) return;
         if (!AttachConsole(unchecked((uint)-1))) return;
         HasConsole = true;
         UseConsole();

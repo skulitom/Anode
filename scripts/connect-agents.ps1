@@ -224,6 +224,6 @@ Write-Host 'Ready. Start a new agent session (open sessions keep their old tool 
 if ('Claude' -in $clients) { Write-Host 'Check in Claude Code: /mcp lists anode as connected.' }
 if ('Codex' -in $clients) { Write-Host 'Check in Codex: codex mcp list shows anode.' }
 # Quote the registered path when a bare 'anode' would not run it, as after install.ps1 -NoPath.
-$onPath = Get-Command anode -ErrorAction SilentlyContinue
+$onPath = Get-Command anode.exe -ErrorAction SilentlyContinue
 $anodeCommand = if ($onPath -and $onPath.Source -eq $Anode) { 'anode' } else { "& '" + $Anode.Replace("'", "''") + "'" }
 Write-Host "If seat tools report missing prerequisites, run: $anodeCommand doctor | Out-Host"

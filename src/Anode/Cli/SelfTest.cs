@@ -76,6 +76,7 @@ internal static class SelfTest
         Check(results, "CLI help routing", CliChecks.HelpRouting);
         Check(results, "CLI argument checks", CliChecks.Arguments);
         Check(results, "CLI help and messages", CliChecks.HelpText);
+        Check(results, "CLI console launcher", CliChecks.ConsoleLauncher);
         Check(results, "CLI mcp --help", CliChecks.McpHelp);
         Check(results, "CLI agent before connect", CliChecks.AgentBeforeConnect);
         Check(results, "CLI missing agent subprocess", CliChecks.MissingAgentProcess);

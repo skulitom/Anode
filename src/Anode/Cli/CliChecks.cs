@@ -310,6 +310,36 @@ internal static class CliChecks
         return $"{accepted.Length} accepted and {rejected.Length} rejected before any side effect";
     }
 
+    /// <summary>
+    /// anode.com's marker: anode.exe writes to its parent's console when anode.com started it with no
+    /// handles, uses pipes and files as they are, and clears the marker so nothing it starts inherits it.
+    /// </summary>
+    public static string ConsoleLauncher()
+    {
+        // (output redirected, error redirected, handles present, started by anode.com) -> attach?
+        (bool Out, bool Err, bool Present, bool Launcher, bool Attach)[] cases =
+        {
+            (true, true, false, true, true),     // a real console through anode.com: no handles, the launcher waits
+            (true, true, false, false, false),   // a real console, anode.exe typed directly: the prompt is already back
+            (true, true, true, true, false),     // `$o = anode --version` through anode.com: write to the pipe
+            (true, true, true, false, false),    // piped or redirected anode.exe, as today
+            (false, false, true, false, true),   // console handles that .NET sees, as today
+            (false, true, true, true, true), (true, false, true, false, true)
+        };
+        foreach (var c in cases)
+            Require(ConsoleBridge.ShouldAttach(c.Out, c.Err, c.Present, c.Launcher) == c.Attach,
+                $"console attach for out={c.Out} err={c.Err} present={c.Present} launcher={c.Launcher} should be {c.Attach}");
+        string? before = Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(ConsoleBridge.LauncherVariable, "1");
+            ConsoleBridge.TakeLauncherMarker();
+            Require(Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable) is null, "anode.com's marker would pass to the daemon and jobs");
+        }
+        finally { Environment.SetEnvironmentVariable(ConsoleBridge.LauncherVariable, before); }
+        return "attach to anode.com's console only without handles; pipes and files used as they are; the marker is cleared before any role starts";
+    }
+
     public static string HelpText()
     {
         string full = Cli.FullHelp();
