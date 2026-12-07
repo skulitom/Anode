@@ -29,6 +29,9 @@ file; the README now comes in Chinese too. There are still 41 tools.
 - **Sharing one seat between agent sessions.** A new page, in English and Chinese
   (`docs/SHARING-A-SEAT.md`), covers waiting in line for the desktop, what ends a lease, what keeps
   the next session waiting, keeping a screenshot as a file, and the smallest seat display.
+- **The privacy page names every request.** `docs/PRIVACY.md` now also lists the installer's
+  release lookup on GitHub's API, the help links that open a docs page in your browser when you
+  choose one, the seat audio an agent can record, and the `screenshots` folder that `saveAs` fills.
 
 **Known issues.** A Chrome window's first observation can come back without the page, and the
 page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On
