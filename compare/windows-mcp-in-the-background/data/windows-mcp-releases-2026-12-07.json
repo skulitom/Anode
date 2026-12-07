@@ -1,0 +1,244 @@
+{
+  "read_utc": "2026-12-07T15:01:03Z",
+  "repo": "CursorTouch/Windows-MCP",
+  "source": "GitHub REST API via gh api; README text searched, not re-read",
+  "releases": [
+    {
+      "tag": "v0.9.1",
+      "published_utc": "2026-12-02T13:26:51Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.9.0",
+      "published_utc": "2026-11-22T00:07:07Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.9",
+      "published_utc": "2026-11-12T10:48:52Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.8",
+      "published_utc": "2026-10-10T01:33:58Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.7",
+      "published_utc": "2026-09-30T12:06:01Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.6",
+      "published_utc": "2026-09-26T11:16:19Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.5",
+      "published_utc": "2026-08-01T07:25:17Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.2",
+      "published_utc": "2026-06-09T01:34:23Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.8.0",
+      "published_utc": "2026-05-19T05:27:00Z",
+      "prerelease": false
+    },
+    {
+      "tag": "v0.7.5",
+      "published_utc": "2026-05-14T16:05:35Z",
+      "prerelease": false
+    }
+  ],
+  "latest_release": "v0.9.1",
+  "pull_requests": {
+    "458": {
+      "title": "fix: make desktop control optional and idle timeout configurable",
+      "merged_utc": "2026-10-12T19:08:57Z",
+      "merge_commit": "2be40438df05adaf191cdc3ccd8290470ccd1003",
+      "in_tag": {
+        "v0.8.8": {
+          "status": "behind",
+          "ahead_by": 0,
+          "behind_by": 1,
+          "contains": false
+        },
+        "v0.8.9": {
+          "status": "ahead",
+          "ahead_by": 104,
+          "behind_by": 0,
+          "contains": true
+        },
+        "v0.9.0": {
+          "status": "ahead",
+          "ahead_by": 130,
+          "behind_by": 0,
+          "contains": true
+        },
+        "v0.9.1": {
+          "status": "ahead",
+          "ahead_by": 163,
+          "behind_by": 0,
+          "contains": true
+        }
+      }
+    },
+    "466": {
+      "title": "Add desktop gate policies and deliberate mouse takeover",
+      "merged_utc": "2026-10-16T01:20:19Z",
+      "merge_commit": "e8dfe714abbbf0c35125c8ceea52103a66a4afc5",
+      "in_tag": {
+        "v0.8.8": {
+          "status": "behind",
+          "ahead_by": 0,
+          "behind_by": 8,
+          "contains": false
+        },
+        "v0.8.9": {
+          "status": "ahead",
+          "ahead_by": 97,
+          "behind_by": 0,
+          "contains": true
+        },
+        "v0.9.0": {
+          "status": "ahead",
+          "ahead_by": 123,
+          "behind_by": 0,
+          "contains": true
+        },
+        "v0.9.1": {
+          "status": "ahead",
+          "ahead_by": 156,
+          "behind_by": 0,
+          "contains": true
+        }
+      }
+    }
+  },
+  "issue_475": {
+    "title": "Please cut a new PyPI release: 0.8.8 lags main (control-disable options missing; [control] config keys silently ignored)",
+    "state": "closed",
+    "closed_utc": "2026-11-12T01:12:14Z",
+    "state_reason": "completed"
+  },
+  "readme_search": {
+    "0ffef41": {
+      "no_control_mentions": 3,
+      "control_section_header": 1,
+      "policy_rows": [
+        "| `relaxed` (A, default) | Direct input: Click, Type, Scroll, Move, Shortcut, MultiSelect, MultiEdit; App `switch` and `resize`. |",
+        "| `balanced` (B) | Everything in A, plus PowerShell, Notification, App `launch`/`launch_executable`, Process `kill`, and Clipboard `set`. |",
+        "| `strict` (C) | All tools except ControlStatus, matching the previous gate behavior. |"
+      ]
+    },
+    "v0.8.8": {
+      "no_control_mentions": 0,
+      "control_section_header": 0,
+      "policy_rows": []
+    },
+    "v0.8.9": {
+      "no_control_mentions": 3,
+      "control_section_header": 1,
+      "policy_rows": [
+        "| `relaxed` (A, default) | Direct input: Click, Type, Scroll, Move, Shortcut, MultiSelect, MultiEdit; App `switch` and `resize`. |",
+        "| `balanced` (B) | Everything in A, plus PowerShell, Notification, App `launch`/`launch_executable`, Process `kill`, and Clipboard `set`. |",
+        "| `strict` (C) | All tools except ControlStatus, matching the previous gate behavior. |"
+      ]
+    },
+    "v0.9.0": {
+      "no_control_mentions": 3,
+      "control_section_header": 1,
+      "policy_rows": [
+        "| `relaxed` (A, default) | Direct input: Click, Type, Scroll, Move, Shortcut, MultiSelect, MultiEdit; App `switch` and `resize`. |",
+        "| `balanced` (B) | Everything in A, plus PowerShell, Notification, App `launch`/`launch_executable`, Process `kill`, and Clipboard `set`. |",
+        "| `strict` (C) | All tools except ControlStatus, matching the previous gate behavior. |"
+      ]
+    },
+    "v0.9.1": {
+      "no_control_mentions": 3,
+      "control_section_header": 1,
+      "policy_rows": [
+        "| `relaxed` (A, default) | Direct input: Click, Type, Scroll, Move, Shortcut, MultiSelect, MultiEdit; App `switch` and `resize`. |",
+        "| `balanced` (B) | Everything in A, plus PowerShell, Notification, App `launch`/`launch_executable`, Process `kill`, and Clipboard `set`. |",
+        "| `strict` (C) | All tools except ControlStatus, matching the previous gate behavior. |"
+      ]
+    }
+  },
+  "readme_search_note": "READMEs fetched with gh api repos/CursorTouch/Windows-MCP/contents/README.md?ref=<ref>; 0ffef41 is the main commit the page read on 22 October 2026",
+  "issues_465_478": [
+    "#465 closed 2026-11-02T08:45:18Z completed",
+    "#478 closed 2026-11-02T05:40:26Z completed"
+  ],
+  "security_advisories_read_utc": "2026-12-07T15:16:29Z",
+  "security_advisories": [
+    {
+      "ghsa": "GHSA-8p9v-qgqh-6xwv",
+      "covers_0_8_8": true,
+      "published": "2026-12-03T02:39:43Z",
+      "severity": "high",
+      "summary": "Windows-MCP FileSystem follows junctions, copy/move wipes the link target",
+      "affected": ">= 0.6.9, < 0.9.1",
+      "patched": "0.9.1"
+    },
+    {
+      "ghsa": "GHSA-rgv5-2x4x-jgc7",
+      "covers_0_8_8": true,
+      "published": "2026-11-12T10:49:22Z",
+      "severity": "low",
+      "summary": "Scrape SSRF guard lets carrier-grade NAT addresses (100.64.0.0/10) through, including the Alibaba Cloud metadata service",
+      "affected": "<= 0.8.8",
+      "patched": "0.8.9"
+    },
+    {
+      "ghsa": "GHSA-hgj5-x5w4-c86q",
+      "covers_0_8_8": true,
+      "published": "2026-10-31T17:04:05Z",
+      "severity": "high",
+      "summary": "Registry tool acts on wrong target: -Path wildcard expansion bypasses ps_quote() escaping",
+      "affected": ">= 0.6.9, < 0.8.9",
+      "patched": "0.8.9"
+    },
+    {
+      "ghsa": "GHSA-w2p8-4wh4-8cqg",
+      "covers_0_8_8": false,
+      "published": "2026-12-03T02:39:36Z",
+      "severity": "medium",
+      "summary": "Scrape tool SSRF protection bypassable via DNS-rebinding TOCTOU (incomplete fix of GHSA-6v5g-vq9r-jrff)",
+      "affected": ">= 0.7.5, < 0.8.7",
+      "patched": "0.8.7"
+    },
+    {
+      "ghsa": "GHSA-6v5g-vq9r-jrff",
+      "covers_0_8_8": false,
+      "published": "2026-12-03T02:39:45Z",
+      "severity": "high",
+      "summary": "Redirect-based SSRF bypass in Scrape tool",
+      "affected": "< 0.8.5",
+      "patched": "0.8.5"
+    },
+    {
+      "ghsa": "GHSA-vrxg-gm77-7q5g",
+      "covers_0_8_8": false,
+      "published": "2026-05-14T16:05:48Z",
+      "severity": "high",
+      "summary": "HTTP transports expose unauthenticated PowerShell control with wildcard CORS",
+      "affected": "< 0.7.5",
+      "patched": "0.7.5"
+    }
+  ],
+  "stars_read_7_december": {
+    "Windows-MCP": 12570,
+    "Anode": 46
+  },
+  "v0_8_8_in_v0_8_9": "GitHub compare v0.8.8...v0.8.9: ahead 105, behind 0",
+  "consent_prompt_in_readmes": {
+    "v0.8.9": true,
+    "v0.9.0": true,
+    "v0.9.1": true,
+    "0ffef41": false
+  }
+}
