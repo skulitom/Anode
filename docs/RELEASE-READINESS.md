@@ -120,7 +120,12 @@ live check) in CI and on any PC.
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
-  Compass B-067) and #128 (this record, and the README's comparison row names Anode 0.11.5).
+  Compass B-067), #128 (this record, and the README's comparison row names Anode 0.11.5) and #135
+  (`docs/SHARING-A-SEAT.md` and its Chinese twin: several agent sessions on one seat, what ends a
+  lease, screenshots as files and the smallest display, linked from both READMEs and
+  `docs/MULTI-AGENT.md`; Compass B-071 to B-073). Both pages say `seat_screenshot` writes no file
+  "in Anode 0.11.5 and earlier" and link `CHANGELOG.md#unreleased` for `saveAs`: the release commit
+  changes that sentence in both, or the anchor points at the wrong section.
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
