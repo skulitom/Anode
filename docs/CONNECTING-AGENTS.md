@@ -6,10 +6,11 @@ Desktop, VS Code, Cursor and the generic form.
 
 The shape is the same for all of them. **The agent runs in your session and the seat is one of its
 tools.** It does not run inside the seat. Anode's tools act in the seat, not on your desktop, and
-cannot take your pointer; the one exception is `seat_show`, which puts the viewer on your screen and
-can take the keyboard focus. Everything the agent does in the seat goes through the daemon, which is
-also where your stop button lives, so you and the agent are pointed at the same seat and you always
-win.
+cannot take your pointer, with three exceptions: `seat_show` puts the viewer on your screen and can
+take the keyboard focus; `steam_launch` starts Steam on your desktop, minimized, when it is not
+running; and a program already open on your desktop may open what `seat_run` asks for there.
+Everything the agent does in the seat goes through the daemon, which is also where your stop button
+lives, so you and the agent are pointed at the same seat and you always win.
 
 ```
    your terminal                    your session                    the seat
@@ -84,7 +85,7 @@ Current Claude Code supports `"timeout": 420000` on the Anode server entry in
 `~/.claude.json` (milliseconds), which `anode configure` writes. Older clients can start the
 seat first. See the [official Claude Code MCP documentation](https://code.claude.com/docs/en/mcp).
 
-**Or install the plugin.** With `anode` on your PATH (install.ps1's default or Scoop), run inside
+**Or install the plugin.** With `anode` on your PATH (install.ps1's default, winget or Scoop), run inside
 Claude Code:
 
 ```text
@@ -221,7 +222,7 @@ the Command Palette for every workspace, or edit `.vscode/mcp.json` for one work
 ```
 
 Or add it from PowerShell. This form uses the bare `anode` command, so it relies on the PATH entry
-from install.ps1 or Scoop; restart VS Code after installing Anode so it sees the new PATH:
+from install.ps1, winget or Scoop; restart VS Code after installing Anode so it sees the new PATH:
 
 ```powershell
 code --add-mcp '{\"name\":\"anode\",\"command\":\"anode\",\"args\":[\"mcp\"]}'

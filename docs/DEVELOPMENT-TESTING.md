@@ -187,7 +187,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Configuration Debug 
 & .\artifacts\pkg-build\anode.exe --channel dev status | Out-Host
 ```
 
-Windows gives each Windows session one child session, so one channel at a time can run a seat. A
+Windows allows one connected child session per system, so one channel at a time can run a seat. A
 dev Anode will not start a seat while the main Anode runs one (`start` and `lease acquire` exit 3
 and name the channel that has it), and the main Anode will not start one while a dev seat runs;
 neither takes the other's seat over. A live check of a dev build therefore needs a moment when the

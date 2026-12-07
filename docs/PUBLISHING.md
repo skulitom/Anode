@@ -198,7 +198,7 @@ CI publishes the official registry; the owner handles the other submissions:
 | Scoop bucket | Served from this repository (`bucket/anode.json`). |
 | Claude Code plugin marketplace | Served from this repository (`.claude-plugin/marketplace.json`). |
 | MCP Registry | Published by `publish-registry.yml`: first listing as metadata, then per-release MCPB entries after the tested bundle is attached. |
-| winget | Not yet published; manifests are maintained in this repository. |
+| winget | Published in microsoft/winget-pkgs as `skulitom.Anode` (0.11.5, merged 6 December 2026); manifests are maintained in `packaging/winget`. |
 | MCPB | Not yet a release asset; built and attested by Release as a workflow artifact for owner testing. |
 
 ## Manual fallback (device sign-in)
