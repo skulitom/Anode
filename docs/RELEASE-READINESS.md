@@ -125,10 +125,13 @@ live check) in CI and on any PC.
   lease, screenshots as files and the smallest display, linked from both READMEs and
   `docs/MULTI-AGENT.md`; Compass B-071 to B-073). Both pages say `seat_screenshot` writes no file
   "in Anode 0.11.5 and earlier" and link `CHANGELOG.md#unreleased` for `saveAs`: the release commit
-  changes that sentence in both, or the anchor points at the wrong section. And #136
+  changes that sentence in both, or the anchor points at the wrong section. #136
   (`docs/PRIVACY.md`, winget's PrivacyUrl: the installer's GitHub API lookup, the help links that
   open a docs page in the browser, seat audio recordings and the `screenshots` folder `saveAs`
-  fills; Compass B-075).
+  fills; Compass B-075). And #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
+  `docs/PUBLISHING.md`, from LEDGER C-220; the seat limit per system, as Microsoft words it, in
+  `docs/COMPARISON.md`, `docs/DEVELOPMENT-TESTING.md` and `docs/ARCHITECTURE.md`, Compass B-076;
+  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
