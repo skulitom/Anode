@@ -67,11 +67,17 @@ internal static class AnodeConsole
         startup.hStdError = GetStdHandle(-12);
         ProcessInformation info;
         string commandLine = "\"" + target + "\"" + ArgumentTail(Marshal.PtrToStringUni(GetCommandLineW()));
-        if (!CreateProcessW(target, new StringBuilder(commandLine, 32768), IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, null, ref startup, out info))
+        // Started suspended so it joins the job before it can start anything.
+        if (!CreateProcessW(target, new StringBuilder(commandLine, 32768), IntPtr.Zero, IntPtr.Zero, true, 0x4, IntPtr.Zero, null, ref startup, out info))
         {
             Console.Error.WriteLine("anode: could not start " + target + ": " + new Win32Exception(Marshal.GetLastWin32Error()).Message);
             return 1;
         }
+        // anode.exe lives only as long as this process, however this process ends (an MCP client may kill it),
+        // so an orphan never keeps a lease. Silent breakaway keeps what anode.exe starts, such as a daemon, out of the job.
+        IntPtr job = BoundJob();
+        if (job != IntPtr.Zero) AssignProcessToJobObject(job, info.hProcess);
+        ResumeThread(info.hThread);
         CloseHandle(info.hThread);
         _childId = (uint)info.dwProcessId;
         _child = info.hProcess;
@@ -84,20 +90,45 @@ internal static class AnodeConsole
         return unchecked((int)code);
     }
 
-    /// <summary>Everything after argv[0], exactly as typed (argv[0] ends as CommandLineToArgvW reads it).</summary>
+    /// <summary>
+    /// Everything after argv[0], exactly as typed. argv[0] ends at the first space or tab outside quotes,
+    /// quotes anywhere in it toggling, as the C runtime and .NET read a program name.
+    /// </summary>
     internal static string ArgumentTail(string line)
     {
         int i = 0;
-        if (line.Length > 0 && line[0] == '"')
+        bool quoted = false;
+        for (; i < line.Length; i++)
         {
-            i = line.IndexOf('"', 1);
-            i = i < 0 ? line.Length : i + 1;
-        }
-        else
-        {
-            while (i < line.Length && line[i] != ' ' && line[i] != '\t') i++;
+            if (line[i] == '"') quoted = !quoted;
+            else if (!quoted && (line[i] == ' ' || line[i] == '\t')) break;
         }
         return line.Substring(i);
+    }
+
+    /// <summary>A job that ends its process when this one ends, letting that process's own children break away.</summary>
+    private static IntPtr BoundJob()
+    {
+        IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
+        if (job == IntPtr.Zero) return IntPtr.Zero;
+        var limits = new ExtendedLimits();
+        limits.LimitFlags = 0x2000 | 0x1000; // KILL_ON_JOB_CLOSE | SILENT_BREAKAWAY_OK
+        if (SetInformationJobObject(job, 9, ref limits, (uint)Marshal.SizeOf(typeof(ExtendedLimits)))) return job;
+        CloseHandle(job);
+        return IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ExtendedLimits
+    {
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass, SchedulingClass;
+        public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
+        public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
     }
 
     private static string ModulePath()
@@ -137,5 +168,9 @@ internal static class AnodeConsole
     [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32.dll")] private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateJobObjectW(IntPtr attributes, string name);
+    [DllImport("kernel32.dll")] private static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimits info, uint length);
+    [DllImport("kernel32.dll")] private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll")] private static extern uint ResumeThread(IntPtr thread);
     [DllImport("kernel32.dll")] private static extern uint GetConsoleProcessList(uint[] processIds, uint count);
 }

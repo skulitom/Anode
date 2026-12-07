@@ -8,8 +8,10 @@
   moderator met it validating the package). The package now has `anode.com` beside `anode.exe`, a
   7 KB console launcher that shells find first when you type `anode`: it runs `anode.exe`, which
   writes to that console, and returns its exit code, so `$LASTEXITCODE` and `%errorlevel%` work and
-  `| Out-Host` is no longer needed. Scripts that call `anode.exe` by its full name, MCP clients and
-  the Start menu work as before.
+  `| Out-Host` is no longer needed. Ctrl+C still stops a command, and `anode up`, a foreground command,
+  now holds the prompt until Anode quits, as the usage guide says (`anode start` runs it in the
+  background). Scripts and MCP clients that name `anode.exe` by its full path, and the Start menu,
+  work as before; an MCP client registered as the bare `anode` goes through the launcher.
 - **`seat_screenshot` can save the picture as evidence.** Its new `saveAs` argument (a file name such as
   `step-1.png`, or `.jpg`/`.jpeg` for JPEG) also writes the image as a new file in Anode's
   `screenshots` folder, beside `anode.log`, and the reply gives the file's full path and SHA-256
