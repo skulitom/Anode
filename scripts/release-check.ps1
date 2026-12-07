@@ -346,7 +346,8 @@ try {
             if (-not (Test-Path -LiteralPath $Anode -PathType Leaf)) { Stop-Run "the Anode under test was not found: $Anode" }
             $anodePath = (Resolve-Path -LiteralPath $Anode).Path
         } else {
-            $command = Get-Command anode -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            # anode.exe itself: a bare `anode` finds anode.com, the console launcher, first.
+            $command = Get-Command anode.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
             if (-not $command) { Stop-Run 'anode is not on PATH: install the candidate, or pass -Anode with the candidate build.' }
             $anodePath = $command.Source
         }

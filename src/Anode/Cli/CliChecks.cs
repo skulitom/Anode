@@ -310,6 +310,39 @@ internal static class CliChecks
         return $"{accepted.Length} accepted and {rejected.Length} rejected before any side effect";
     }
 
+    /// <summary>
+    /// anode.com's marker: anode.exe writes to its parent's console when anode.com started it with no
+    /// handles, uses pipes and files as they are, and clears the marker so nothing it starts inherits it.
+    /// </summary>
+    public static string ConsoleLauncher()
+    {
+        // (output redirected, error redirected, output handle, error handle, started by anode.com) -> attach?
+        (bool Out, bool Err, bool OutHandle, bool ErrHandle, bool Launcher, bool Attach)[] cases =
+        {
+            (true, true, false, false, true, true),    // a real console through anode.com: no handles, the launcher waits
+            (true, true, false, false, false, false),  // a real console, anode.exe typed directly: the prompt is already back
+            (true, true, true, true, true, false),     // `$o = anode --version 2>&1` through anode.com: pipes only
+            (true, true, false, true, true, true),     // `anode --version 2>NUL` through anode.com: output to the console
+            (true, true, true, false, true, true),     // `anode help x 1>NUL` through anode.com: errors to the console
+            (true, true, true, true, false, false),    // piped or redirected anode.exe, as today
+            (true, true, false, true, false, false),   // anode.exe typed directly with 2>NUL, as today
+            (false, false, true, true, false, true),   // console handles that .NET sees, as today
+            (false, true, true, true, true, true), (true, false, true, true, false, true)
+        };
+        foreach (var c in cases)
+            Require(ConsoleBridge.ShouldAttach(c.Out, c.Err, c.OutHandle, c.ErrHandle, c.Launcher) == c.Attach,
+                $"console attach for out={c.Out} err={c.Err} handles={c.OutHandle}/{c.ErrHandle} launcher={c.Launcher} should be {c.Attach}");
+        string? before = Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(ConsoleBridge.LauncherVariable, "1");
+            ConsoleBridge.TakeLauncherMarker();
+            Require(Environment.GetEnvironmentVariable(ConsoleBridge.LauncherVariable) is null, "anode.com's marker would pass to the daemon and jobs");
+        }
+        finally { Environment.SetEnvironmentVariable(ConsoleBridge.LauncherVariable, before); }
+        return "through anode.com a stream without a handle goes to its console, one with a handle stays redirected; anode.exe alone as before; the marker is cleared before any role starts";
+    }
+
     public static string HelpText()
     {
         string full = Cli.FullHelp();

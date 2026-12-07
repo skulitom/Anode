@@ -1,7 +1,13 @@
 ## What's new in 0.11.6
 
-This patch fixes one bug, updates one dependency, and lets `seat_screenshot` save its picture to a
+This patch fixes two bugs, updates one dependency, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
+
+- **`anode --version` at a PowerShell or cmd prompt prints, and the prompt waits.** Typed at a
+  prompt, short commands such as `anode --version` printed nothing and set no exit code, because
+  `anode.exe` is a GUI program and shells don't wait for one. The package now has `anode.com`, a
+  7 KB console launcher that shells find first when you type `anode`; it runs `anode.exe`, waits,
+  and returns its exit code. `| Out-Host` is no longer needed at a prompt.
 
 - **`seat_screenshot` can save the picture as evidence.** Pass `saveAs` (a new file name such as
   `step-1.png`, or `.jpg`/`.jpeg` with `format: "jpeg"`) and the image is also written to Anode's

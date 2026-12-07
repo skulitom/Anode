@@ -135,12 +135,35 @@ try {
 
     if (-not (Test-Path $exe)) { throw "Expected $exe to exist." }
 
+    # anode.com, the console launcher (packaging\console\AnodeConsole.cs): a prompt waits for it, and it
+    # waits for anode.exe, so `anode --version` prints before the next prompt. Built with the .NET
+    # Framework's C# compiler that ships with Windows, so it bundles no runtime.
+    $launcher = Join-Path $OutputDirectory 'anode.com'
+    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (-not (Test-Path -LiteralPath $csc -PathType Leaf)) { throw "The .NET Framework C# compiler is missing: $csc" }
+    & $csc /nologo /noconfig /target:exe /platform:anycpu /optimize+ /reference:System.dll "/out:$launcher" (Join-Path $projectRoot 'packaging\console\AnodeConsole.cs') | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'The console launcher did not build.' }
+
     if ($Test -or $QuickTest) {
         Write-Host "`nSelf-test" -ForegroundColor Cyan
         $testArguments = @('selftest')
         if ($QuickTest) { $testArguments += '--quick' }
         & $exe @testArguments | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'Self-test failed.' }
+        Write-Host "`nConsole launcher" -ForegroundColor Cyan
+        # Through pipes here; a real console is checked by hand (CONTRIBUTING.md). Neither command reaches a daemon.
+        # Windows PowerShell stops on a native command's stderr under 'Stop'; this one is expected.
+        $exeCode, $comCode = & {
+            $ErrorActionPreference = 'Continue'
+            $null = & $exe help 'no such topic' 2>&1 | Out-String; $LASTEXITCODE
+            $null = & $launcher help 'no such topic' 2>&1 | Out-String; $LASTEXITCODE
+        }
+        if ($exeCode -eq 0 -or $comCode -ne $exeCode) { throw "anode.com returned exit $comCode where anode.exe returned $exeCode." }
+        # Last, so a successful build leaves $LASTEXITCODE at 0 for a caller in the same session.
+        $viaExe = (& $exe --version | Out-String).Trim()
+        $viaCom = (& $launcher --version | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $viaCom -cne $viaExe -or $viaCom -notmatch '^anode \d+\.\d+\.\d+$') { throw "anode.com --version printed '$viaCom' (exit $LASTEXITCODE); anode.exe printed '$viaExe'." }
+        Write-Host "anode.com passes arguments and the exit code through ($viaCom; exit $comCode for an unknown help topic)."
         Write-Host "`nDocumentation check" -ForegroundColor Cyan
         & (Join-Path $PSScriptRoot 'check-docs.ps1') -Anode $exe
     }
@@ -153,7 +176,7 @@ try {
         $archive = Join-Path $ArchiveDirectory 'anode-windows-x64.zip'
         # Explicit payload prevents stale binaries, logs and local files entering a release.
         # scripts\test-distribution.ps1 reads this list.
-        $packageItems = @('anode.exe','connect-agents.ps1','install.ps1','uninstall.ps1','README.md','LICENSE','CHANGELOG.md','CONTRIBUTING.md','AGENTS.md','llms.txt','docs','skills','assets/anode.svg')
+        $packageItems = @('anode.exe','anode.com','connect-agents.ps1','install.ps1','uninstall.ps1','README.md','LICENSE','CHANGELOG.md','CONTRIBUTING.md','AGENTS.md','llms.txt','docs','skills','assets/anode.svg')
         $entries = @{}
         Add-ArchiveItems $entries $OutputDirectory $packageItems
         New-AnodeArchive $archive $entries $timestamp

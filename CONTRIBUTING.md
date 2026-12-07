@@ -28,6 +28,13 @@ dotnet publish src/Anode.Mcp -c Release -o artifacts/linux-mcp
 
 CI's `linux-mcp` job also compares its answers with the Windows build's, byte for byte.
 
+`build.ps1` also builds `anode.com`, the console launcher (`packaging/console/AnodeConsole.cs`), with the
+.NET Framework's C# compiler that ships with Windows. `anode.exe` is a GUI program so that seats never
+flash a console window, and a prompt does not wait for one; typed as `anode`, the launcher is found first,
+runs `anode.exe` and waits. `-QuickTest` checks it through pipes. To check it in a real console, open a
+new terminal with the build folder first on PATH and run `anode --version` and `anode help nosuchtopic`:
+each prints before the next prompt, and `$LASTEXITCODE` is 0, then 2.
+
 Keep changes focused and describe what changed, why, and which checks passed. For bugs, include
 the Anode version, Windows edition/build, `doctor` output and the smallest reproduction. Review
 logs for personal information before attaching them.
