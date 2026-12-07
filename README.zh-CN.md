@@ -2,7 +2,7 @@
 
 [English](https://github.com/skulitom/Anode/blob/main/README.md) · 简体中文
 
-> 本文是英文 README 的完整译本，译自 2026 年 12 月 3 日的英文版。两者如有出入，以[英文 README](https://github.com/skulitom/Anode/blob/main/README.md) 为准。文中链接的文档和比较页面都是英文的。
+> 本文是英文 README 的完整译本，译自 2026 年 12 月 3 日的英文版。两者如有出入，以[英文 README](https://github.com/skulitom/Anode/blob/main/README.md) 为准。除《多个智能体会话共用一个 seat》一页外，文中链接的文档和比较页面都是英文的。
 
 **直接操作你的 Windows 桌面的 computer use 智能体可能会接管你的鼠标和键盘；Anode 则给它们一个自己的桌面。** Anode 是一个 Windows MCP 服务器和命令行工具（CLI），用于后台 computer use（让 AI 智能体操作电脑界面）、隔离的图形界面测试和 UI 自动化。Claude Code、Codex 或其他本地（stdio）MCP 客户端会得到一个与你的会话分开的交互式 Windows 会话，它有自己的屏幕、指针和键盘焦点，称为 *seat*。能否看到 seat，在 Anode 本身启动时就已决定：如果是你的智能体通过 MCP 启动 Anode，或者你用 `anode start --hidden` 启动它，seat 就是隐藏的；如果你用 `anode start` 或 `anode up` 启动它，会打开查看器。之后可以用 `anode show` 打开查看器。智能体在 seat 里用 Anode 自己的工具操作原生应用和有头（headed）浏览器并截图，你则继续在自己的会话里工作。Anode 不会改变 Claude 或 Codex 内置的 computer use：智能体改为通过 Anode 的 MCP 工具工作。
 
@@ -174,7 +174,7 @@ flowchart LR
 | --- | --- |
 | 安装、更新或卸载 | [安装指南](docs/INSTALL.md) |
 | 连接 Codex、Claude Code、Claude Desktop、VS Code 或 Cursor | [连接智能体](docs/CONNECTING-AGENTS.md) |
-| 在多个智能体之间共享桌面 | [多个智能体和租约](docs/MULTI-AGENT.md) |
+| 在多个智能体之间共享桌面 | [多个智能体会话共用一个 seat](docs/SHARING-A-SEAT.zh-CN.md)：排队等待、什么会结束租约、什么会让下一个会话长时间等待、把截图保存为文件、最小显示尺寸；完整规则见[多个智能体和租约](docs/MULTI-AGENT.md) |
 | 帮助智能体发现并选择 Anode | [智能体指南](docs/FOR-AGENTS.md) |
 | 判断 Anode 是否合适，还是另一个工具更合适 | [何时用哪个](docs/COMPARISON.md)：Windows-MCP、Cua Driver、Slipwing、Sidehand、Desktop Commander、Windows 365 for Agents |
 | 在 Windows-MCP 点击时继续使用你的电脑 | [在 seat 中运行 Windows-MCP](docs/WINDOWS-MCP.md)：智能体的点击和键入都留在 seat 里，控制闸门应该不会触发（在无人使用电脑时测得） |
