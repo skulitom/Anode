@@ -81,7 +81,7 @@ Updated: 7 December 2026, with <a href="#update-2026-12-07">Windows-MCP's releas
 that were only on its <code>main</code> branch when we tested: by default only its direct-input tools (Click, Type,
 Scroll and the like) are gated, so its other tools can run while you work, and <code>--no-control</code> turns the gate
 off. Their READMEs also describe a consent prompt before the agent takes the desktop, and later releases fix the
-security advisories that cover 0.8.8 (0.8.9 two of them, 0.9.1 the third; see <a href="#setup">step 1</a>). Its
+security advisories that cover 0.8.8 (0.8.9 two of them, 0.9.1 the third; see <a href="#step-1">step 1</a>). Its
 releases since 0.8.8: 0.8.9, 0.9.0 (22 November) and 0.9.1 (2 December). The opt-out (#458) and policies (#466) are in
 all three and not in 0.8.8 (GitHub's comparison of each pull request's merge commit with each release tag), and the
 three READMEs carry the same policy table as that branch, with <code>relaxed</code> the default. #475, which asked for a
@@ -115,7 +115,7 @@ the gate is what lets you take over.</li>
 opt-out (<code>--no-control</code>, <a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a>) and gate
 policies (<a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>); both were only on its
 <code>main</code> branch when we tested, and we haven't run them. 0.9.1 (2 December) also fixes a high-severity
-FileSystem advisory (see <a href="#setup">step 1</a>). With the gate off, you and the agent share one pointer
+FileSystem advisory (see <a href="#step-1">step 1</a>). With the gate off, you and the agent share one pointer
 again. See <a href="#other-options">when to use something
 else</a>.</li>
 <li><strong>If you need a security boundary:</strong> neither. Use a virtual machine or Windows Sandbox, as Windows-MCP's
@@ -190,7 +190,7 @@ differences are listed under <a href="#method">Method</a>. You need Anode <a hre
 and set up</a> and <a href="https://docs.astral.sh/uv/">uv</a>. Windows-MCP 0.8.8 needs Python 3.14 or later (PyPI's
 requirement; its README still says 3.13+).</p>
 
-<h3>1. Install Windows-MCP in a folder of its own</h3>
+<h3 id="step-1">1. Install Windows-MCP in a folder of its own</h3>
 <pre><code>uv venv --python 3.14 C:\tools\windows-mcp
 uv pip install --python C:\tools\windows-mcp\Scripts\python.exe windows-mcp==0.8.8
 New-Item -ItemType File C:\tools\windows-mcp\config.toml   # an empty config of its own</code></pre>
@@ -314,12 +314,14 @@ whose READMEs give the same three policies, the same <code>relaxed</code> defaul
 search of those READMEs on 7 December 2026, not a full re-read). Before that release, #475's reporter installed
 <code>main</code> from GitHub and reported that the opt-out works there (<code>ControlStatus</code> shows the gate
 disabled, on <code>main</code> as of 16 October). From the READMEs and #475, not run by us. <strong>Choose it</strong>
-if your agent mostly runs commands, files and screenshots, as in #457: then the relaxed policy may be all you need.
+(0.9.1 or later if your agent uses the FileSystem tool; see the advisories under <a href="#step-1">step 1</a>) if your
+agent mostly runs commands, files and screenshots, as in #457: then the relaxed policy may be all you need.
 In the README we read on 22 October, clicks and typing wait until you've been idle. The READMEs of 0.8.9 and later
 also describe a consent prompt before the agent starts a new control period (<strong>Allow now</strong>,
 <strong>Deny</strong>, or a countdown that starts control when nobody answers), shown also while you use the computer
-instead of a silent <code>USER_CONTROL</code>. In the seat nobody answers it; we haven't read that part in full or run
-it there.</p>
+instead of a silent <code>USER_CONTROL</code>. In the seat nobody answers it, so by the READMEs the countdown runs out
+and control starts (10 seconds in their example config), and consent then lasts until you take the desktop back; we
+haven't run it there.</p>
 
 <h3>Windows-MCP 0.8.7</h3>
 <p>The reporter of #457 suggests pinning <code>windows-mcp==0.8.7</code> (30 September 2026), the release before the gate
@@ -334,7 +336,8 @@ processes out of Snapshot's UI Automation walk (<a href="https://github.com/Curs
 input-latency fixes (<a href="https://github.com/CursorTouch/Windows-MCP/pull/447">#447</a>, <a href="https://github.com/CursorTouch/Windows-MCP/pull/448">#448</a>) repaired code the gate added, so
 0.8.7 never had those bugs. From #457, the pull requests, commit 1fea2e5 and the
 <a href="https://github.com/CursorTouch/Windows-MCP/releases/tag/v0.8.8">0.8.8 release notes</a>, not run by us.
-Since 0.8.9, <code>--no-control</code> turns the gate off without going back to 0.8.7 (not run by us either).</p>
+Since 0.8.9, <code>--no-control</code> turns the gate off without going back to 0.8.7 (not run by us either), and 0.8.7
+is covered by the same three security advisories as 0.8.8 (see <a href="#step-1">step 1</a>).</p>
 
 <h3>A virtual machine or Windows Sandbox</h3>
 <p>When the agent's work must not reach your files, accounts or network, run Windows-MCP in a virtual machine or
@@ -346,7 +349,7 @@ seat is not isolated from</a>).</p>
 <p>Anode's server does the same jobs in the seat (windows, accessible controls, screenshots, clicks and typing) with
 the lease built in, so you run one tool instead of two. Choose Windows-MCP in the seat when you already use its tools,
 prompts or clients, or want its PowerShell, Registry and FileSystem tools (for those last two, use 0.9.1 or later: see the
-advisories under <a href="#setup">step 1</a>). Both are compared in
+advisories under <a href="#step-1">step 1</a>). Both are compared in
 <a href="../windows-desktop-automation-for-ai-agents/">Windows desktop automation for AI agents</a>.</p>
 
 <h3>WindowsPC-MCP</h3>
