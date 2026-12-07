@@ -173,7 +173,7 @@ flowchart LR
 | --- | --- |
 | 安装、更新或卸载 | [安装指南](docs/INSTALL.md) |
 | 连接 Codex、Claude Code、Claude Desktop、VS Code 或 Cursor | [连接智能体](docs/CONNECTING-AGENTS.md) |
-| 在多个智能体之间共享桌面 | [多个智能体和租约](docs/MULTI-AGENT.md) |
+| 在多个智能体之间共享桌面 | [多个智能体会话共用一个 seat](docs/SHARING-A-SEAT.zh-CN.md)：排队等待、什么会结束租约、把截图保存为文件、最小显示尺寸；完整规则见[多个智能体和租约](docs/MULTI-AGENT.md) |
 | 帮助智能体发现并选择 Anode | [智能体指南](docs/FOR-AGENTS.md) |
 | 判断 Anode 是否合适，还是另一个工具更合适 | [何时用哪个](docs/COMPARISON.md)：Windows-MCP、Cua Driver、Slipwing、Sidehand、Desktop Commander、Windows 365 for Agents |
 | 在 Windows-MCP 点击时继续使用你的电脑 | [在 seat 中运行 Windows-MCP](docs/WINDOWS-MCP.md)：智能体的点击和键入都留在 seat 里，控制闸门应该不会触发（在无人使用电脑时测得） |

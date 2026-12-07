@@ -300,7 +300,7 @@ flowchart LR
 | --- | --- |
 | Install, update or uninstall | [Installation guide](docs/INSTALL.md) |
 | Connect Codex, Claude Code, Claude Desktop, VS Code or Cursor | [Connecting agents](docs/CONNECTING-AGENTS.md) |
-| Share the desktop between agents | [Multiple agents and leases](docs/MULTI-AGENT.md) |
+| Share the desktop between agents | [Sharing one seat](docs/SHARING-A-SEAT.md): waiting in line, what ends a lease, screenshots as files, the smallest display; the full rules in [multiple agents and leases](docs/MULTI-AGENT.md) |
 | Help an agent discover and choose Anode | [Agent guide](docs/FOR-AGENTS.md) |
 | Decide whether Anode fits, or another tool does | [When to use which](docs/COMPARISON.md): Windows-MCP, Cua Driver, Slipwing, Sidehand, Desktop Commander, Windows 365 for Agents |
 | Keep using your PC while Windows-MCP clicks | [Run Windows-MCP in the seat](docs/WINDOWS-MCP.md): the agent's clicks and typing stay in the seat, and the gate should stay quiet (measured with nobody at the PC) |

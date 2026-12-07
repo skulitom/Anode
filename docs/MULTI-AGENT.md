@@ -1,5 +1,8 @@
 # Multiple agents sharing Anode
 
+New to sharing a seat? [Sharing one seat between agent sessions](SHARING-A-SEAT.md) covers waiting in
+line, what ends a lease, keeping a screenshot as a file and the smallest seat display.
+
 Anode accepts several MCP/CLI clients, but they share **one Windows desktop**, so they take turns.
 An agent holds an exclusive desktop lease while it takes screenshots, inspects windows or controls,
 sends input, launches or ends applications, changes gamepads or starts command jobs. Status,
