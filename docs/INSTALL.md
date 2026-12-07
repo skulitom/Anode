@@ -107,7 +107,7 @@ running, so run `anode quit | Out-Host` and close MCP clients using Anode before
 `scoop update anode`.
 
 **Claude Code plugin.** The plugin registers the MCP server and the `anode-desktop` skill in
-Claude Code; it does not install `anode.exe`. Install Anode first (above, winget or Scoop) so `anode` is on
+Claude Code; it does not install `anode.exe`. Install Anode first (install.ps1, winget or Scoop) so `anode` is on
 your PATH, run the machine setup, then follow
 [the plugin instructions](CONNECTING-AGENTS.md#1-claude-code). Use the plugin or
 `anode configure claude`, not both.
