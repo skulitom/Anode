@@ -152,9 +152,6 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Self-test failed.' }
         Write-Host "`nConsole launcher" -ForegroundColor Cyan
         # Through pipes here; a real console is checked by hand (CONTRIBUTING.md). Neither command reaches a daemon.
-        $viaExe = (& $exe --version | Out-String).Trim()
-        $viaCom = (& $launcher --version | Out-String).Trim()
-        if ($LASTEXITCODE -ne 0 -or $viaCom -cne $viaExe -or $viaCom -notmatch '^anode \d+\.\d+\.\d+$') { throw "anode.com --version printed '$viaCom' (exit $LASTEXITCODE); anode.exe printed '$viaExe'." }
         # Windows PowerShell stops on a native command's stderr under 'Stop'; this one is expected.
         $exeCode, $comCode = & {
             $ErrorActionPreference = 'Continue'
@@ -162,6 +159,10 @@ try {
             $null = & $launcher help 'no such topic' 2>&1 | Out-String; $LASTEXITCODE
         }
         if ($exeCode -eq 0 -or $comCode -ne $exeCode) { throw "anode.com returned exit $comCode where anode.exe returned $exeCode." }
+        # Last, so a successful build leaves $LASTEXITCODE at 0 for a caller in the same session.
+        $viaExe = (& $exe --version | Out-String).Trim()
+        $viaCom = (& $launcher --version | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or $viaCom -cne $viaExe -or $viaCom -notmatch '^anode \d+\.\d+\.\d+$') { throw "anode.com --version printed '$viaCom' (exit $LASTEXITCODE); anode.exe printed '$viaExe'." }
         Write-Host "anode.com passes arguments and the exit code through ($viaCom; exit $comCode for an unknown help topic)."
         Write-Host "`nDocumentation check" -ForegroundColor Cyan
         & (Join-Path $PSScriptRoot 'check-docs.ps1') -Anode $exe

@@ -20,9 +20,32 @@ internal static class AnodeConsole
     private const string ConsoleParent = "ANODE_CONSOLE_PARENT";
     private delegate bool ControlHandler(uint controlType);
 
-    // Ctrl+C reaches anode.exe through the shared console, and this process keeps waiting for it. A
-    // handler that answers TRUE, not SetConsoleCtrlHandler(NULL, TRUE), whose setting children inherit.
-    private static readonly ControlHandler KeepWaiting = delegate { return true; };
+    private static IntPtr _child;
+    private static uint _childId;
+
+    // Ctrl+C reaches anode.exe through the console when it writes there, and this process keeps waiting
+    // for it. With both outputs redirected anode.exe never joins the console, so nothing would tell it:
+    // stop it then, as Ctrl+C stops a console program. A handler that answers TRUE, not
+    // SetConsoleCtrlHandler(NULL, TRUE), whose setting children inherit.
+    private static readonly ControlHandler KeepWaiting = delegate (uint controlType)
+    {
+        IntPtr child = _child;
+        if (controlType <= 1 && child != IntPtr.Zero && !OnConsole(_childId)) TerminateProcess(child, 0xC000013A);
+        return true;
+    };
+
+    private static bool OnConsole(uint processId)
+    {
+        var ids = new uint[64];
+        uint count = GetConsoleProcessList(ids, (uint)ids.Length);
+        if (count > ids.Length)
+        {
+            ids = new uint[count + 16];
+            count = GetConsoleProcessList(ids, (uint)ids.Length);
+        }
+        for (int i = 0; i < count && i < ids.Length; i++) if (ids[i] == processId) return true;
+        return false;
+    }
 
     private static int Main()
     {
@@ -50,9 +73,12 @@ internal static class AnodeConsole
             return 1;
         }
         CloseHandle(info.hThread);
+        _childId = (uint)info.dwProcessId;
+        _child = info.hProcess;
         WaitForSingleObject(info.hProcess, 0xFFFFFFFF);
         uint code;
         if (!GetExitCodeProcess(info.hProcess, out code)) code = 1;
+        _child = IntPtr.Zero;
         CloseHandle(info.hProcess);
         GC.KeepAlive(KeepWaiting);
         return unchecked((int)code);
@@ -110,4 +136,6 @@ internal static class AnodeConsole
     [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
     [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll")] private static extern bool TerminateProcess(IntPtr process, uint exitCode);
+    [DllImport("kernel32.dll")] private static extern uint GetConsoleProcessList(uint[] processIds, uint count);
 }
