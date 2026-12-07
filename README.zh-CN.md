@@ -45,7 +45,7 @@ anode configure | Out-Host   # 在 PATH 上找到的 Claude Code 和/或 Codex C
 
 > 用 Anode 在后台 seat 里打开记事本，输入 "Hello from Anode"，然后给我看一张截图。保持查看器隐藏，并且不要占用我的主桌面。
 
-自定义安装位置和离线安装见[安装](#安装)，Scoop 和 Claude Code 插件见[其他安装方式](#其他安装方式)。
+自定义安装位置和离线安装见[安装](#安装)，winget、Scoop 和 Claude Code 插件见[其他安装方式](#其他安装方式)。
 
 **须知：** seat 是以你的用户身份运行的 Windows 子会话：这是桌面隔离，不是安全沙箱。按 **Ctrl+Alt+Shift+K** 可以停止它（如果另一个程序占用了这个快捷键，可以用查看器中的 **Stop seat** 按钮或 `anode kill`）。未签名的构建可能会触发 SmartScreen。没有遥测。
 
@@ -101,10 +101,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 ### 其他安装方式
 
-下面三种方式仍然都需要运行一次下文的 `anode setup`；插件用户无需为 Claude Code 运行 `anode configure`。
+下面四种方式仍然都需要运行一次下文的 `anode setup`；插件用户无需为 Claude Code 运行 `anode configure`。
 
+- **winget：** `winget install skulitom.Anode`。运行 `winget upgrade skulitom.Anode` 之前，先运行 `anode quit` 并关闭正在使用 Anode 的 MCP 客户端。
 - **Scoop：** `scoop bucket add anode https://github.com/skulitom/Anode`，然后 `scoop install anode/anode`。运行 `scoop update anode` 之前，先运行 `anode quit` 并关闭正在使用 Anode 的 MCP 客户端。
-- **Claude Code 插件：** 先让 `anode` 出现在你的 PATH 上（用上面的安装程序或 Scoop），然后在 Claude Code 中运行 `/plugin marketplace add skulitom/Anode`，再运行 `/plugin install anode@anode`。它会注册 MCP 服务器和 `anode-desktop` 技能（skill），但不会安装 `anode.exe`。插件和 `anode configure claude` 二选一，不要都用；见 [Claude Code](docs/CONNECTING-AGENTS.md#1-claude-code)。
+- **Claude Code 插件：** 先让 `anode` 出现在你的 PATH 上（用上面的安装程序、winget 或 Scoop），然后在 Claude Code 中运行 `/plugin marketplace add skulitom/Anode`，再运行 `/plugin install anode@anode`。它会注册 MCP 服务器和 `anode-desktop` 技能（skill），但不会安装 `anode.exe`。插件和 `anode configure claude` 二选一，不要都用；见 [Claude Code](docs/CONNECTING-AGENTS.md#1-claude-code)。
 - **只装技能，供任何读取 Agent Skills 的智能体使用：** `npx skills add skulitom/Anode` 会把 `anode-desktop` 技能加入一个项目。2026 年 11 月 16 日用 skills 1.8.1 检查过，命令为 `npx skills add skulitom/Anode --skill anode-desktop --agent claude-code -y`：它在项目文件夹中写入了 `.claude/skills/anode-desktop` 和一个 `skills-lock.json`。这个技能会告诉智能体 Anode 何时适用，以及如何在你同意后用固定版本、经过哈希校验的命令安装它。它不会安装 `anode.exe`，也不会注册 MCP 服务器。`anode configure` 本身就会为 Claude Code 和 Codex 安装同一个技能，所以这一条是给其他智能体用的，或者用于在某个项目内保留一份副本。
 
 ## 设置和连接

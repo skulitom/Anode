@@ -92,7 +92,7 @@ Restart your agent session and ask it:
 > Keep the viewer hidden and leave my main desktop available.
 
 See [Install](#install) for custom locations and offline installs, or
-[other ways to install](#other-ways-to-install) for Scoop and the Claude Code plugin.
+[other ways to install](#other-ways-to-install) for winget, Scoop and the Claude Code plugin.
 
 **Good to know:** the seat is a Windows child session running as your user: desktop isolation, not a security sandbox.
 **Ctrl+Alt+Shift+K** stops it (if another program holds that shortcut, use **Stop seat** in the viewer or
@@ -193,13 +193,15 @@ Builds are currently unsigned; Windows may show a SmartScreen warning.
 
 ### Other ways to install
 
-All three still need the one-time `anode setup` below; plugin users skip `anode configure` for
+All four still need the one-time `anode setup` below; plugin users skip `anode configure` for
 Claude Code.
 
+- **winget:** `winget install skulitom.Anode`. Run `anode quit` and close MCP clients using Anode
+  before `winget upgrade skulitom.Anode`.
 - **Scoop:** `scoop bucket add anode https://github.com/skulitom/Anode`, then
   `scoop install anode/anode`. Run `anode quit` and close MCP clients using Anode before
   `scoop update anode`.
-- **Claude Code plugin:** with `anode` already on your PATH (the installer above or Scoop), run
+- **Claude Code plugin:** with `anode` already on your PATH (the installer above, winget or Scoop), run
   `/plugin marketplace add skulitom/Anode`, then `/plugin install anode@anode` inside Claude Code.
   It registers the MCP server and the `anode-desktop` skill but does not install `anode.exe`.
   Use it or `anode configure claude`, not both; see [Claude Code](docs/CONNECTING-AGENTS.md#1-claude-code).

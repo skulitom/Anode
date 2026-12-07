@@ -5,9 +5,11 @@ page covers Claude Code and Codex CLI, which `anode configure` registers for you
 Desktop, VS Code, Cursor and the generic form.
 
 The shape is the same for all of them. **The agent runs in your session and the seat is one of its
-tools.** It does not run inside the seat, it does not touch your desktop, and it cannot take your
-pointer. Everything it does goes through the daemon, which is also where your stop button lives, so
-you and the agent are pointed at the same seat and you always win.
+tools.** It does not run inside the seat. Anode's tools act in the seat, not on your desktop, and
+cannot take your pointer; the one exception is `seat_show`, which puts the viewer on your screen and
+can take the keyboard focus. Everything the agent does in the seat goes through the daemon, which is
+also where your stop button lives, so you and the agent are pointed at the same seat and you always
+win.
 
 ```
    your terminal                    your session                    the seat

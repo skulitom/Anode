@@ -55,7 +55,8 @@ target by target; the seat has its own.
 - Windows 10/11 **Pro, Enterprise or Education**, or Windows Server, on x64. Windows Home has no
   child sessions. `anode setup` needs administrator rights once
   ([what it changes](SECURITY.md#what-anode-setup-changes)).
-- One seat per Windows session, shared by your agents in turn ([leases](MULTI-AGENT.md)).
+- One seat per PC at a time (Windows allows one connected child session per system), shared by
+  your agents in turn ([leases](MULTI-AGENT.md)).
 - The seat runs as you and shares your files, accounts and network. **Desktop isolation, not a
   security sandbox** ([security](SECURITY.md)).
 - Single-instance apps may already belong to your main session; use separate browser profiles.
