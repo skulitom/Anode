@@ -4,7 +4,7 @@
 
 > 本文完整译自 2026 年 12 月 7 日的英文版。两者如有出入，以[英文版](SHARING-A-SEAT.md)为准。文中链接的其他文档均为英文。
 
-同一台电脑上的多个智能体会话、测试脚本（harness）和终端都可以使用 Anode，但它们共用**一个 seat**（Anode 在后台运行的单独 Windows 桌面）。seat 是一个 Windows 子会话（child session），而按照 [Microsoft 的文档](https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions)，一个系统在任何时候只能有一个处于活动并已连接状态的子会话，所以 Anode 不会启动第二个。要同时运行两个桌面，需要另一台电脑或虚拟机。
+同一台电脑上的多个智能体会话、测试脚本（harness）和终端都可以使用 Anode，但它们共用**一个 seat**（Anode 在后台运行的单独 Windows 桌面）。seat 是一个 Windows 子会话（child session），而按照 [Microsoft 的文档](https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions)，一个系统在任何时候只能有一个处于活动且已连接状态的子会话，所以 Anode 不会启动第二个。要同时运行两个桌面，需要另一台电脑或虚拟机。
 
 这些会话通过桌面租约（lease）轮流使用 seat，而租约机制自带先到先得的队列，所以你不需要自己再实现一个队列。首先要记住一条规则：**一个智能体 ID 就是一个智能体**。使用同一个 ID 的多个会话（或多次运行）共用一个租约，不会轮流，所以要给每一个分配自己的 ID。通过 MCP 使用时，不要设置 `ANODE_AGENT_ID`，Anode 会为每个会话生成一个 ID；除非你希望重启后的会话接着使用原来的租约，这时再设置它，并给每个独立的智能体一个不同的值（[连接智能体](CONNECTING-AGENTS.md)）。`anode configure` 写入的服务器配置中的值，由这个客户端的所有会话共用。
 
