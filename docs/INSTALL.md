@@ -88,6 +88,12 @@ release's page and run it with `-Version`, as shown above.
 
 ## Other ways to install
 
+**winget.** `winget install skulitom.Anode` installs the release archive as a portable package and
+puts `anode` on your PATH; open a new terminal so it sees the change. Continue with the
+[one-time machine setup](#one-time-machine-setup) and [agent configuration](#configure-your-agent)
+below. Before `winget upgrade skulitom.Anode`, save work in the seat, run `anode quit | Out-Host`
+(it closes every seat application) and close MCP clients using Anode.
+
 **Scoop.** This repository is also a Scoop bucket:
 
 ```powershell
@@ -101,7 +107,7 @@ running, so run `anode quit | Out-Host` and close MCP clients using Anode before
 `scoop update anode`.
 
 **Claude Code plugin.** The plugin registers the MCP server and the `anode-desktop` skill in
-Claude Code; it does not install `anode.exe`. Install Anode first (above or Scoop) so `anode` is on
+Claude Code; it does not install `anode.exe`. Install Anode first (install.ps1, winget or Scoop) so `anode` is on
 your PATH, run the machine setup, then follow
 [the plugin instructions](CONNECTING-AGENTS.md#1-claude-code). Use the plugin or
 `anode configure claude`, not both.
@@ -169,7 +175,8 @@ verifies the new package before copying, and rolls back file copies if replaceme
 The stable executable path keeps client registrations working. Reopen the agent afterward.
 Use `-Version` to choose a previous release with the same package format.
 Portable users should extract a fresh folder, then run its `anode configure` to update paths.
-Scoop users run `anode quit | Out-Host`, close MCP clients using Anode, then `scoop update anode`.
+Scoop users run `anode quit | Out-Host`, close MCP clients using Anode, then `scoop update anode`;
+winget users do the same, then `winget upgrade skulitom.Anode`.
 
 ## Remove
 
@@ -197,7 +204,7 @@ those out. To turn child sessions off, do it during removal (answer yes, or pass
 [a PowerShell command](SECURITY.md#turning-child-sessions-off-without-anode) does it instead. The
 uninstaller ends by listing what stays on this machine and how to remove each without Anode.
 
-For portable, Scoop and plugin installs, or to remove Anode by hand:
+For portable, winget, Scoop and plugin installs, or to remove Anode by hand:
 
 1. Save work, run `anode quit`, and close MCP clients using Anode.
 2. Remove registrations with `codex mcp remove anode` and/or
@@ -214,7 +221,7 @@ For portable, Scoop and plugin installs, or to remove Anode by hand:
 4. Delete the installation folder you chose, remove that exact entry from your user PATH in **Edit
    environment variables for your account**, and delete `Anode.lnk` from
    `%APPDATA%\Microsoft\Windows\Start Menu\Programs` if present.
-   Scoop users run `scoop uninstall anode` instead.
+   Scoop users run `scoop uninstall anode` instead, and winget users `winget uninstall skulitom.Anode`.
 5. Logs and saved rendering state remain in `%LOCALAPPDATA%\Anode`, and for an Anode that a packaged
    app such as the Claude desktop app started, in that app's
    `%LOCALAPPDATA%\Packages\<app>\LocalCache\Local\Anode`. Keep them for troubleshooting or delete them after

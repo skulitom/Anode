@@ -32,6 +32,8 @@ file; the README now comes in Chinese too. There are still 41 tools.
 - **The privacy page names every request.** `docs/PRIVACY.md` now also lists the installer's
   release lookup on GitHub's API, the help links that open a docs page in your browser when you
   choose one, the seat audio an agent can record, and the `screenshots` folder that `saveAs` fills.
+- **winget.** `winget install skulitom.Anode` is in the README and the installation guide, with
+  how to update and remove it.
 
 **Known issues.** A Chrome window's first observation can come back without the page, and the
 page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On
