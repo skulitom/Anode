@@ -13,7 +13,7 @@
   "headline": "Windows-MCP in the background: run it in Anode's hidden Windows session",
   "description": "How to run CursorTouch's Windows-MCP inside Anode's hidden Windows session, where its control gate should see only input in that session, with one measured run (nobody at the PC) on Windows-MCP 0.8.8 and Anode 0.11.3, the setup steps, the limits, and when to use something else.",
   "datePublished": "2026-10-22",
-  "dateModified": "2026-10-22",
+  "dateModified": "2026-12-07",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-mcp-in-the-background/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -70,25 +70,53 @@ this page isn't affiliated with it. Our numbers come from one run that you can r
 got something wrong, <a href="https://github.com/skulitom/Anode/issues/new">open an issue</a> and we will correct
 it.</p>
 
-<p class="meta">Last checked: 22 October 2026 · Windows-MCP 0.8.8, the latest release on PyPI and GitHub (its
-<code>main</code> at <code>0ffef41</code> has unreleased gate changes) · Anode 0.11.3 · Next check by 21 November 2026,
-or sooner when Windows-MCP releases.</p>
+<p class="meta">Tested and read: 22 October 2026, on Windows-MCP 0.8.8 (then its latest release) and Anode 0.11.3 ·
+Updated: 7 December 2026, with <a href="#update-2026-12-07">Windows-MCP's releases since 0.8.8 and a line for Anode
+0.11.5</a>; the run has not been repeated.</p>
+
+<div class="note" id="update-2026-12-07">
+<p><strong>What changed by 7 December 2026</strong></p>
+<ul>
+<li><strong>Windows-MCP 0.8.9</strong> (12 November 2026) <strong>and later</strong> have the opt-out and gate policies
+that were only on its <code>main</code> branch when we tested: by default only its direct-input tools (Click, Type,
+Scroll and the like) are gated, so its other tools can run while you work, and <code>--no-control</code> turns the gate
+off. Their READMEs also describe a consent prompt before the agent takes the desktop, and later releases fix the
+security advisories that cover 0.8.8 (0.8.9 two of them, 0.9.1 the third; see <a href="#setup">step 1</a>). Its
+releases since 0.8.8: 0.8.9, 0.9.0 (22 November) and 0.9.1 (2 December). The opt-out (#458) and policies (#466) are in
+all three and not in 0.8.8 (GitHub's comparison of each pull request's merge commit with each release tag), and the
+three READMEs carry the same policy table as that branch, with <code>relaxed</code> the default. #475, which asked for a
+release with them, was closed on 12 November, the day 0.8.9 came out. We have not run those releases or read them
+beyond this, so apart from these points the rest of this page describes 0.8.8
+(<a href="data/windows-mcp-releases-2026-12-07.json">data</a>).</li>
+<li><strong>Anode 0.11.5</strong> (2 December 2026) is Anode's current release; the run on this page used 0.11.3 and
+has not been repeated on 0.11.5. On 0.11.5's release zip (its SHA-256 matches the release's SHA256SUMS),
+<code>anode selftest --quick</code>, which checks Anode locally without starting a seat, passed 122 of 122 checks on
+7 December, and the guide these steps come from has the same setup steps in 0.11.5 as in the version we followed
+(<a href="data/anode-0.11.5-check-2026-12-07.txt">fixture and diff</a>). In PowerShell, pipe every <code>anode</code>
+command as the steps below do, <code>anode status</code> too: typed at a PowerShell or cmd prompt without a pipe,
+0.11.5 prints nothing, a bug fixed on <code>main</code> and not yet released
+(<a href="https://github.com/skulitom/Anode/blob/main/CHANGELOG.md">Anode's changelog</a>).</li>
+</ul>
+</div>
 
 <h2 id="short-answer">The short answer</h2>
 <ul>
-<li><strong>To let it work while you keep using the PC, on today's 0.8.8:</strong> start Windows-MCP inside Anode's seat,
+<li><strong>To let it work while you keep using the PC, on 0.8.8, the release we tested:</strong> start Windows-MCP inside Anode's seat,
 a second Windows session for your account with its own screen, pointer and keyboard focus. In our run the agent's
 clicks and typing stayed in the seat. Your own input stays in your session, so the gate should have nothing to react
-to; we haven't yet measured that with someone at the PC. The steps are <a href="#setup">below</a>.</li>
+to; we haven't yet measured that with someone at the PC. The steps are <a href="#setup">below</a>. From 0.8.9, the
+default gate policy gates only its direct-input tools (Click, Type, Scroll and the like), so Windows-MCP's other tools
+can run while you work; see <a href="#other-options">when to use something else</a>.</li>
 <li><strong>If you are on Windows Home:</strong> this doesn't work. Anode needs Windows 10/11 Pro, Enterprise or
 Education.</li>
 <li><strong>If you want to watch the agent work on your own desktop:</strong> plain Windows-MCP with the gate on. There,
 the gate is what lets you take over.</li>
-<li><strong>If you just want the gate off:</strong> Windows-MCP's <code>main</code> branch has an opt-out
-(<code>--no-control</code>, <a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a>) and gate policies
-(<a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>). You can install it from GitHub today, but no
-release has them yet; <a href="https://github.com/CursorTouch/Windows-MCP/issues/475">#475</a> asks for one. With the
-gate off, you and the agent share one pointer again. See <a href="#other-options">when to use something
+<li><strong>If you just want the gate off:</strong> use Windows-MCP 0.8.9 (12 November 2026) or later, which has an
+opt-out (<code>--no-control</code>, <a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a>) and gate
+policies (<a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>); both were only on its
+<code>main</code> branch when we tested, and we haven't run them. 0.9.1 (2 December) also fixes a high-severity
+FileSystem advisory (see <a href="#setup">step 1</a>). With the gate off, you and the agent share one pointer
+again. See <a href="#other-options">when to use something
 else</a>.</li>
 <li><strong>If you need a security boundary:</strong> neither. Use a virtual machine or Windows Sandbox, as Windows-MCP's
 <a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.8/SECURITY.md">SECURITY.md</a> suggests. The seat runs as
@@ -100,7 +128,7 @@ about running it where your input doesn't reach it.</li>
 
 <h2 id="why">Why Windows-MCP pauses when you touch your mouse</h2>
 <p>Windows-MCP 0.8.8 (10 October 2026) added a control gate
-(<a href="https://github.com/CursorTouch/Windows-MCP/pull/445">#445</a>). While the agent holds control, during each
+(<a href="https://github.com/CursorTouch/Windows-MCP/pull/445">#445</a>). In 0.8.8, while the agent holds control, during each
 call and for 15 seconds after it, the gate holds back your physical keyboard and mouse input, and only moving the mouse
 substantially or pressing <code>Ctrl+Alt+Shift+Backspace</code> takes control back (except in the moment it hides its
 indicator to take a screenshot, when any physical input does). Once the agent has been idle for 15
@@ -113,9 +141,10 @@ at v0.8.8</a>; the <code>ControlStatus</code> entry in its
 except <code>ControlStatus</code>, including ones that don't drive the desktop, such as <code>Clipboard</code>,
 <code>WaitFor</code> and <code>DisplayInventory</code>
 (<a href="https://github.com/CursorTouch/Windows-MCP/issues/456">#456</a>; the README on <code>main</code> describes its
-new <code>strict</code> policy as the previous behaviour). And it can't be turned off: as #475 reports, 0.8.8 has no
-<code>--no-control</code> option and silently ignores the <code>[control]</code> settings that the README on
-<code>main</code> documents. The reporter of #457 uses the same PC while the agent runs long jobs, and found the agent
+new <code>strict</code> policy as the previous behaviour). And in 0.8.8 it can't be turned off: as #475 reports, 0.8.8
+has no <code>--no-control</code> option and silently ignores the <code>[control]</code> settings that the README on
+<code>main</code> documented. The READMEs of 0.8.9 and later releases document both
+(<a href="#update-2026-12-07">the update above</a>). The reporter of #457 uses the same PC while the agent runs long jobs, and found the agent
 blocked most of the time after updating.</p>
 
 <h2 id="measured">What we measured</h2>
@@ -165,6 +194,16 @@ requirement; its README still says 3.13+).</p>
 <pre><code>uv venv --python 3.14 C:\tools\windows-mcp
 uv pip install --python C:\tools\windows-mcp\Scripts\python.exe windows-mcp==0.8.8
 New-Item -ItemType File C:\tools\windows-mcp\config.toml   # an empty config of its own</code></pre>
+<p><strong>0.8.8 is the release we tested, not the latest, and Windows-MCP has since published security advisories
+that cover it:</strong> one for its Registry tool
+(<a href="https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-hgj5-x5w4-c86q">GHSA-hgj5-x5w4-c86q</a>,
+high, fixed in 0.8.9), one for its FileSystem tool
+(<a href="https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-8p9v-qgqh-6xwv">GHSA-8p9v-qgqh-6xwv</a>,
+high, fixed in 0.9.1) and one for Scrape
+(<a href="https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-rgv5-2x4x-jgc7">GHSA-rgv5-2x4x-jgc7</a>,
+low, fixed in 0.8.9). The start script in step 2 enables none of those three tools. If you need them, install 0.9.1 or
+later instead; we haven't run it in the seat (advisories read 7 December 2026;
+<a href="data/windows-mcp-releases-2026-12-07.json">data</a>).</p>
 <p>If uv picks a free-threaded build (<code>3.14t</code>), pywin32 won't install. Name a regular build instead, for
 example <code>--python cpython-3.14.7-windows-x86_64-none</code>.</p>
 
@@ -227,8 +266,9 @@ your own input can't be told apart that way, so that run needs idle gaps or a se
 <li><strong>The seat removes your input as a trigger, not every trigger.</strong> In 0.8.8 the gate can also report
 <code>USER_CONTROL</code>, or stay at <code>CONTROL_UNAVAILABLE</code>, when its on-screen indicator stalls for more
 than a second, with nobody touching anything
-(<a href="https://github.com/CursorTouch/Windows-MCP/issues/465">#465</a>, open;
-<a href="https://github.com/CursorTouch/Windows-MCP/issues/478">#478</a> is a related open report). That happens inside
+(<a href="https://github.com/CursorTouch/Windows-MCP/issues/465">#465</a>, and the related
+<a href="https://github.com/CursorTouch/Windows-MCP/issues/478">#478</a>; both were open when we tested and were closed
+as completed on 2 November 2026, and we haven't checked which release has the fix). That happens inside
 Windows-MCP, so it can happen in the seat too; restart the server if it sticks. Our run didn't hit it.</li>
 <li><strong>Taking control yourself:</strong> if you press <strong>Take control</strong> in Anode's viewer, your input
 does reach the seat, and the gate should then pause the agent as it would on your own desktop. Not tested.</li>
@@ -264,17 +304,22 @@ act in the seat. Don't run both at once.</li>
 <p>When you want to see every click as it happens, take over with your mouse, or you're on Windows Home, this is the
 simpler setup: one tool, no second session, and the gate exists for exactly this.</p>
 
-<h3>Windows-MCP's main branch (unreleased)</h3>
+<h3>Windows-MCP 0.8.9 or later, with a gate policy</h3>
 <p>Its <code>main</code> README, read at <code>0ffef41</code> on 22 October 2026, documents three gate policies. The
 default, <code>relaxed</code>, gates only direct input (Click, Type, Scroll, Move, Shortcut, MultiSelect, MultiEdit,
 and App switch and resize), so Snapshot, Screenshot, FileSystem, Registry and PowerShell can run while you use the
 computer. <code>--no-control</code> turns the gate off, and the README warns that the agent's desktop actions can then
-interfere with your own input. No release has these yet. You can try them now by installing <code>main</code> from
-GitHub, as #475's reporter did, at the cost of running unreleased code; they report that the opt-out works there
-(<code>ControlStatus</code> shows the gate disabled, on <code>main</code> as of 16 October). From its README and
-#475, not run by us. <strong>Choose it</strong>
+interfere with your own input. These were unreleased when we tested. They are in 0.8.9 (12 November 2026) and later,
+whose READMEs give the same three policies, the same <code>relaxed</code> default and <code>--no-control</code> (a text
+search of those READMEs on 7 December 2026, not a full re-read). Before that release, #475's reporter installed
+<code>main</code> from GitHub and reported that the opt-out works there (<code>ControlStatus</code> shows the gate
+disabled, on <code>main</code> as of 16 October). From the READMEs and #475, not run by us. <strong>Choose it</strong>
 if your agent mostly runs commands, files and screenshots, as in #457: then the relaxed policy may be all you need.
-Clicks and typing still wait until you've been idle.</p>
+In the README we read on 22 October, clicks and typing wait until you've been idle. The READMEs of 0.8.9 and later
+also describe a consent prompt before the agent starts a new control period (<strong>Allow now</strong>,
+<strong>Deny</strong>, or a countdown that starts control when nobody answers), shown also while you use the computer
+instead of a silent <code>USER_CONTROL</code>. In the seat nobody answers it; we haven't read that part in full or run
+it there.</p>
 
 <h3>Windows-MCP 0.8.7</h3>
 <p>The reporter of #457 suggests pinning <code>windows-mcp==0.8.7</code> (30 September 2026), the release before the gate
@@ -288,7 +333,8 @@ its UI Automation threading fixes (<a href="https://github.com/CursorTouch/Windo
 processes out of Snapshot's UI Automation walk (<a href="https://github.com/CursorTouch/Windows-MCP/pull/450">#450</a>). 0.8.8's cursor-tracking and
 input-latency fixes (<a href="https://github.com/CursorTouch/Windows-MCP/pull/447">#447</a>, <a href="https://github.com/CursorTouch/Windows-MCP/pull/448">#448</a>) repaired code the gate added, so
 0.8.7 never had those bugs. From #457, the pull requests, commit 1fea2e5 and the
-<a href="https://github.com/CursorTouch/Windows-MCP/releases/tag/v0.8.8">0.8.8 release notes</a>, not run by us.</p>
+<a href="https://github.com/CursorTouch/Windows-MCP/releases/tag/v0.8.8">0.8.8 release notes</a>, not run by us.
+Since 0.8.9, <code>--no-control</code> turns the gate off without going back to 0.8.7 (not run by us either).</p>
 
 <h3>A virtual machine or Windows Sandbox</h3>
 <p>When the agent's work must not reach your files, accounts or network, run Windows-MCP in a virtual machine or
@@ -299,7 +345,8 @@ seat is not isolated from</a>).</p>
 <h3>Anode's own MCP server, without Windows-MCP</h3>
 <p>Anode's server does the same jobs in the seat (windows, accessible controls, screenshots, clicks and typing) with
 the lease built in, so you run one tool instead of two. Choose Windows-MCP in the seat when you already use its tools,
-prompts or clients, or want its PowerShell, Registry and FileSystem tools. Both are compared in
+prompts or clients, or want its PowerShell, Registry and FileSystem tools (for those last two, use 0.9.1 or later: see the
+advisories under <a href="#setup">step 1</a>). Both are compared in
 <a href="../windows-desktop-automation-for-ai-agents/">Windows desktop automation for AI agents</a>.</p>
 
 <h3>WindowsPC-MCP</h3>
@@ -316,7 +363,7 @@ commit 27 May 2026. From its README, not run by us.</p>
 rule) and child sessions
 (<a href="https://github.com/skulitom/Anode/blob/main/docs/SECURITY.md#what-anode-setup-changes">what it changes</a>).</li>
 <li>With a PIN or Windows Hello sign-in, each new seat needs your <strong>Sign in…</strong> from the tray.</li>
-<li>One seat per Windows session. Builds are unsigned, so SmartScreen may warn. Anode is young: 3 GitHub stars.</li>
+<li>One seat per Windows session. Builds are unsigned, so SmartScreen may warn. Anode is young: 46 GitHub stars on 7 December 2026, against Windows-MCP's 12,570 that day.</li>
 </ul>
 
 <h2 id="method">Method</h2>
@@ -342,12 +389,12 @@ mcp__windows-mcp__ControlStatus,mcp__windows-mcp__App,mcp__windows-mcp__Snapshot
 the published scripts were edited to remove our internal names; the code is as run.</li>
 <li><strong>Not done:</strong> a run with someone using the PC; the setup steps exactly as printed (our run used a scratch
 folder instead of <code>C:\tools\windows-mcp</code>, had no <code>--config</code>, was started through Anode's MCP
-server rather than step 3's CLI lines, and was stopped with <code>Stop-Process</code> on a process id we looked up rather than step 5's port pipeline); and any run of Windows-MCP's unreleased
-<code>main</code> or of WindowsPC-MCP.</li>
+server rather than step 3's CLI lines, and was stopped with <code>Stop-Process</code> on a process id we looked up rather than step 5's port pipeline); and any run of Windows-MCP's
+<code>main</code> (unreleased then), of its releases after 0.8.8, or of WindowsPC-MCP.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
-<p class="muted">Read on 22 October 2026.</p>
+<p class="muted">Read on 22 October 2026, except where an item says 7 December 2026.</p>
 <ul>
 <li>Windows-MCP 0.8.8 (<a href="https://pypi.org/project/windows-mcp/0.8.8/">PyPI</a>, Python 3.14 or later, MIT; 9,969
 GitHub stars): <a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.8/README.md">README at v0.8.8</a>
@@ -373,11 +420,11 @@ task), <a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.8/SECURITY.
 <a href="https://github.com/CursorTouch/Windows-MCP/issues/457">#457</a> (closed),
 <a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a> (merged 12 October),
 <a href="https://github.com/CursorTouch/Windows-MCP/issues/464">#464</a> (closed, a duplicate of #465),
-<a href="https://github.com/CursorTouch/Windows-MCP/issues/465">#465</a> (open),
+<a href="https://github.com/CursorTouch/Windows-MCP/issues/465">#465</a> (open on 22 October; closed as completed on 2 November 2026, read 7 December),
 <a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a> (merged 16 October),
 <a href="https://github.com/CursorTouch/Windows-MCP/issues/474">#474</a> (closed),
-<a href="https://github.com/CursorTouch/Windows-MCP/issues/475">#475</a> (open),
-<a href="https://github.com/CursorTouch/Windows-MCP/issues/478">#478</a> (open).</li>
+<a href="https://github.com/CursorTouch/Windows-MCP/issues/475">#475</a> (open on 22 October; closed as completed on 12 November 2026, read 7 December),
+<a href="https://github.com/CursorTouch/Windows-MCP/issues/478">#478</a> (open on 22 October; closed as completed on 2 November 2026, read 7 December).</li>
 <li>Microsoft: <a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw">SetWindowsHookExW</a>
 (global hooks and the caller's desktop).</li>
 <li>WindowsPC-MCP at <code>28ba4e0</code>:
@@ -386,10 +433,22 @@ task), <a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.8/SECURITY.
 <a href="https://github.com/skulitom/Anode/blob/bcaa8e4/docs/WINDOWS-MCP.md">WINDOWS-MCP.md</a> (the guide this page
 follows), <a href="https://github.com/skulitom/Anode/blob/bcaa8e4/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>,
 <a href="https://github.com/skulitom/Anode/blob/bcaa8e4/docs/SECURITY.md">SECURITY.md</a>.</li>
+<li>Read on 7 December 2026: Windows-MCP's <a href="https://github.com/CursorTouch/Windows-MCP/releases">releases</a>,
+GitHub's comparison of the merge commits of #458 and #466 with the tags v0.8.8 to v0.9.1, the READMEs at
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.9/README.md">v0.8.9</a>,
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.9.0/README.md">v0.9.0</a> and
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.9.1/README.md">v0.9.1</a> (searched for
+<code>--no-control</code>, <code>[control]</code>, the policy table and the consent prompt, not re-read), its
+<a href="https://github.com/CursorTouch/Windows-MCP/security/advisories">security advisories</a> and star count, and
+the states of #465, #475 and #478 (<a href="data/windows-mcp-releases-2026-12-07.json">data</a>); Anode's
+<a href="https://github.com/skulitom/Anode/releases/tag/v0.11.5">0.11.5 release</a> (its zip and SHA256SUMS), the
+<a href="https://github.com/skulitom/Anode/blob/v0.11.5/docs/WINDOWS-MCP.md">guide at v0.11.5</a>, Anode's star
+count, and <a href="https://github.com/skulitom/Anode/blob/main/CHANGELOG.md">Anode's changelog on main</a>
+(<a href="data/anode-0.11.5-check-2026-12-07.txt">fixture</a>).</li>
 </ul>
 
 <footer class="muted">
-<p>Last checked 22 October 2026. A plain static page: no scripts, trackers or cookies.
+<p>Tested 22 October 2026; updated 7 December 2026 (<a href="#update-2026-12-07">what changed</a>). A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·

@@ -1,0 +1,229 @@
+Anode 0.11.5 on its release download, checked 7 December 2026 for the Windows-MCP page's update line.
+Commands run: anode.exe version, anode.exe selftest --quick (no seat, lease or start command).
+
+== Fixture log (written as it ran; only its first line's internal run name is removed)
+Fixture started 2026-12-07T14:58:02Z
+zip anode-windows-x64.zip sha256 67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4
+SHA256SUMS entry 67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4; equal=True
+unpacked to a new folder; anode.exe sha256 257414249fb8a82a550978e0732d7565ccdf9febacc01c3b1d15d2798bab5994
+anode.exe version (piped): exit 0 wall 0.120 s out='anode 0.11.5'
+anode.exe selftest --quick: exit 0 wall 22.626 s ok=122 notok=0
+Anode process ids and sessions the same before and after (the ids are not published): True
+finished 2026-12-07T14:58:26Z
+
+== The release's SHA256SUMS (the zip line is the one checked above)
+67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4  anode-windows-x64.zip
+273257701fcc608831a4b1b23c32aca21662ed9d8a3c0cf38c96a7d87f4063d5  install.ps1
+
+== Release assets' digests as GitHub reports them, 7 December 2026
+anode-windows-x64.mcpb sha256:a1290143a545fd5a6d65e842747066ced72ada23ea750a622f1cce30bd7677cb
+anode-windows-x64.zip sha256:67a7e9ced06d1b316f5fa53df324bec293b3fb7642fab1ef848416ccedf896a4
+install.ps1 sha256:273257701fcc608831a4b1b23c32aca21662ed9d8a3c0cf38c96a7d87f4063d5
+SHA256SUMS sha256:6c2be329b5417fb2364241b01d9972ea409264ebff790751c406972c2603d0ab
+== The guide the page's steps come from: docs/WINDOWS-MCP.md, bcaa8e4 (followed on 22 October) to v0.11.5
+Commits touching it in that range:
+04c9f58 2026-10-22 [compass] Docs: link the tested Windows-MCP in the background page, and hedge the unmeasured part (C-074) (#85)
+The '## Set it up' section (steps 1 to 5) is byte-identical in both; v0.11.5 and main are identical.
+
+diff --git a/docs/WINDOWS-MCP.md b/docs/WINDOWS-MCP.md
+index 0588833..965ab12 100644
+--- a/docs/WINDOWS-MCP.md
++++ b/docs/WINDOWS-MCP.md
+@@ -1,13 +1,14 @@
+ # Keep working while Windows-MCP clicks
+ 
+ [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) (CursorTouch, MIT) drives the Windows desktop it runs on.
+-Since 0.8.8, its control gate pauses the agent whenever you touch your own mouse or keyboard: `ControlStatus`
+-reports `user`, and its click and type calls fail with `USER_CONTROL`. Without the gate, you and the agent fight
+-over one pointer.
++Since 0.8.8, its control gate pauses the agent when you use your own mouse or keyboard: once you take over,
++`ControlStatus` reports `user`, and every tool except `ControlStatus` fails with `USER_CONTROL` until you have been
++idle for 10 seconds. Without the gate, you and the agent fight over one pointer.
+ 
+ Anode gives you a way out without changing Windows-MCP. Start Windows-MCP **inside Anode's seat**: a second Windows
+-session with its own screen, pointer and keyboard focus. Windows-MCP then clicks and types there, its gate sees
+-only the seat's input, not yours, and your own desktop stays yours.
++session with its own screen, pointer and keyboard focus. Windows-MCP then clicks and types there, and your own
++desktop stays yours. Your input stays in your own session, so the gate should have nothing to react to (expected, not
++yet measured with someone at the PC; see below).
+ 
+ ## What we measured
+ 
+@@ -18,7 +19,7 @@ sampler read the parent desktop every 50 ms through both client runs.
+ | Check | Result |
+ |---|---|
+ | Windows-MCP's process | in the seat's session, not yours |
+-| Tool calls (ControlStatus, App, Snapshot, Type, Screenshot) | 7/7 (script) and 6/6 (Claude Code) succeeded |
++| Tool calls (ControlStatus, App, Snapshot, Type, Screenshot) | 7/7 (script) and 6/6 (Claude Code) returned without an error; Claude Code's typed line landed mid-text in the test window |
+ | `USER_CONTROL` or `TAKEOVER_PENDING` in any result or the server log | never |
+ | `ControlStatus` | `ready` before, `ai` after: the agent kept control |
+ | Your pointer, sampled 4,762 times over 240 s | never moved |
+@@ -26,17 +27,23 @@ sampler read the parent desktop every 50 ms through both client runs.
+ | Text typed by `Type` | landed in a window in the seat |
+ | Call times | Type 1.4 s, Screenshot 0.4 s, Snapshot 16–26 s |
+ 
++The run's data and scripts, and when to use something else instead:
++[Windows-MCP in the background](https://skulitom.github.io/Anode/compare/windows-mcp-in-the-background/).
++
+ **What this does and doesn't show:**
+-- **Why the gate stays quiet:** it watches for physical input through low-level hooks and raw input, and ignores
+-  its own injected input. Those hooks see only their own session, and nobody types in the seat. If you press
+-  **Take control** in Anode's viewer, your input does reach the seat, and the gate should then pause the agent as it
+-  would on your own desktop (not tested).
++- **Why the gate should stay quiet:** it watches for physical input through low-level hooks and raw input, and
++  ignores its own injected input. Global hooks see only their own desktop
++  ([SetWindowsHookEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw)), the
++  seat is a separate session with its own desktop and input queue, and nobody types in the seat. With nobody at the PC, our run can't show this yet (see "Nobody used the PC" below).
++  If you press **Take control** in Anode's viewer, your input does reach the seat, and the gate should then pause the
++  agent as it would on your own desktop (not tested).
+ - **The seat removes your input as a trigger, not every trigger.** In 0.8.8 the gate can also report `USER_CONTROL`,
+   or get stuck at `CONTROL_UNAVAILABLE`, when its on-screen indicator stalls for more than a second, with nobody
+   touching anything ([Windows-MCP #465](https://github.com/CursorTouch/Windows-MCP/issues/465), open). That happens
+   inside Windows-MCP, so it can happen in the seat too. Restart the server if it sticks. Our run didn't hit it.
+-- **Nobody used the PC during the run.** The sampler separates your own moves from anything else. We haven't yet
+-  repeated the run with someone working at the same time.
++- **Nobody used the PC during the run.** The sampler flags pointer moves made while the PC's own input is idle;
++  moves during your own input can't be told apart that way. We haven't yet repeated the run with someone working at
++  the same time.
+ - **Where your pointer was:** it was away from the hidden viewer's rectangle. If it rests there, Anode's pointer
+   guard stops seat programs from moving it; see [architecture](ARCHITECTURE.md#design-decisions-worth-defending).
+   `anode status` counts these moves on its `your pointer` line.
+@@ -128,8 +135,8 @@ Get-NetTCPConnection -LocalPort 8765 -State Listen | ForEach-Object { Stop-Proce
+ - **Careful with Notepad for test typing.** Windows 11 Notepad keeps its saved tabs per user, not per session, so a
+   Notepad started in the seat may open the tabs you left unsaved in your own session. We typed into a throwaway
+   window instead.
+-- **Snapshot took 16–26 s in our run**, including retries on a window that was closing. We didn't compare it
+-  outside the seat. Screenshot took 0.4 s.
++- **Snapshot took 16–26 s in our run.** The slower call included repeated attempts on one window that UI
++  Automation could no longer read. We didn't compare it outside the seat. Screenshot took 0.4 s.
+ 
+ When you'd rather not run two tools, Anode's own MCP server does the same jobs (windows, accessible controls,
+ screenshots, clicks and typing) in the seat, with the lease built in. See [when to use which](COMPARISON.md).
+
+== anode.exe selftest --quick output, 7 December 2026
+Anode self-test
+
+  [ok  ] key names and chords       35 names resolve; unknown names, out-of-range codes and empty chord parts are refused before the seat (32 ms)
+  [ok  ] text typing pace           15 ms apart by default, pauses for a busy program, stops with an exact count for a hung one, a deadline, a cancel or input Windows refuses partway, keeps Enter, Tab and emoji whole (13 ms)
+  [ok  ] text typing limits         one call fits 45 s: 3001 characters at 15 ms, fewer when slower or with Enter presses; refused before typing (3 ms)
+  [ok  ] key and tap holds          holds of 0-10000 ms only; a key press or gamepad tap stopped by its deadline lets go and answers timed_out in time (2040 ms)
+  [ok  ] text typing waits          5 ms waits take 5.2 ms (median, high-resolution timer); a busy thread holds the next character, a free one releases it (1679 ms)
+  [ok  ] scroll screen settle       animated scrolls settle; static screens, prior animation, caps, capture failures, cancellation, resizing and scrolling key aliases report correctly; input runs once (8 ms)
+  [ok  ] gamepad mapping            15 buttons, 4 axes, 2 triggers (0 ms)
+  [ok  ] controller isolation       entries jail the next pad names and their recorded devices to the seat, leave the user's HidHide entries and settings alone, clear ended seats, and step aside for ViGEm programs outside the seat (25 ms)
+  [ok  ] isolated controller attach attach jails the controller before it exists, checks from the desktop, unplugs one the desktop can open, and reports a machine-wide one (2 ms)
+  [ok  ] gamepad set all or nothing a set refused for an unknown button, axis or trigger, or a trigger named as a button, leaves nothing for the next report; a valid one sends all of it at once; tap takes l2; no controller plugged in (37 ms)
+  [ok  ] gamepad names before dispatch unknown buttons, axes and triggers, and a trigger held as a button, are refused before dispatch; aliases and triggers tap (2 ms)
+  [ok  ] CLI help routing           27 command lines; help never runs the command, and free text stays data (0 ms)
+  [ok  ] CLI argument checks        74 accepted and 90 rejected before any side effect (21 ms)
+  [ok  ] CLI help and messages      one table covers 46 command names; wording, suggestions and JSON shapes hold (12 ms)
+  [ok  ] CLI mcp --help             help on stderr, nothing on stdout, exit 0 (104 ms)
+  [ok  ] CLI agent before connect   280 command/credential cases plus prefix flags; no daemon reached or started (47 ms)
+  [ok  ] CLI missing agent subprocess unserved private channel: agent-id message on stderr, no NotRunning, exit 2 (142 ms)
+  [ok  ] channel names              main keeps its names; other channels get their own pipes, mutex, logs and title (1 ms)
+  [ok  ] one seat per session       one channel at a time holds the seat; refusals, MCP's included, name the channel that has it (144 ms)
+  [ok  ] capture unavailable message disconnected capture points to seat_status; unknown causes keep the hidden/minimized diagnosis; no screen captured (0 ms)
+  [ok  ] pipe round trip            request and response over a named pipe (19 ms)
+  [ok  ] pipe queue deadline        queued requests time out without interrupting or replaying other commands (103 ms)
+  [ok  ] pipe forwarded time left   the daemon forwards each request with its caller's time left, so time queued behind another isn't counted twice (1571 ms)
+  [ok  ] pipe late reply            timed-out connections close; a fresh connection gets its own reply (108 ms)
+  [ok  ] pipe reply identity        replies must match the request id (2 ms)
+  [ok  ] pipe close during request  closing an active connection unblocks its request without throwing (2 ms)
+  [ok  ] pipe server shutdown       server disposal closes active clients even while a handler is blocked (2 ms)
+  [ok  ] pipe access control        pipe ACL grants access only to the creating Windows identity (2 ms)
+  [ok  ] pipe connect cancellation  startup connection attempts can be interrupted by stop (130 ms)
+  [ok  ] launch arguments           Windows launch preserves empty arguments, whitespace, quotes and trailing slashes (0 ms)
+  [ok  ] Steam launch guard         direct Steam clients and URLs are refused before process launch when Steam runs outside the seat; no Steam process started (10 ms)
+  [ok  ] run behind a Windows prompt a start held by a Windows prompt answers as pending within its wait or the request's deadline and finishes once answered; ordinary starts and start failures answer as before (316 ms)
+  [ok  ] Steam launch configuration text and binary KeyValues (appinfo formats 27-29) parse; launch entries follow system, branch, type and architecture (6 ms)
+  [ok  ] Steam launch placement     games start in the seat against Steam where it runs, which starts on the desktop if needed; a client in the seat and force keep the old path (9 ms)
+  [ok  ] Steam namespace links      names in this session's namespace resolve through links and stop with them; listening follows the client's objects (4 ms)
+  [ok  ] desktop references         window reuse, expired/consumed references, observation limits and action arguments checked without desktop access (3 ms)
+  [ok  ] desktop dispatch           validation precedes workers, private references stay private, timed-out actions consume their observation (4 ms)
+  [ok  ] desktop raise coverage     nearest overlapping window, visibility, cloaking, owners, overlays, stacking bands, always-on-top covers and frame edges checked without windows (1 ms)
+  [ok  ] desktop raise reply        covering and always-on-top targets become reusable public window IDs, details and summary notes survive, uncovered replies stay unchanged (1 ms)
+  [ok  ] desktop worker deadline    hung subprocess terminated within deadline; uncertain action reported without replay (294 ms)
+  [ok  ] desktop report escaping    HTML report escapes untrusted app text; text summary keeps automation IDs, bounds and capture geometry (1 ms)
+  [ok  ] desktop unknown control types a control type .NET's client can't name (AppBar, as in File Explorer) is observed as Unknown, and actions on it reach their checks (141 ms)
+  [ok  ] desktop ignored set_value  set_value reads the control back: an ignored value (as Chrome's <select>) fails instead of reporting performed; applied, late and reformatted values pass (3601 ms)
+  [ok  ] desktop repeated elements  a control the app lists again, below itself (Chrome with a <select> open) or under a second parent, is observed once, without using the budget; waits and actions still work (99 ms)
+  [ok  ] execution output           separate streams, incremental cursors, Unicode-safe pages/retention, output limits and lost-data reporting (1 ms)
+  [ok  ] execution jobs             UTF-8 streams/exit codes, recovery, hard timeouts, cancelled requests, owner-only discovery/read/cancel and cleanup of owned descendants (1520 ms)
+  [ok  ] execution job tail         a job that finishes during a read is reported finished only with its output to the end (375 ms)
+  [ok  ] cancelled execution        already cancelled execution requests have no process or job-history side effects (0 ms)
+  [ok  ] malformed pipe messages    duplicate fields and invalid Unicode are refused without dispatch; the same pipe remains usable (3 ms)
+  [ok  ] agent ownership            exclusive ownership, recoverable acquire, bounded renewal, idle expiry, stale-token refusal and scoped release (2 ms)
+  [ok  ] agent client lifetime      dead clients hand off without clock advance; live/untracked owners, TTL, replacement and admitted work retain their rules (3 ms)
+  [ok  ] agent client probe         real current, reused, absent and killed client pids; access denied and other unreadable processes remain alive (32 ms)
+  [ok  ] agent client validation    optional paired positive int32/int64 process fields, malformed values, action restrictions and envelope stripping (0 ms)
+  [ok  ] MCP lease client process   private-pipe explicit acquire/renew and implicit acquire name this process only for generated identities; release stays unchanged (10 ms)
+  [ok  ] agent queue and disconnect private clients contend, a working owner's queued input runs after a long action, ended leases fence queued input, disconnect recovers by expiry, and Stop bypasses ownership (5 ms)
+  [ok  ] agent queue time           an action queued behind another of its agent's runs in the time its caller has left (2 ms)
+  [ok  ] agent deadline replies     an action stops before its caller gives up, and one cut short answers timed_out with its time and how far it got: nothing done, nothing changed, a job to find, or input that may have run (1768 ms)
+  [ok  ] agent line                 first-come line, places kept only while asking, no-wait acquires refused while agents wait (CLI told --wait), owner names, waiting counts and leases extended by work (2 ms)
+  [ok  ] agent lease after a long action an action longer than the lifetime keeps the lease while it runs and leaves its owner a full lifetime from its end (2 ms)
+  [ok  ] agent names                agents are named after their client and project folder; status says when the desktop is yours; hand-overs are logged (3 ms)
+  [ok  ] MCP ownership              MCP identities, cached tokens, errors, stable restart recovery, stale-connection refusal, no relaunch after quit and stopped-seat reporting (132 ms)
+  [ok  ] MCP lease helper           desktop tools take a free desktop, busy desktops name their owner, waiting agents get it on release, input waits for a look after Anode takes the lease, ended sessions hand it on (1012 ms)
+  [ok  ] agent startup and Stop     daemon validates before startup, pending acquisition cannot undo Stop, and neither lease status nor helper acquisition starts a seat (6 ms)
+  [ok  ] UI condition waits         fresh matching observations, honest timeouts, incomplete-tree refusal and cancellation (287 ms)
+  [ok  ] development validation     execution arguments, environment, cursors and UI predicates validated before dispatch (0 ms)
+  [ok  ] display modes              sizes, 12 scaling steps, DPI, physical size, written sizes and JSON (1 ms)
+  [ok  ] display validation         6 accepted and 12 refused before any lease or daemon; the CLI maps to the same arguments (0 ms)
+  [ok  ] display changes            live changes are awaited; ignored or refused ones reconnect once; partial and failed changes report the actual display and tell the daemon; only given fields change; reset and no-ops ask nothing extra (602 ms)
+  [ok  ] display restored after a lease a lease's end restores a changed display once, holds the next desktop action until done, and retries a failed restore (281 ms)
+  [ok  ] display requests to the daemon reports the startup display from the options and status; refuses invalid requests, and every change or record while the seat is not ready (8 ms)
+  [ok  ] display show failure       a refused status request is printed on stderr with exit 1, as text and with --json; private pipe, no daemon (3 ms)
+  [ok  ] display measurement        this desktop reads as 1920x1080 at 100% in physical pixels; the thread's DPI awareness is restored (0 ms)
+  [ok  ] Android SDK and AVDs       SDK, AVD home and AVDs found as the SDK finds them; broken installs and stale emulator files skipped; software rendering named per emulator version (19 ms)
+  [ok  ] Android emulators          free ports, read-only starts, boot waits, seat-only stop/screenshot/adb, refused server commands and other devices' forwards, and failed starts, all with stand-ins (119 ms)
+  [ok  ] Android start deadlines    a stalled adb, the final delay and a zero-second wait stay inside the reply deadline, with stand-ins (18 ms)
+  [ok  ] Android validation         12 accepted and 21 refused before any lease or daemon; the CLI maps to the same arguments (11 ms)
+  [ok  ] seat launch guards         Chrome and Edge on their usual profile, links they would open and Android Studio are refused before launch; everything else starts (2 ms)
+  [ok  ] Android Studio profile     Android Studio starts on its own config, system, plugin and log folders with the setup wizard skipped and the SDK found (17 ms)
+  [ok  ] seat browser profile       Chrome and Edge open on Anode's persistent seat profiles, with first-run pages off and a new profile reported (18 ms)
+  [ok  ] seat browser sign-in       the sign-in window opens on a page that says what to do, then a tab per address; agents get the whole command, address included (19 ms)
+  [ok  ] seat browser profile in use seat_browser and browser --sign-in refuse while another desktop has the seat profile, naming its process; Restart Manager finds a real holder (381 ms)
+  [ok  ] Android on this machine    SDK with emulator 36.2.12, 3 AVD(s), 1 Android Studio install(s); read only (2 ms)
+  [ok  ] audio clips                PCM WAV roundtrip, silent gaps, clipped timestamps, full-scale samples and malformed chunks (9 ms)
+  [ok  ] audio isolation and validation only active remote render endpoints, lease gating, closed schemas and bounded inputs (1 ms)
+  [ok  ] audio MCP protocol         private-pipe validation before dispatch, lease acquisition, native MCP audio, an embedded WAV for 2024-11-05 clients and pre-cancelled capture (2 ms)
+  [ok  ] audio playback lifetime    single playback, owner-only stop, release/expiry cleanup, startup failure and cancellation using an injected renderer (4 ms)
+  [ok  ] viewer check deadlines     a slow control passes quick checks after it; a hang after or before the control fails at its own deadline, named; a failure before it surfaces at once (627 ms)
+  [ok  ] hidden viewer startup      hidden RDP initialization, a window fitted to the seat, input labels, connecting screen, full diagnostics, full-screen Stop/exit and narrow layout; no connection or shown form (161 ms)
+  [ok  ] viewer pointer guard       1 mstscax.dll import(s) gated; failed guards prevent connection; hidden managed/native calls cannot move the real pointer (53 ms)
+  [ok  ] RDP extended settings      real COM child-session, audio, scaling and credential-prompt settings round-trip and the live display change resolves; no connection, audio or credential prompt opened (14 ms)
+  [ok  ] RDP event callbacks        native callbacks verified; host waits for login, reconnects after login and ignores cancelled startup (6 ms)
+  [ok  ] viewer sign-in             manual sign-in and Reconnect retries, login gating, Stop and later unattended startup verified without connecting a viewer (7 ms)
+  [ok  ] guest-only sign-in         doctor warns about the Guest-only sharing model (ForceGuest = 1) or an unreadable value and passes Classic; a failed automatic sign-in (cause first) and a disconnect while connecting name it only while it is set; later disconnects never do; no live seat (8 ms)
+  [ok  ] daemon detached viewer     detached status, capture guidance, display refusals, password and automatic reconnects, Stop and ended-seat cleanup; no live seat (13 ms)
+  [ok  ] stop during display change a stranded display reconnect reports detached; one ending after a stop, or after a stop and a new start, leaves that state and display alone; a lost host stays detached; no live seat (11 ms)
+  [ok  ] refused reconnect keeps the seat a refused Reconnect or Sign in keeps a ready or detached seat's state, advice, host and display changes; a later viewer disconnect detaches it; prerequisites that can't be read refuse the same way and say why; Reconnect works once the prerequisite is back; no live seat (6 ms)
+  [ok  ] rdp extended reasons       six Windows display/session failures explained; other extended reasons keep the control's description (0 ms)
+  [ok  ] RDP handshake diagnostics  only the current process and attempt's terminal handshake failure is surfaced (0 ms)
+  [ok  ] RDP listener probe         live and closed loopback ports are distinguished; missing listeners explain the next checks (1018 ms)
+  [ok  ] setup listener repair      start, repair, healthy no-op, listener failure, and immediate service reactivation verified without changing services (1 ms)
+  [ok  ] startup disconnect         refused connections fail promptly with the reason, including when a child session already exists (4 ms)
+  [ok  ] seat cleanup               absent sessions are harmless; uncertain failures remain visible; Stop disconnects despite logoff failure (4 ms)
+  [ok  ] quit with a held window    quit stops the seat, ends the process when a dialog holds the window, and refuses new starts meanwhile (439 ms)
+  [ok  ] startup status polling     CLI/MCP startup polling immediately returns terminal states and pipe failures (4 ms)
+  [ok  ] startup daemon discovery   absent daemon returns in 0 ms; starting, compatible and cancelled daemons handled without launching anything (2 ms)
+  [ok  ] startup host connection    missing hosts launch once; retained hosts are reused; cancellation prevents a launch (506 ms)
+  [ok  ] startup state notification all startup waiters wake on state changes (0 ms for failure), and Stop cannot be undone by a later start (3 ms)
+  [ok  ] detached start handles     a detached start passes none of the caller's handles on; the control (Process.Start) holds the pipe (279 ms)
+  [ok  ] log diagnostics            explicit paths, a line outlasting another writer's 300 ms hold, concurrent subprocess writers, and visible write failures verified (871 ms)
+  [ok  ] self-test log              the checks log to a file of their own, not the user's log; nested diversions end where they began (1 ms)
+  [ok  ] log timestamps             log lines carry a Gregorian, colon-separated time under the Thai, Saudi and Finnish cultures (2 ms)
+  [ok  ] rendering backup locations the state directory's backup first; without --state-dir, packaged apps' Anode folders too, never another channel's; refused inside a packaged app (8 ms)
+  [ok  ] MCP stdio                  initialize, 41 tools, embedded guide, prompts, notifications, ping, malformed JSON and errors over stdio (161 ms)
+  [ok  ] MCP validation             protocol negotiation, duplicate fields, invalid Unicode, envelopes, notifications and arguments validated before actions (5 ms)
+  [ok  ] MCP 2026-07-28             stateless discovery, envelope fields, both wire formats, identity, queued calls and cancellation (31 ms)
+  [ok  ] MCP agent discovery        guide and prompts answer during busy tools; only start/acquire consider startup; 41 titled tools, annotation table, schema bounds, 1995-byte instructions and skill frontmatter; image results omit structuredContent; summaries are not duplicated (757 ms)
+  [ok  ] MCP stop and cancellation  ping and Stop bypass busy tools; cancelled queued commands never execute (2 ms)
+  [ok  ] MCP disconnect             closing stdin cancels outstanding requests and exits promptly (1 ms)
+  [ok  ] MCP busy daemon            Stop reaches a busy daemon on a separate pipe; subsequent tools reconnect (3 ms)
+  [ok  ] MCP command ordering       normal tools preserve arrival order while protocol messages stay responsive (2 ms)
+  [ok  ] seat identity guard        only the child session identified by a different parent session is accepted (0 ms)
+  [ok  ] child-session API          readable; feature enabled, current child session 3 (0 ms)
+
+All local checks passed. `anode doctor` covers the machine settings a seat still needs.
