@@ -3,8 +3,11 @@
 English · [简体中文](SHARING-A-SEAT.zh-CN.md)
 
 Several agent sessions, test harnesses and terminals on one PC can all use Anode, but they share
-**one seat**: Windows allows one seat per Windows session, so Anode does not start a second one.
-Running two desktops at the same time takes a second machine or virtual machine.
+**one seat**. A seat is a Windows child session, and "a system can only have one active and
+connected child session at any given time"
+([Microsoft](https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions)), so Anode
+does not start a second one. Running two desktops at the same time takes a second machine or
+virtual machine.
 
 The sessions take turns through the desktop lease, and the lease already keeps a first-come line,
 so you don't need a queue of your own. One rule comes first: **an agent ID is one agent.** Sessions
