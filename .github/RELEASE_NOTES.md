@@ -23,9 +23,12 @@ file; the README now comes in Chinese too. There are still 41 tools.
   11.0.0, which replaces the .NET runtime's own copy; Anode reads the Remote Desktop client's event
   log with it to say why a seat could not connect. No change in behaviour.
 - **A README in Chinese.** `README.zh-CN.md` translates the README; the English one prevails, and
-  the linked docs stay in English. The README's first screen now says when the seat is hidden: when
-  your agent starts Anode over MCP, or you run `anode start --hidden`; `anode start` and `anode up`
-  open its viewer, and `anode show` opens it later.
+  the linked docs stay in English, apart from the page below. The README's first screen now says
+  when the seat is hidden: when your agent starts Anode over MCP, or you run `anode start --hidden`;
+  `anode start` and `anode up` open its viewer, and `anode show` opens it later.
+- **Sharing one seat between agent sessions.** A new page, in English and Chinese
+  (`docs/SHARING-A-SEAT.md`), covers waiting in line for the desktop, what ends a lease, what keeps
+  the next session waiting, keeping a screenshot as a file, and the smallest seat display.
 
 **Known issues.** A Chrome window's first observation can come back without the page, and the
 page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On
