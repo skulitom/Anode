@@ -10,11 +10,17 @@ crash reporting, update check or remote control endpoint. The seat is a loopback
 connection to your own machine. Anode's named pipes are local and accept only processes running
 as the same Windows user.
 
-Only the installer uses the network: `install.ps1` downloads the release archive and its
-`SHA256SUMS` from this repository's GitHub releases, and
+Only the installer uses the network: `install.ps1` first asks GitHub's API (`api.github.com`)
+which release to install, then downloads that release's archive and its `SHA256SUMS` from this
+repository's GitHub releases. Given `-PackagePath`, it makes no request, and
 [offline installation](INSTALL.md#portable-or-offline) is available. `anode configure` makes no
 network requests itself; it runs the installed Codex or Claude Code CLI to register Anode, and
 those clients follow their own policies.
+
+Anode's own windows have help links: Help in the tray icon's menu, and the buttons and links in
+its setup and start dialogs, such as "Open troubleshooting". Clicking one opens a page of Anode's
+documentation on GitHub in your default browser, and the browser makes that request. Nothing
+opens unless you click.
 
 Programs that you or an agent start in the seat use the network as they normally would. They run
 as your Windows user; see [what the seat is not isolated from](SECURITY.md#what-the-seat-is-not-isolated-from).
@@ -22,10 +28,11 @@ as your Windows user; see [what the seat is not isolated from](SECURITY.md#what-
 ## What your agent receives
 
 On request, Anode returns screenshots, window titles, accessible names and values (UI text),
-process lists and command-job output to the MCP client or CLI that asked. Apart from leaving out
-password-field values, Anode does not filter this content. The MCP client may send it to its
-model provider under that provider's terms. Anode cannot see or control what the client does
-with it. Keep content the provider should not receive out of the seat, and remember that the
+process lists and command-job output to the MCP client or CLI that asked. When Anode runs with
+audio (`anode start --audio`), `seat_audio_listen` also returns a recording of the sound playing in
+the seat, never the microphone. Apart from leaving out password-field values, Anode does not filter
+this content. The MCP client may send it to its model provider under that provider's terms. Anode
+cannot see or control what the client does with it. Keep content the provider should not receive out of the seat, and remember that the
 seat can open anything your account can.
 
 ## What stays on your machine
@@ -40,6 +47,8 @@ All of this lives in `%LOCALAPPDATA%\Anode`, or the folder you pass with `--stat
   `anode rendering --restore` can put it back.
 - `browser-sign-in.html`: the page `anode browser --sign-in` last showed, with the seat profile's
   folder and the addresses you gave it.
+- `screenshots\`: in releases after 0.11.5, each picture an agent asked `seat_screenshot` to keep
+  with `saveAs`, as a new file under the name it gave.
 - `android\`: one log per Android emulator the seat started, named after its serial, for example
   `emulator-5554.log`. It holds the emulator's own output: the start time, the emulator's path and
   arguments (the AVD name and its options), and its boot, adb and error messages.
@@ -64,13 +73,14 @@ Android Studio. `--state-dir` does not move them:
 check of `anode selftest` fails, the checks' own log stays in your temporary folder as
 `anode-selftest-<pid>.log`; it describes the checks' stand-ins, not your seat.
 Command-job output is held only in the seat host's memory. Screenshots and inspection reports are
-written to disk only when you ask for a file, for example `anode shot seat.png` or
-`anode inspect <windowId> --html report.html`.
+written to disk only when you ask for a file, for example `anode shot seat.png`,
+`seat_screenshot` with `saveAs`, or `anode inspect <windowId> --html report.html`.
 
 ## Retention and removal
 
-Anode never uploads or rotates its log; it grows until you delete it. Each emulator log is
-replaced the next time an emulator starts with the same serial. Command-job output is discarded
+Anode never uploads or rotates its log; it grows until you delete it. Saved screenshots stay
+until you delete them. Each emulator log is replaced the next time an emulator starts with the
+same serial. Command-job output is discarded
 when the seat host exits or its bounded history evicts the job. The seat profiles stay, signed in,
 between seats and after Anode is removed, until you delete them. To sign a site out, open the
 profile with `anode browser --sign-in <the site's address>` (add `--edge` for Edge's) and sign out
