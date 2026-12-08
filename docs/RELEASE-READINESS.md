@@ -137,8 +137,8 @@ live check) in CI and on any PC.
   the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077) and #139
   (`docs/WINDOWS-MCP.md`: Windows-MCP #465 and #478 closed, the three security advisories that cover
   the pinned 0.8.8, and the gate policies released since, Compass B-079; `llms.txt`'s Windows-MCP
-  line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5 and when step 1 of the release process sets
-  that date, Compass B-080).
+  line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5, and how steps 1 and 7 of the release process
+  set and correct that date, Compass B-080).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
