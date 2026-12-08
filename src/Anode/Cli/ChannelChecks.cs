@@ -64,7 +64,7 @@ internal static class ChannelChecks
             "a channel counted itself or an unrelated pipe");
 
         Require(SeatSlot.Taken(("main", true)).StartsWith("The main Anode is running this Windows session's seat.", StringComparison.Ordinal)
-            && SeatSlot.Taken(("main", true)).Contains("one seat per session", StringComparison.Ordinal)
+            && SeatSlot.Taken(("main", true)).Contains("one seat per PC at a time", StringComparison.Ordinal)
             && SeatSlot.Taken(("dev", false)).StartsWith("The dev Anode kept its seat signed in", StringComparison.Ordinal)
             && SeatSlot.Taken(null).StartsWith("Another Anode has", StringComparison.Ordinal), "a refusal does not say who has the seat");
 

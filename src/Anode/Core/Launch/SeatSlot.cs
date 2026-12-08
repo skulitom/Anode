@@ -3,7 +3,7 @@ using Anode.Core.Util;
 namespace Anode.Core.Launch;
 
 /// <summary>
-/// Windows gives each session one child session, so Anodes on different channels take turns with
+/// Windows allows one connected child session per system, so Anodes on different channels take turns with
 /// the seat instead of taking it from each other. Every daemon holds the seat mutex while it runs.
 /// Anode 0.8.0 and earlier do not know that mutex, but they are always the main channel, and
 /// their daemon mutex and pipes give them away.
@@ -61,7 +61,7 @@ internal static class SeatSlot
     internal static string Taken((string Channel, bool Running)? other)
     {
         string mine = Env.IsMainChannel ? "this Anode" : $"the {Env.Channel} Anode";
-        string rule = $"Windows allows one seat per session, so {mine} will not start a second one or take that one over.";
+        string rule = $"Windows allows one seat per PC at a time, so {mine} will not start a second one or take that one over.";
         if (other is not { } found) return $"Another Anode has this Windows session's seat. {rule} Try again once it quits.";
         return found.Running
             ? $"The {found.Channel} Anode is running this Windows session's seat. {rule} Try again once it quits; "

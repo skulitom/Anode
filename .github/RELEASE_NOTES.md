@@ -22,6 +22,8 @@ file; the README now comes in Chinese too. There are still 41 tools.
   System.ServiceProcess.ServiceController 11.0.0 (was 10.0.14). It brings System.Diagnostics.EventLog
   11.0.0, which replaces the .NET runtime's own copy; Anode reads the Remote Desktop client's event
   log with it to say why a seat could not connect. No change in behaviour.
+- **One seat per PC.** When another Anode has the seat, the refusal and `anode help` now say that
+  Windows allows one seat per PC at a time, as the docs do; they said "per session".
 - **A README in Chinese.** `README.zh-CN.md` translates the README; the English one prevails, and
   the linked docs stay in English, apart from the page below. The README's first screen now says
   when the seat is hidden: when your agent starts Anode over MCP, or you run `anode start --hidden`;

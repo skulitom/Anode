@@ -25,6 +25,10 @@
   System.ServiceProcess.ServiceController 11.0.0 (was 10.0.14). It brings System.Diagnostics.EventLog
   11.0.0, which replaces the .NET runtime's own copy; Anode reads the Remote Desktop client's event
   log with it to say why a seat could not connect. No change in behaviour.
+- **One seat per PC, in Anode's own words too.** When another channel's Anode has the seat, the
+  refusal and `anode help` said "Windows allows one seat per session". Windows allows one connected
+  child session per system, as the README and the docs say, so they now say "one seat per PC at a
+  time". The quick check that covers the refusal is renamed "one seat per PC" to match.
 
 ## 0.11.5 — 2026-11-01
 
