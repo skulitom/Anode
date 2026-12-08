@@ -81,7 +81,7 @@ internal static class SelfTest
         Check(results, "CLI agent before connect", CliChecks.AgentBeforeConnect);
         Check(results, "CLI missing agent subprocess", CliChecks.MissingAgentProcess);
         Check(results, "channel names", ChannelChecks.Names);
-        Check(results, "one seat per session", ChannelChecks.Seat);
+        Check(results, "one seat per PC", ChannelChecks.Seat);
 
         Check(results, "capture unavailable message", DiagnosticsChecks.CaptureUnavailableMessage);
         if (includeEnvironment) Check(results, "screen capture", () =>

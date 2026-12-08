@@ -1081,7 +1081,7 @@ internal static partial class Cli
         text.Append("\n  Development builds\n");
         Wrap(text, "    ", "Debug builds are the dev channel. Any build takes a channel from ANODE_CHANNEL or from --channel "
             + "NAME before the command. Each channel has its own daemon, logs and viewer, so a dev build cannot reach or "
-            + "stop the main Anode. Windows allows one seat per session, so a channel starts its seat only while no other "
+            + "stop the main Anode. Windows allows one seat per PC at a time, so a channel starts its seat only while no other "
             + "channel's seat runs.", "    ");
         text.Append("\nPowerShell: append | Out-Host so the prompt waits for output and $LASTEXITCODE.\n")
             .Append("Run `anode help <command>` for one command. Agents: anode guide.\n")
