@@ -7,8 +7,8 @@ using Anode.Core.Util;
 namespace Anode.Cli;
 
 /// <summary>
-/// Channels keep a development build away from the installed Anode, and the one seat a Windows
-/// session allows goes to one channel at a time. The seat checks use a private mutex and made-up
+/// Channels keep a development build away from the installed Anode, and the one seat Windows
+/// allows at a time goes to one channel at a time. The seat checks use a private mutex and made-up
 /// pipe lists: claiming the real seat mutex here could stop a daemon of any channel from starting.
 /// </summary>
 internal static class ChannelChecks

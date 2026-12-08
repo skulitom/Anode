@@ -120,7 +120,7 @@ internal static class SeatSlot
     }
 }
 
-/// <summary>Another channel's Anode has this Windows session's one seat.</summary>
+/// <summary>Another channel's Anode has the seat this Windows session started.</summary>
 internal sealed class SeatTakenException : InvalidOperationException
 {
     public SeatTakenException(string message) : base(message) { }

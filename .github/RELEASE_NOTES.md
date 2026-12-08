@@ -1,6 +1,6 @@
 ## What's new in 0.11.6
 
-This patch fixes two bugs, updates one dependency, and lets `seat_screenshot` save its picture to a
+This patch fixes three bugs, updates one dependency, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
 
 - **`anode --version` at a PowerShell or cmd prompt prints, and the prompt waits.** Typed at a

@@ -106,9 +106,10 @@ live check) in CI and on any PC.
   after exit", kills only children it started;
 - one wording fix: when another channel's Anode has the seat, the refusal (`SeatSlot.Taken`) and
   `anode help` say Windows allows one seat per PC at a time, as the docs say since #137; they said
-  "one seat per session", which was Anode's own guard, not Windows' limit (Compass B-076).
-  `AGENTS.md` says the same. The quick check "one seat per session" is renamed "one seat per PC" and
-  asserts the new words, as the help check does; no check added or removed;
+  "one seat per session", narrower than the per-system limit Microsoft documents (Compass B-076).
+  `AGENTS.md` and `docs/TROUBLESHOOTING.md`'s "Another Anode has the seat" say the same. The
+  quick check "one seat per session" is renamed "one seat per PC" and asserts the new words, as
+  the help check does; no check added or removed;
 - dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to **11.0.0** for `anode
   setup`'s Remote Desktop service handling, from Dependabot #106; it brings
   System.Diagnostics.EventLog 11.0.0 in place of the runtime's own copy);
