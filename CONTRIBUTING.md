@@ -94,8 +94,8 @@ live checks. Passing the package checks alone does not establish desktop/input c
 release, update to the current supported patch, and rebuild and test the package.
 
 1. Update the version in `src/Anode/Anode.csproj`, rename `## Unreleased` in `CHANGELOG.md` to the
-   version and the day you expect to tag it, and update pinned install examples such as `docs/INSTALL.md`.
-   If the tag is pushed on a later day, step 7's commit corrects that date to the day the release was published.
+   version and the day you expect to publish it (the London date), and update pinned install examples such as
+   `docs/INSTALL.md`. If the release is published on a later day, step 7's commit corrects that date.
 2. Update `.github/RELEASE_NOTES.md`, which is the user-facing release body, including its
    `What's new in` heading.
 3. When tools or commands changed, bring the tool count in `README.md`, `docs/USAGE.md` and
@@ -117,7 +117,9 @@ release, update to the current supported patch, and rebuild and test the package
    the install section of `skills/anode-desktop/SKILL.md` to the new release: every version in it
    (the download URL, the temp file name, the `-Version` arguments and the prose) and `install.ps1`'s
    SHA-256 from the same `SHA256SUMS`. Plugin directories review the skill with the installer it
-   names, so it never points at `latest`; `scripts\test-distribution.ps1` checks that they agree.
+   names, so it never points at `latest`; `scripts\test-distribution.ps1` checks that they agree. If the
+   release was published on a later day than its `CHANGELOG.md` heading says, correct that date in the
+   same change.
 
 The Release workflow checks the tag against the project version, builds a self-contained x64
 binary, runs quick and installation checks, then publishes the ZIP, installer and SHA-256 sums.

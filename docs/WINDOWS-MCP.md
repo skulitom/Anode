@@ -1,7 +1,7 @@
 # Keep working while Windows-MCP clicks
 
 [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) (CursorTouch, MIT) drives the Windows desktop it runs on.
-Since 0.8.8, its control gate pauses the agent when you use your own mouse or keyboard: once you take over,
+In 0.8.8, its control gate pauses the agent when you use your own mouse or keyboard: once you take over,
 `ControlStatus` reports `user`, and every tool except `ControlStatus` fails with `USER_CONTROL` until you have been
 idle for 10 seconds. Without the gate, you and the agent fight over one pointer.
 
@@ -32,7 +32,7 @@ The run's data and scripts, and when to use something else instead:
 
 **Since our run:** Windows-MCP 0.8.9 (12 November 2026) and later releases add an opt-out, `--no-control`, and gate
 policies. By their READMEs the default policy, `relaxed`, gates only direct input (Click, Type, Scroll and the
-like), so its other tools can run while you work. We haven't run those releases; this guide follows 0.8.8.
+like), so Windows-MCP's other tools can run while you work. We haven't run those releases; this guide follows 0.8.8.
 
 **What this does and doesn't show:**
 - **Why the gate should stay quiet:** it watches for physical input through low-level hooks and raw input, and
@@ -68,11 +68,13 @@ New-Item -ItemType File C:\tools\windows-mcp\config.toml   # an empty config of 
 ```
 
 0.8.8 is the release we tested, not the latest, and Windows-MCP has since published three security advisories that
-cover it: its Registry tool ([GHSA-hgj5-x5w4-c86q](https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-hgj5-x5w4-c86q),
-high, fixed in 0.8.9), its FileSystem tool
+cover it: one for its Registry tool
+([GHSA-hgj5-x5w4-c86q](https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-hgj5-x5w4-c86q), high,
+fixed in 0.8.9), one for its FileSystem tool
 ([GHSA-8p9v-qgqh-6xwv](https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-8p9v-qgqh-6xwv), high,
-fixed in 0.9.1) and Scrape ([GHSA-rgv5-2x4x-jgc7](https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-rgv5-2x4x-jgc7),
-low, fixed in 0.8.9). The start script in step 2 enables none of those three tools. If you need them, install 0.9.1
+fixed in 0.9.1) and one for its Scrape tool
+([GHSA-rgv5-2x4x-jgc7](https://github.com/CursorTouch/Windows-MCP/security/advisories/GHSA-rgv5-2x4x-jgc7), low,
+fixed in 0.8.9). The start script in step 2 enables none of those three tools. If you need them, install 0.9.1
 or later instead; we haven't run it in the seat (advisories read 8 December 2026).
 
 If uv picks a free-threaded build (`3.14t`), pywin32 won't install. Name a regular build instead, for example

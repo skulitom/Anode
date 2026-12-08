@@ -131,10 +131,10 @@ live check) in CI and on any PC.
   changes that sentence in both, or the anchor points at the wrong section. #136
   (`docs/PRIVACY.md`, winget's PrivacyUrl: the installer's GitHub API lookup, the help links that
   open a docs page in the browser, seat audio recordings and the `screenshots` folder `saveAs`
-  fills; Compass B-075). And #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
+  fills; Compass B-075), #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
   `docs/PUBLISHING.md`, from LEDGER C-220; the seat limit per system, as Microsoft words it, in
   `docs/COMPARISON.md`, `docs/DEVELOPMENT-TESTING.md` and `docs/ARCHITECTURE.md`, Compass B-076;
-  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077). #139
+  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077) and #139
   (`docs/WINDOWS-MCP.md`: Windows-MCP #465 and #478 closed, the three security advisories that cover
   the pinned 0.8.8, and the gate policies released since, Compass B-079; `llms.txt`'s Windows-MCP
   line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5 and when step 1 of the release process sets
