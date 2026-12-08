@@ -30,7 +30,7 @@
   child session per system, as the README and the docs say, so they now say "one seat per PC at a
   time". The quick check that covers the refusal is renamed "one seat per PC" to match.
 
-## 0.11.5 — 2026-11-01
+## 0.11.5 — 2026-12-02
 
 - **`seat_run` no longer freezes the seat behind a Windows prompt.** Starting a file Windows marks
   as downloaded, such as a script or a shortcut to one, shows "Open File - Security Warning" on the
@@ -72,7 +72,7 @@
   from source (the repository's `Dockerfile`, or `src/Anode.Mcp`) and list its tools. Anode still
   runs only on Windows: every tool call on Linux answers that Anode needs Windows 10 or 11.
 
-## 0.11.4 — 2026-10-23
+## 0.11.4 — 2026-10-31
 
 - **A desktop action longer than the lease's lifetime no longer ends with the lease gone.** Each
   action extended its owner's lease to a full lifetime from when it started, so one that ran
@@ -151,7 +151,7 @@
   `actions/checkout` 7.0.1, `actions/setup-dotnet` 6.0.0 and `actions/upload-artifact` 7.0.2. Seat
   audio uses NAudio 3.2.0.
 
-## 0.11.3 — 2026-10-15
+## 0.11.3 — 2026-10-18
 
 - **A seat stopped during a display change stays stopped.** If an agent's `seat_display`
   reconnect failed at the moment someone stopped the seat, the failure could land after the stop

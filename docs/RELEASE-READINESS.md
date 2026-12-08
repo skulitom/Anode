@@ -122,7 +122,10 @@ live check) in CI and on any PC.
   speed test and pass on the fallback sleep (Compass B-070). #130: "desktop ignored set_value" gives
   its text-field case a 100 ms settle time through a new optional parameter of
   `AccessibilityReader.Act`; the seat's worker never passes it, so `set_value` still waits 1.5 s, and
-  the list case still checks that wait (1.3 s off the quick suite, no check added or removed);
+  the list case still checks that wait (1.3 s off the quick suite, no check added or removed). #138:
+  `scripts/check-docs.ps1` makes its inline-code callback once per document instead of once per line
+  (its run about 3.6 s to 1.3 s in Windows PowerShell 5.1; the same problems reported on planted
+  faults, no check added or removed);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
@@ -134,10 +137,14 @@ live check) in CI and on any PC.
   changes that sentence in both, or the anchor points at the wrong section. #136
   (`docs/PRIVACY.md`, winget's PrivacyUrl: the installer's GitHub API lookup, the help links that
   open a docs page in the browser, seat audio recordings and the `screenshots` folder `saveAs`
-  fills; Compass B-075). And #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
+  fills; Compass B-075), #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
   `docs/PUBLISHING.md`, from LEDGER C-220; the seat limit per system, as Microsoft words it, in
   `docs/COMPARISON.md`, `docs/DEVELOPMENT-TESTING.md` and `docs/ARCHITECTURE.md`, Compass B-076;
-  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077).
+  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077) and #139
+  (`docs/WINDOWS-MCP.md`: Windows-MCP #465 and #478 closed, the three security advisories that cover
+  the pinned 0.8.8, and the gate policies released since, Compass B-079; `llms.txt`'s Windows-MCP
+  line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5, and how steps 1 and 7 of the release process
+  set and correct that date, Compass B-080).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
