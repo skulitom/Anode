@@ -34,6 +34,10 @@ file; the README now comes in Chinese too. There are still 41 tools.
   choose one, the seat audio an agent can record, and the `screenshots` folder that `saveAs` fills.
 - **winget.** `winget install skulitom.Anode` is in the README and the installation guide, with
   how to update and remove it.
+- **The Windows-MCP guide is brought up to date.** `docs/WINDOWS-MCP.md` names the three security
+  advisories that cover Windows-MCP 0.8.8, the release it was tested with (the guide's start script
+  enables none of those tools), and the opt-out and gate policies released since. The changelog's
+  dates for 0.11.3 to 0.11.5 now match the days those releases were published.
 
 **Known issues.** A Chrome window's first observation can come back without the page, and the
 page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On

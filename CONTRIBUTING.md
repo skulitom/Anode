@@ -94,7 +94,8 @@ live checks. Passing the package checks alone does not establish desktop/input c
 release, update to the current supported patch, and rebuild and test the package.
 
 1. Update the version in `src/Anode/Anode.csproj`, rename `## Unreleased` in `CHANGELOG.md` to the
-   version and date, and update pinned install examples such as `docs/INSTALL.md`.
+   version and the day you expect to tag it, and update pinned install examples such as `docs/INSTALL.md`.
+   If the tag is pushed on a later day, step 7's commit corrects that date to the day the release was published.
 2. Update `.github/RELEASE_NOTES.md`, which is the user-facing release body, including its
    `What's new in` heading.
 3. When tools or commands changed, bring the tool count in `README.md`, `docs/USAGE.md` and
