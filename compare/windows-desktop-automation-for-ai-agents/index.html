@@ -11,9 +11,9 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Windows desktop automation for AI agents: Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Terminator compared",
-  "description": "Six Windows desktop-automation MCP servers compared, and five more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry. Slipwing and Sidehand were added on 2 December 2026, from their READMEs.",
+  "description": "Six Windows desktop-automation MCP servers compared, and six more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry. Slipwing and Sidehand were added on 2 December 2026, and an item on Cua on 9 December 2026, from their READMEs.",
   "datePublished": "2026-10-16",
-  "dateModified": "2026-12-05",
+  "dateModified": "2026-12-09",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -25,7 +25,8 @@
     {"@type": "SoftwareApplication", "name": "windows-computer-use-mcp", "url": "https://github.com/sandraschi/windows-computer-use-mcp", "operatingSystem": "Windows"},
     {"@type": "SoftwareApplication", "name": "Terminator", "url": "https://github.com/mediar-ai/terminator", "operatingSystem": "Windows"},
     {"@type": "SoftwareApplication", "name": "Slipwing", "url": "https://github.com/narmi924/slipwing", "operatingSystem": "Windows"},
-    {"@type": "SoftwareApplication", "name": "Sidehand", "url": "https://github.com/Blue-B/sidehand", "operatingSystem": "Windows"}
+    {"@type": "SoftwareApplication", "name": "Sidehand", "url": "https://github.com/Blue-B/sidehand", "operatingSystem": "Windows"},
+    {"@type": "SoftwareApplication", "name": "Cua", "url": "https://github.com/trycua/cua", "operatingSystem": "macOS, Windows, Linux"}
   ]
 }
 </script>
@@ -75,7 +76,8 @@ you can repeat, and everything about the other tools links to where we read it. 
 <p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 for the other tools' columns, which
 have not been re-read since (follow each link for its current release); 5 December 2026 for Anode's column, against
 release 0.11.5 (<code>9580cf5</code>, 2 December 2026) · <a href="#slipwing-sidehand">Slipwing and Sidehand</a> added
-2 December 2026, from their READMEs.</p>
+2 December 2026, from their READMEs · <a href="#cua">An item on Cua</a> added 9 December 2026, from two of its READMEs,
+and the seat limit corrected to one per PC (<a href="#method">Method</a>).</p>
 <p class="meta"><strong>What has moved in the other tools since we read them on 24 October</strong>, by GitHub's release
 lists and commit history on 5 December 2026 (<a href="data/other-tools-since-2026-10-24.json">data</a>; apart from one
 commit's title, we have not read the releases or the commits): Windows-MCP has released 0.8.9, 0.9.0 and 0.9.1 (2 December), and its opt-out and gate policies (#458,
@@ -92,7 +94,7 @@ may no longer hold for their current versions.</p>
 <li><strong>You want to keep using your mouse and keyboard while the agent works on the same PC:</strong> Anode or
 BgDesk. Both give the agent a child session, a second Windows session for your account with its own screen, pointer
 and keyboard focus, where its clicks and typing land. Anode has more tools (41, including UI Automation reads,
-command jobs, display changes and Android emulators) and one seat per Windows session that your agents share in turn.
+command jobs, display changes and Android emulators) and one seat per PC that your agents share in turn.
 BgDesk has 13 tools and splits its session into up to 12 areas, so several agents work at once, and a local web page
 shows each one and lets you take it over.
 Slipwing and Sidehand, added on 2 December 2026, also leave you your mouse and keyboard for the steps they can do in
@@ -466,7 +468,8 @@ x64. Windows Home can't host a child session.</li>
 <li><code>anode setup</code> needs one administrator prompt; it turns on Remote Desktop and child sessions and can
 restart Remote Desktop Services
 (<a href="https://github.com/skulitom/Anode/blob/main/docs/SECURITY.md#what-anode-setup-changes">what it changes</a>).</li>
-<li>One seat per Windows session, shared by your agents in turn.</li>
+<li>One seat per PC at a time (Windows allows one active and connected child session per system:
+<a href="https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions">Microsoft's child-sessions page</a>), shared by your agents in turn.</li>
 <li>Windows may refuse to sign the seat in automatically; then you sign it in from the tray icon with your Windows
 password (it happened in every live validation in Anode's
 <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">release record</a> from 0.11.1 to
@@ -487,8 +490,8 @@ awkward.</li>
 <p class="muted">In our discovery test of 22 October, AI agents asked to find a Windows MCP server that works in the
 background picked lowlevel-computer-use-mcp and computer-use-plus, and named Ghost and WindowsPC-MCP as alternatives
 (they also named BgDesk, in the table above). umbriel came up in a directory listing during our searches. All read
-from their README and source (umbriel from its README only) at the commits under <a href="#sources">Sources</a>, not
-run by us.</p>
+from their README and source (umbriel from its README only, and Cua, added on 9 December 2026, from two of its
+READMEs) at the commits under <a href="#sources">Sources</a>, not run by us.</p>
 <ul>
 <li><a href="https://github.com/NORTHTEKDevs/ghost">Ghost</a> (Northtek; MIT, 28 stars, 0.23.4 of 6 September 2026,
 54 tools on Windows) drives the windows on your desktop with window messages and UI Automation, and starts the apps it
@@ -518,6 +521,38 @@ user.</li>
 Its README says invoke, scroll, set-value and toggle move no cursor, even on hidden windows and minimised classic Win32
 windows, that typing and real clicks need an unlocked desktop, and that its SendInput fallback briefly takes the
 foreground.</li>
+<li id="cua"><p><strong>Cua</strong> (added 9 December 2026 from two of its READMEs, the
+<a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/README.md">root README</a> and
+<a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/libs/cua-driver/README.md">Cua Driver's</a>, read that day at commit <code>8eecfa3</code>; not run by us). For a Windows
+PC the root README gives PowerShell install lines for two things: <strong>Cua Driver</strong>, which works on the
+desktop you are on, and the <code>cua</code> command, whose installer also offers the <strong>Cua Spaces</strong> app.
+Neither README says what a Space on a Windows PC can be, or describes a Space that runs Windows.</p>
+<p><strong>Cua Driver</strong> can be installed on its own, with no Spaces and no virtual machine, on macOS 14 or later,
+Windows and Linux. It is MIT (an optional perception extension is not) and is used through a CLI, MCP or SDKs. Cua
+Driver's README says it "works on the real desktop of the computer it is installed on"; the root README says its
+background delivery lets agents work without moving your pointer or taking focus when the app and the platform support
+it (the limits are on <a href="https://cua.ai/docs/cua-driver/concepts/platform-support">its platform-support page</a>,
+not summarised here).</p>
+<p><strong>Cua Spaces</strong> is a desktop app that gives your agents full desktops. The root README describes each
+Space as a macOS virtual machine built on your Mac, or a Linux or Omarchy image, running on your Mac, on other
+computers you own or in your own cloud account. It is free for individuals, $18 a month for Pro and $30 a month for
+each Teams seat (Cua's pricing word, not Anode's seat), with its source available under FSL-1.1-MIT. The Spaces
+section's installer is for macOS 26 or later; the <code>cua</code> installer offers the app as well (on by default),
+the app asks on first run whether your other devices may use this computer, and the packages table lists a Spaces app
+for Linux and Windows. Cua's SDK and <code>cua</code> command also create sandboxes (local virtual machines and
+containers) for your own harness to drive, and its deprecated-packages table points to images in libs/images named
+linux, windows and macos, to use through the SDK instead; neither README says which of them run on a Windows PC.</p>
+<p><strong>Choose Cua Driver</strong> when the agent should work in the apps on your own desktop, where Anode's seat
+does not go, or when you are on macOS or Linux, or on a Windows edition that can't host Anode's seat (neither README
+names a Windows edition). <strong>Choose Cua Spaces</strong> when your agents should have full macOS or Linux desktops,
+when a team and its agents share those desktops, or, on a Mac, when a signed-in app such as Chrome or Slack should open
+in the agent's desktop still signed in, after your approval. <strong>Choose its sandboxes</strong> when the work should
+run in a virtual machine or a container (on a computer where they run; see above), which Anode's seat is not. Anode's route is a different one: a second Windows
+session on the same PC, where the agent's mouse and keyboard tools send real input to the seat's own pointer and focus.
+It is one seat per PC, not a virtual machine or a sandbox, and its other limits are under Anode's limits above. Our
+page <a href="../windows-computer-use-in-the-background/">AI computer use on Windows in the background</a> compares Cua
+Driver in more detail, as read on 6 November 2026 at version 0.40.1; its newer releases are under
+<a href="#sources">Sources</a>.</p></li>
 <li>Cua Driver, Desktop Commander and Windows 365 for Agents are compared in Anode's
 <a href="https://github.com/skulitom/Anode/blob/main/docs/COMPARISON.md">When to use Anode, and when to use something
 else</a>.</li>
@@ -539,7 +574,7 @@ release record.</li>
 <li><strong>The other tools were not installed or run.</strong> They act on the live desktop, and we compare such
 tools from their docs and source only. We read each README and the files named below. Star counts and releases come
 from GitHub on 24 October 2026; Slipwing's and Sidehand's releases from GitHub on 2 December 2026 (the page gives no
-star counts for them); Anode's own star count and latest release from GitHub on 5 December 2026, with the release
+star counts for them); Cua's releases from GitHub on 9 December 2026 (no star count for it either); Anode's own star count and latest release from GitHub on 5 December 2026, with the release
 lists and commit history, not the files, of the ten other tools read on 24 October, for the note at the top of the
 page (<a href="data/other-tools-since-2026-10-24.json">data</a>).</li>
 <li><strong>What changed on 24 October:</strong> BgDesk joined the table and the "other routes" section is new; Desktop
@@ -573,12 +608,27 @@ day, for the note at the top of the page. Two lines about them changed: the sent
 #466 was no longer true and now says so, here and under Sources, and the short answer's star count for Windows-MCP
 gained its date. Their columns, star counts and releases are as of 24 October 2026, and Slipwing's and Sidehand's rows
 as of 2 December 2026.</li>
+<li><strong>What changed on 9 December 2026:</strong> an item on <a href="#cua">Cua</a> was added under
+<a href="#other-routes">Hidden desktops and other routes</a>, from two of its READMEs at commit <code>8eecfa3</code> and
+its release list on GitHub, not run by us; where it says what Cua's READMEs do not describe, that is those two files
+only (<a href="data/cua-2026-12-09.json">the lines behind each statement</a>). The structured description in this
+page's head now counts it. And a correction: the short answer and Anode's limits said "one seat per Windows session";
+they now say one seat per PC. Windows allows one active and connected child session per system
+(<a href="https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions">Microsoft's child-sessions page</a>), so the limit is the PC's, not each signed-in session's.
+Anode's README has said one seat per PC since 16 November, in the 0.11.5 download too, and the docs that still said
+per session (COMPARISON.md, ARCHITECTURE.md, DEVELOPMENT-TESTING.md, TROUBLESHOOTING.md and AGENTS.md) were corrected on
+<code>main</code> on 7 and 8 December; in the 0.11.5 download the refusal message, <code>anode help</code> and a quick
+check's name still say "one seat per session", and all three are corrected on <code>main</code>. Read that day: the two
+Cua READMEs and Cua's release list, Microsoft's page, and Anode's README, docs/COMPARISON.md and those three source
+lines on <code>main</code> at <code>56e42c7</code> and at the 0.11.5 tag, with the commits that changed them
+(<code>23ff1bb</code>, <code>e9f8974</code>, <code>56e42c7</code>). The table's columns and the other tools were not
+re-read.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
 <p class="muted">Read on 24 October 2026 at the commit shown. windows-computer-use-mcp, Terminator and umbriel
 were first read on 16 October 2026 and re-checked at the same commits on 24 October. Slipwing and Sidehand were read on
-2 December 2026.</p>
+2 December 2026, and Cua on 9 December 2026.</p>
 <ul>
 <li>Windows-MCP 0.8.8 (tag at <code>b74c507</code>):
 <a href="https://github.com/CursorTouch/Windows-MCP/blob/b74c507d9e709223a0904cf08019edf55f2a75bb/README.md">README</a> (ControlStatus, Supported Operating Systems, Telemetry),
@@ -659,6 +709,17 @@ were first read on 16 October 2026 and re-checked at the same commits on 24 Octo
 <a href="https://github.com/narmi924/slipwing/blob/a578ebdfaff9fe30497dd4233d16b1ded6878c9a/README.md">README</a> only; the release date is from its releases on GitHub.</li>
 <li>Sidehand 0.6.0 (released 24 November 2026; tag at <code>a0bfb32</code>):
 <a href="https://github.com/Blue-B/sidehand/blob/a0bfb328b68b41dbe5ccd0cca00549c38ee6c27d/README.md">README</a> only; the release date is from its releases on GitHub.</li>
+<li>Cua, read on 9 December 2026 at commit <code>8eecfa3</code> (the head of its <code>main</code> when
+read): <a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/README.md">README</a> (Cua Spaces, Cua Driver, Cua SDK and CLI, Packages, Deprecated packages,
+Licensing) and <a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/libs/cua-driver/README.md">libs/cua-driver/README.md</a> (Get Cua Driver); and its
+<a href="https://github.com/trycua/cua/releases">release list</a> on GitHub at 15:25 UTC that day, where the newest Cua
+Driver release that was not a nightly build was <code>cua-driver-rs-v0.73.7</code> (8 December) and a Cua Spaces
+release of that day, <code>cua-spaces-v0.41.68</code>, had Windows installers, for x64 and arm64, among its files
+(<a href="data/cua-2026-12-09.json">data</a>). For the seat limit, read the same day:
+<a href="https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions">Microsoft's child-sessions page</a>, and Anode's README,
+<a href="https://github.com/skulitom/Anode/blob/56e42c7/docs/COMPARISON.md">docs/COMPARISON.md</a> and the source lines
+of its refusal message, help text and quick-check name on <code>main</code> at <code>56e42c7</code> and at the 0.11.5
+tag, with the commits that changed them (<code>23ff1bb</code>, <code>e9f8974</code>, <code>56e42c7</code>).</li>
 <li>Anode, for the Slipwing and Sidehand section, on <code>main</code> at <code>6de5445</code>, read on 2 December 2026:
 <a href="https://github.com/skulitom/Anode/blob/6de5445/README.md">README.md</a>,
 <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/INSTALL.md">INSTALL.md</a>,
@@ -689,7 +750,7 @@ release from GitHub, and the release lists and commit comparisons there for the 
 </ul>
 
 <footer class="muted">
-<p>Last checked 24 October 2026 (Anode's column: 5 December 2026, on release 0.11.5); Slipwing and Sidehand added 2 December 2026. A plain static page: no scripts, trackers or cookies.
+<p>Last checked 24 October 2026 (Anode's column: 5 December 2026, on release 0.11.5); Slipwing and Sidehand added 2 December 2026; an item on Cua added and the seat limit corrected 9 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·
