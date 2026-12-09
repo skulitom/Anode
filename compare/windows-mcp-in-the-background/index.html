@@ -13,7 +13,7 @@
   "headline": "Windows-MCP in the background: run it in Anode's hidden Windows session",
   "description": "How to run CursorTouch's Windows-MCP inside Anode's hidden Windows session, where its control gate should see only input in that session, with one measured run (nobody at the PC) on Windows-MCP 0.8.8 and Anode 0.11.3, the setup steps, the limits, and when to use something else.",
   "datePublished": "2026-10-22",
-  "dateModified": "2026-12-07",
+  "dateModified": "2026-12-09",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-mcp-in-the-background/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -72,7 +72,8 @@ it.</p>
 
 <p class="meta">Tested and read: 22 October 2026, on Windows-MCP 0.8.8 (then its latest release) and Anode 0.11.3 ·
 Updated: 7 December 2026, with <a href="#update-2026-12-07">Windows-MCP's releases since 0.8.8 and a line for Anode
-0.11.5</a>; the run has not been repeated.</p>
+0.11.5</a>; the run has not been repeated · One line under <a href="#anode-limits">Anode's limits</a> corrected on
+9 December 2026 (<a href="#method">Method</a>).</p>
 
 <div class="note" id="update-2026-12-07">
 <p><strong>What changed by 7 December 2026</strong></p>
@@ -366,7 +367,7 @@ commit 27 May 2026. From its README, not run by us.</p>
 rule) and child sessions
 (<a href="https://github.com/skulitom/Anode/blob/main/docs/SECURITY.md#what-anode-setup-changes">what it changes</a>).</li>
 <li>With a PIN or Windows Hello sign-in, each new seat needs your <strong>Sign in…</strong> from the tray.</li>
-<li>One seat per Windows session. Builds are unsigned, so SmartScreen may warn. Anode is young: 46 GitHub stars on 7 December 2026, against Windows-MCP's 12,570 that day.</li>
+<li>One seat per PC at a time. Builds are unsigned, so SmartScreen may warn. Anode is young: 46 GitHub stars on 7 December 2026, against Windows-MCP's 12,570 that day.</li>
 </ul>
 
 <h2 id="method">Method</h2>
@@ -394,10 +395,15 @@ the published scripts were edited to remove our internal names; the code is as r
 folder instead of <code>C:\tools\windows-mcp</code>, had no <code>--config</code>, was started through Anode's MCP
 server rather than step 3's CLI lines, and was stopped with <code>Stop-Process</code> on a process id we looked up rather than step 5's port pipeline); and any run of Windows-MCP's
 <code>main</code> (unreleased then), of its releases after 0.8.8, or of WindowsPC-MCP.</li>
+<li><strong>Corrected on 9 December 2026:</strong> under Anode's limits, "One seat per Windows session" now reads "One
+seat per PC at a time". Windows allows one active and connected child session per system
+(<a href="https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions">Microsoft's child-sessions page</a>, read that day), so the limit is the PC's, not each
+signed-in session's. Apart from this entry, the page's date lines, the Sources lead-in and one new Sources item, no
+line of this page changed that day, and nothing about Windows-MCP was re-read.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
-<p class="muted">Read on 22 October 2026, except where an item says 7 December 2026.</p>
+<p class="muted">Read on 22 October 2026, except where an item says 7 or 9 December 2026.</p>
 <ul>
 <li>Windows-MCP 0.8.8 (<a href="https://pypi.org/project/windows-mcp/0.8.8/">PyPI</a>, Python 3.14 or later, MIT; 9,969
 GitHub stars): <a href="https://github.com/CursorTouch/Windows-MCP/blob/v0.8.8/README.md">README at v0.8.8</a>
@@ -448,10 +454,11 @@ the states of #465, #475 and #478 (<a href="data/windows-mcp-releases-2026-12-07
 <a href="https://github.com/skulitom/Anode/blob/v0.11.5/docs/WINDOWS-MCP.md">guide at v0.11.5</a>, Anode's star
 count, and <a href="https://github.com/skulitom/Anode/blob/main/CHANGELOG.md">Anode's changelog on main</a>
 (<a href="data/anode-0.11.5-check-2026-12-07.txt">fixture</a>).</li>
+<li>Read on 9 December 2026, for the seat limit: <a href="https://learn.microsoft.com/en-us/windows/win32/termserv/child-sessions">Microsoft's child-sessions page</a>.</li>
 </ul>
 
 <footer class="muted">
-<p>Tested 22 October 2026; updated 7 December 2026 (<a href="#update-2026-12-07">what changed</a>). A plain static page: no scripts, trackers or cookies.
+<p>Tested 22 October 2026; updated 7 December 2026 (<a href="#update-2026-12-07">what changed</a>); one line corrected 9 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·

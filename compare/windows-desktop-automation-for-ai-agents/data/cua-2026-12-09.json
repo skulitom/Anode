@@ -1,0 +1,313 @@
+{
+  "what": "The lines of Cua's two READMEs behind each statement in the Cua item of this page. The READMEs are not copied here; open them at the commit.",
+  "read": "2026-12-09, between 14:57 and 15:20 UTC",
+  "repository": "https://github.com/trycua/cua",
+  "commit": "8eecfa362e6211a515c766b99ca93724b9841230",
+  "commit_date": "2026-12-09T13:29:52Z",
+  "files": {
+    "README": {
+      "path": "README.md",
+      "git_blob": "1ba071ec95ace524f7b2edb27ca2e7b3abfbf124",
+      "url": "https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/README.md"
+    },
+    "DRIVER": {
+      "path": "libs/cua-driver/README.md",
+      "git_blob": "3fbf19197e7d72518314a075017f72a74b9d720c",
+      "url": "https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/libs/cua-driver/README.md"
+    }
+  },
+  "statements": [
+    {
+      "the_page_says": "the root README gives PowerShell install lines for two things: Cua Driver",
+      "file": "README",
+      "lines": [
+        103,
+        104,
+        105,
+        106
+      ]
+    },
+    {
+      "the_page_says": "and the cua command",
+      "file": "README",
+      "lines": [
+        147,
+        148,
+        149,
+        150
+      ]
+    },
+    {
+      "the_page_says": "whose installer also offers the Cua Spaces app",
+      "file": "README",
+      "lines": [
+        153
+      ]
+    },
+    {
+      "the_page_says": "Cua Driver can be installed on its own, with no Spaces and no virtual machine",
+      "file": "DRIVER",
+      "lines": [
+        44,
+        45
+      ]
+    },
+    {
+      "the_page_says": "with no Spaces and no virtual machine",
+      "file": "README",
+      "lines": [
+        113
+      ]
+    },
+    {
+      "the_page_says": "on macOS 14 or later, Windows and Linux",
+      "file": "DRIVER",
+      "lines": [
+        45,
+        46
+      ]
+    },
+    {
+      "the_page_says": "It is MIT",
+      "file": "README",
+      "lines": [
+        276
+      ]
+    },
+    {
+      "the_page_says": "(an optional perception extension is not)",
+      "file": "README",
+      "lines": [
+        293,
+        294,
+        295,
+        296,
+        297
+      ]
+    },
+    {
+      "the_page_says": "and is used through a CLI, MCP or SDKs",
+      "file": "README",
+      "lines": [
+        95
+      ]
+    },
+    {
+      "the_page_says": "Driver's README says it \"works on the real desktop of the computer it is installed on\"",
+      "file": "DRIVER",
+      "lines": [
+        45,
+        46
+      ]
+    },
+    {
+      "the_page_says": "the root README says its background delivery lets agents work without moving your pointer or taking focus when the app and the platform support it",
+      "file": "README",
+      "lines": [
+        95
+      ]
+    },
+    {
+      "the_page_says": "Cua Spaces is a desktop app that gives your agents full desktops",
+      "file": "README",
+      "lines": [
+        71
+      ]
+    },
+    {
+      "the_page_says": "each Space as a macOS virtual machine built on your Mac, or a Linux or Omarchy image",
+      "file": "README",
+      "lines": [
+        71
+      ]
+    },
+    {
+      "the_page_says": "running on your Mac, on other computers you own or in your own cloud account",
+      "file": "README",
+      "lines": [
+        71
+      ]
+    },
+    {
+      "the_page_says": "It is free for individuals, $18 a month for Pro and $30 a month for each Teams seat",
+      "file": "README",
+      "lines": [
+        87
+      ]
+    },
+    {
+      "the_page_says": "with its source available under FSL-1.1-MIT",
+      "file": "README",
+      "lines": [
+        87,
+        277
+      ]
+    },
+    {
+      "the_page_says": "The Spaces section's installer is for macOS 26 or later",
+      "file": "README",
+      "lines": [
+        79
+      ]
+    },
+    {
+      "the_page_says": "the cua installer offers the app as well (on by default)",
+      "file": "README",
+      "lines": [
+        153
+      ]
+    },
+    {
+      "the_page_says": "the app asks on first run whether your other devices may use this computer",
+      "file": "README",
+      "lines": [
+        153
+      ]
+    },
+    {
+      "the_page_says": "the packages table lists a Spaces app for Linux and Windows",
+      "file": "README",
+      "lines": [
+        222
+      ]
+    },
+    {
+      "the_page_says": "Cua's SDK and cua command also create sandboxes (local virtual machines and containers)",
+      "file": "README",
+      "lines": [
+        139,
+        156
+      ]
+    },
+    {
+      "the_page_says": "for your own harness to drive",
+      "file": "README",
+      "lines": [
+        172
+      ]
+    },
+    {
+      "the_page_says": "its deprecated-packages table points to images in libs/images named linux, windows and macos, to use through the SDK instead",
+      "file": "README",
+      "lines": [
+        242
+      ]
+    },
+    {
+      "the_page_says": "the agent should work in the apps on your own desktop",
+      "file": "README",
+      "lines": [
+        233
+      ]
+    },
+    {
+      "the_page_says": "when a team and its agents share those desktops",
+      "file": "README",
+      "lines": [
+        69,
+        74
+      ]
+    },
+    {
+      "the_page_says": "on a Mac, when a signed-in app such as Chrome or Slack should open in the agent's desktop still signed in, after your approval",
+      "file": "README",
+      "lines": [
+        73
+      ]
+    }
+  ],
+  "every_line_holding_the_word_windows": [
+    {
+      "file": "README",
+      "line": 39,
+      "carried_by_the_page": "on macOS 14 or later, Windows and Linux"
+    },
+    {
+      "file": "README",
+      "line": 95,
+      "carried_by_the_page": "on macOS 14 or later, Windows and Linux"
+    },
+    {
+      "file": "README",
+      "line": 103,
+      "carried_by_the_page": "PowerShell install lines for two things: Cua Driver"
+    },
+    {
+      "file": "README",
+      "line": 147,
+      "carried_by_the_page": "and the cua command, whose installer also offers the Cua Spaces app"
+    },
+    {
+      "file": "README",
+      "line": 214,
+      "carried_by_the_page": "on macOS 14 or later, Windows and Linux"
+    },
+    {
+      "file": "README",
+      "line": 222,
+      "carried_by_the_page": "the packages table lists a Spaces app for Linux and Windows"
+    },
+    {
+      "file": "README",
+      "line": 242,
+      "carried_by_the_page": "images in libs/images named linux, windows and macos"
+    },
+    {
+      "file": "DRIVER",
+      "line": 45,
+      "carried_by_the_page": "on macOS 14 or later, Windows and Linux"
+    },
+    {
+      "file": "DRIVER",
+      "line": 50,
+      "carried_by_the_page": "PowerShell install lines for two things: Cua Driver"
+    },
+    {
+      "file": "DRIVER",
+      "line": 146,
+      "not_about_what_cua_offers_on_windows": "the repository's own test runner for Windows"
+    },
+    {
+      "file": "DRIVER",
+      "line": 152,
+      "not_about_what_cua_offers_on_windows": "its tests use an existing graphical login"
+    },
+    {
+      "file": "DRIVER",
+      "line": 269,
+      "not_about_what_cua_offers_on_windows": "the ClawHub skill bundles a Windows document"
+    },
+    {
+      "file": "DRIVER",
+      "line": 302,
+      "not_about_what_cua_offers_on_windows": "a release checklist names WINDOWS.md"
+    }
+  ],
+  "absence_checks": [
+    "Neither README holds 'Windows Space', 'Windows VM', 'Windows virtual machine', 'Windows desktop', 'Windows image' or 'Windows sandbox' (the same search finds 'macOS VM').",
+    "Neither README holds 'Windows 10', 'Windows 11', 'Home', 'Enterprise', 'Education' or 'edition' (the same search finds 'macOS 14 or later').",
+    "No paragraph of the root README about sandboxes, images or Spaces holds 'on Windows', 'Windows host' or 'Windows PC'.",
+    "These are searches of two files. The paragraphs that say what a Space is (root README lines 71 to 75) and what the installers add (lines 85 and 153) were also read in full."
+  ],
+  "not_read": "Cua's hosted docs (cua.ai/docs), its other package READMEs and its code. The platform-support page is linked, not summarised.",
+  "release_list": {
+    "newest_cua_driver_nightly": {
+      "published": "2026-12-09T05:41:58Z",
+      "tag": "nightly-cua-driver-rs-v0.74.2-nightly.20261209.48228463778"
+    },
+    "newest_cua_driver_not_nightly": {
+      "published": "2026-12-08T12:17:09Z",
+      "tag": "cua-driver-rs-v0.73.7"
+    },
+    "newest_cua_spaces": {
+      "published": "2026-12-09T12:07:28Z",
+      "tag": "cua-spaces-v0.41.67",
+      "windows_files": [
+        "cua-spaces-0.41.67-windows-arm64-setup.exe",
+        "cua-spaces-0.41.67-windows-x64-setup.exe"
+      ]
+    },
+    "read_at": "2026-12-09T15:16:45Z",
+    "source": "GitHub API: repos/trycua/cua/releases, the 100 newest"
+  }
+}
