@@ -1,6 +1,6 @@
 {
   "what": "The lines of Cua's two READMEs behind each statement in the Cua item of this page. The READMEs are not copied here; open them at the commit.",
-  "read": "2026-12-09, between 14:57 and 15:20 UTC",
+  "read": "2026-12-09: the two READMEs between 14:57 and 15:05 UTC (both were unchanged at the head of main, b28d9c0, at 15:26 UTC); the release list at 15:25 UTC",
   "repository": "https://github.com/trycua/cua",
   "commit": "8eecfa362e6211a515c766b99ca93724b9841230",
   "commit_date": "2026-12-09T13:29:52Z",
@@ -300,14 +300,16 @@
       "tag": "cua-driver-rs-v0.73.7"
     },
     "newest_cua_spaces": {
-      "published": "2026-12-09T12:07:28Z",
-      "tag": "cua-spaces-v0.41.67",
+      "published": "2026-12-09T15:20:11Z",
+      "tag": "cua-spaces-v0.41.68",
       "windows_files": [
-        "cua-spaces-0.41.67-windows-arm64-setup.exe",
-        "cua-spaces-0.41.67-windows-x64-setup.exe"
+        "cua-spaces-0.41.68-windows-arm64-setup.exe",
+        "cua-spaces-0.41.68-windows-x64-setup.exe",
+        "Cua-Spaces-Setup-0.41.68-arm64.exe",
+        "Cua-Spaces-Setup-0.41.68-x64.exe"
       ]
     },
-    "read_at": "2026-12-09T15:16:45Z",
+    "read_at": "2026-12-09T15:25:57Z",
     "source": "GitHub API: repos/trycua/cua/releases, the 100 newest"
   }
 }
