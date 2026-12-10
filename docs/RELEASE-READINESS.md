@@ -144,11 +144,14 @@ live check) in CI and on any PC.
   fills; Compass B-075), #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
   `docs/PUBLISHING.md`, from LEDGER C-220; the seat limit per system, as Microsoft words it, in
   `docs/COMPARISON.md`, `docs/DEVELOPMENT-TESTING.md` and `docs/ARCHITECTURE.md`, Compass B-076;
-  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077) and #139
+  the three tools that can reach your desktop in `docs/CONNECTING-AGENTS.md`, Compass B-077), #139
   (`docs/WINDOWS-MCP.md`: Windows-MCP #465 and #478 closed, the three security advisories that cover
   the pinned 0.8.8, and the gate policies released since, Compass B-079; `llms.txt`'s Windows-MCP
   line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5, and how steps 1 and 7 of the release process
-  set and correct that date, Compass B-080).
+  set and correct that date, Compass B-080) and #143 (`saveAs` marked for releases after 0.11.5 in
+  `docs/CONNECTING-AGENTS.md` section 5, `docs/FOR-AGENTS.md` and `docs/PROTOCOL.md`, Compass B-081;
+  which setup Claude Desktop's Code tab and the ChatGPT desktop app need, in
+  `docs/CONNECTING-AGENTS.md`, Compass B-078).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release

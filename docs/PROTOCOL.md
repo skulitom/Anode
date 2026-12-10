@@ -466,8 +466,8 @@ A result with a `summary` returns it as text. When `seat_observe` also returns a
 result carries no `structuredContent`; the text then gives the capture size and each control's
 automation ID and bounds, so selectors and coordinates work from text alone. Otherwise
 `structuredContent` holds the result without its `summary`. `seat_screenshot` returns an image
-block plus capture-size text. With `saveAs` (releases after 0.11.5), a plain file name ending in `.png` (`.jpg` or
-`.jpeg` for JPEG), the MCP server also writes the image as a new file in Anode's `screenshots`
+block plus capture-size text. With `saveAs` (releases after 0.11.5), a plain file name ending in
+`.png` (`.jpg` or `.jpeg` for JPEG), the MCP server also writes the image as a new file in Anode's `screenshots`
 folder (beside `anode.log`) and adds a line naming the file's full path, size and SHA-256. Paths,
 streams, Windows device names and existing files are refused before the daemon is asked, and
 `saveAs` never reaches the daemon. Under a packaged (MSIX) client app the line names the folder

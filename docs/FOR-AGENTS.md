@@ -80,9 +80,9 @@ Annotations help clients decide which calls need an approval prompt:
 
 Read-only tools observe and never start a seat. Some still need your lease: `seat_windows`,
 `seat_observe`, `seat_screenshot` and `seat_wait`. `seat_start` and `seat_hide` at most start a
-hidden seat or hide the viewer. With `saveAs` (releases after 0.11.5), `seat_screenshot` also writes the image as a new
-file in Anode's own `screenshots` folder, as Anode writes its log; it writes nowhere else and never
-replaces a file. The conservative group changes the shared desktop, files, jobs or
+hidden seat or hide the viewer. With `saveAs` (releases after 0.11.5), `seat_screenshot` also
+writes the image as a new file in Anode's own `screenshots` folder, as Anode writes its log; it
+writes nowhere else and never replaces a file. The conservative group changes the shared desktop, files, jobs or
 machine: input, launches, command jobs, window and element actions, process termination, Steam
 launches, the virtual gamepad, display changes, Android emulators and Studio, the seat browser, `seat_lease` (release can cancel jobs), `seat_stop`, and
 `seat_show`, which puts the viewer on the user's screen. Annotations describe effects; they are
