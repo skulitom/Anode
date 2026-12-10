@@ -148,14 +148,15 @@ try {
         if (Test-Path -LiteralPath $destination) {
             # Process exit and antivirus scanning can briefly retain a file handle.
             # A running instance still fails within five seconds, before any copies.
-            $deadline = [DateTime]::UtcNow.AddSeconds(5)
+            # The clock is Get-Date's so that test-install.ps1 can stand one in for this wait.
+            $deadline = (Get-Date).ToUniversalTime().AddSeconds(5)
             while ($true) {
                 try {
                     $handle = [IO.File]::Open($destination, 'Open', 'ReadWrite', 'None')
                     $handle.Dispose()
                     break
                 } catch {
-                    if ([DateTime]::UtcNow -ge $deadline) {
+                    if ((Get-Date).ToUniversalTime() -ge $deadline) {
                         throw "Cannot replace $destination. Close Anode and connected MCP clients before updating. No files changed. $($_.Exception.Message)"
                     }
                     Start-Sleep -Milliseconds 200

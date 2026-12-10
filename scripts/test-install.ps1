@@ -107,11 +107,29 @@ Write-Output 'connector-output-ok'
     Write-Host '[ok] corrupt download rejected before replacing files'
 
     $lock = [IO.File]::Open($exe, 'Open', 'Read', 'Read')
+    # A stand-in clock that only the installer's own sleeps move, so its five-second wait for a locked
+    # file takes no real time. A thousand reads mean a retry loop that never sleeps.
+    $global:AnodeTestNow = [DateTime]::UtcNow
+    $global:AnodeTestReads = 0
+    $global:AnodeTestSlept = 0
+    $global:AnodeTestLastSleep = 0
+    function Get-Date {
+        if (++$global:AnodeTestReads -gt 1000) { throw 'The locked-file retry loop never sleeps.' }
+        $global:AnodeTestNow
+    }
+    function Start-Sleep {
+        param([int]$Milliseconds)
+        $global:AnodeTestSlept += $Milliseconds
+        $global:AnodeTestLastSleep = $Milliseconds
+        $global:AnodeTestNow = $global:AnodeTestNow.AddMilliseconds($Milliseconds)
+    }
     try {
         Expect-Failure { & $installer -PackagePath $package -ChecksumPath $checksums -InstallDirectory $installation -NoPath -NoShortcut -RegistrationKey $registration } 'Cannot replace'
-    } finally { $lock.Dispose() }
+    } finally { $lock.Dispose(); Remove-Item -LiteralPath Function:\Get-Date, Function:\Start-Sleep }
+    # Its last sleep began at or before the five-second mark.
+    Assert ($global:AnodeTestSlept -ge 5000 -and $global:AnodeTestSlept - $global:AnodeTestLastSleep -le 5000) "A locked file must be retried for five seconds, then refused; the installer slept $($global:AnodeTestSlept) ms."
     Assert ((Get-FileHash -LiteralPath $exe).Hash -eq $originalHash) 'Locked-file failure changed installation.'
-    Write-Host '[ok] locked executable refused without changes'
+    Write-Host '[ok] locked executable retried for five seconds, then refused without changes'
 
     # Fail after earlier files have been replaced and confirm the prior install is restored.
     $readme = Join-Path $installation 'README.md'
