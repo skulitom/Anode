@@ -76,8 +76,10 @@ linked; we did not run those features. If we got something wrong,
 <p class="meta">Last checked: 16 November 2026 (runs: 15 November) · Claude Code 2.1.325 · Anode 0.11.4 · Windows 11 Pro 25H2 (build 26200)
 · Next check by 16 December 2026, or sooner when Claude Code or Anode changes how computer use works on Windows
 · Corrected 10 December 2026: Anthropic's docs no longer call computer use a research preview and now give it to Team
-and Enterprise plans as a public beta, so three lines that said otherwise were changed (the CLI and Claude Desktop
-items under <a href="#today">What Claude Code and Codex do on Windows today</a>, and one under
+and Enterprise plans as a public beta, and the CLI's docs no longer say it is "not available on Linux or Windows" (they
+now say it needs macOS 14 or later), so four lines that said otherwise were changed (the last item of
+<a href="#short-answer">The short answer</a>, the CLI and Claude Desktop items under
+<a href="#today">What Claude Code and Codex do on Windows today</a>, and one under
 <a href="#other-options">When to use something else</a>). Read that day: Anthropic's desktop docs, the CLI's
 computer use docs and changelog, and the help-centre article; the rest of the page was not re-read.</p>
 
@@ -99,8 +101,9 @@ user, with your files and network
 seat is not isolated from</a>).</li>
 <li><strong>If the check needs no desktop:</strong> as Anode's README says, an API, a shell or a headless browser test is
 simpler.</li>
-<li><strong>If you want to watch the agent on your own desktop:</strong> Claude Desktop's computer use (a research
-preview on Pro, Max and Ultra plans) works there and hides your other windows while it works (from its docs, not run by
+<li><strong>If you want to watch the agent on your own desktop:</strong> Claude Desktop's computer use (on Pro, Max and Ultra
+plans, and in public beta on Team and Enterprise plans from Claude Desktop v18.33141.0, where an Owner turns it on)
+works there and hides your other windows while it works (from its docs, not run by
 us).</li>
 </ul>
 
@@ -110,13 +113,16 @@ features.</p>
 <ul>
 <li><strong>Claude Code (the CLI), 2.1.325 of 13 November 2026:</strong> its computer use docs, read again on 10 December
 2026, say it needs macOS 14 or later and is available for Pro, Max and Ultra plans and in public beta for Team and
-Enterprise plans; they send Windows users to computer use in Claude Desktop, and say it needs an interactive session, so it isn't available with <code>claude -p</code>, the headless
+Enterprise plans from Claude Code v2.1.336, where an Owner turns it on; they send Windows users to computer use in
+Claude Desktop, and say it needs an interactive session, so it isn't available with <code>claude -p</code>, the headless
 mode our runs used (<a href="https://code.claude.com/docs/en/computer-use">Claude Code computer use docs</a>). None of the
 computer-use lines in its <a href="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md">changelog</a> adds
 Windows to the CLI.</li>
 <li><strong>Claude Desktop</strong> (the Code tab and Cowork; v5.11492.5 of 13 November 2026): computer use is available
-on macOS and Windows for Pro, Max and Ultra plans, and in public beta for Team and Enterprise plans, where an Owner
-must turn it on (desktop docs, read 10 December 2026). It "runs on your actual desktop"
+on macOS and Windows for Pro, Max and Ultra plans, and in public beta for Team and Enterprise plans from Claude Desktop
+v18.33141.0, where an Owner must turn it on; on those two plans the help centre says it doesn't work in tasks started
+with the Cowork option and is rolling out to organizations gradually (desktop docs and help centre, read 10 December
+2026). It "runs on your actual desktop"
 with access to what you approve, and Claude hides your other windows while it works
 (<a href="https://code.claude.com/docs/en/desktop">desktop docs</a>,
 <a href="https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork">help centre</a>,
@@ -377,8 +383,8 @@ isn't available with <code>claude -p</code> (<a href="https://code.claude.com/do
 <h3>Claude's own computer use on Windows, while you watch</h3>
 <p>For a short task you want to see happen and can step away for: Claude Desktop's computer use runs on your actual
 desktop, hides your other windows while it works, and is available on Pro, Max and Ultra plans and in public beta
-on Team and Enterprise plans (<a href="https://code.claude.com/docs/en/desktop">desktop docs</a>, read 10 December
-2026). Claude Code's CLI has no computer use on
+on Team and Enterprise plans from Claude Desktop v18.33141.0 (<a href="https://code.claude.com/docs/en/desktop">desktop
+docs</a>, read 10 December 2026). Claude Code's CLI has no computer use on
 Windows.</p>
 
 <h3>Windows Sandbox or a virtual machine</h3>
