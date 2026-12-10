@@ -41,8 +41,8 @@ for MCP registration alone. Existing customized skills are preserved. It does no
 policies or start a seat. See [agent discovery and skill locations](FOR-AGENTS.md).
 Open a new agent session afterward. `auto` with neither CLI installed prints guidance;
 `both` requires both CLIs. The full release bundle includes the connector script.
-It registers through the `claude` and `codex` commands it finds on PATH, and what they write also
-reaches Claude Desktop's Code tab and the ChatGPT desktop app. With neither command it registers
+It registers through the `claude` and `codex` commands it finds on PATH, and by default what they
+write also reaches Claude Desktop's Code tab and the ChatGPT desktop app. With neither command it registers
 nothing: for the Code tab, see [Claude Desktop](#claude-desktop); for the ChatGPT desktop app, see
 **The ChatGPT desktop app** in [section 2](#2-codex-cli).
 
@@ -167,8 +167,8 @@ and the app shares `config.toml` with the Codex CLI and the IDE extension
 10 December 2026). Without the CLI, write the `[mcp_servers.anode]` table above, with your
 `anode.exe` path, into `%USERPROFILE%\.codex\config.toml` yourself, then restart the app. OpenAI's
 steps for the app's own form (**Settings > MCP servers > Add server**) set no timeout: if the app
-already lists `anode`, add only `tool_timeout_sec = 420` to its `[mcp_servers.anode]` table rather
-than a second one, which TOML rejects. This does not cover the app's WSL agent.
+already lists `anode`, make its `[mcp_servers.anode]` table match the one above rather than adding
+a second, which TOML rejects. This does not cover the app's WSL agent.
 
 Direct Anode work through the `seat_*` tools. Other browser or computer-use tools may target a
 different session; connecting this server does not redirect them into the seat.
@@ -206,7 +206,7 @@ as well as Claude Code's own `~/.claude.json` and `.mcp.json`
 ([Anthropic's desktop docs](https://code.claude.com/docs/en/desktop), read on 10 December 2026).
 So the steps below also serve the Code tab, with no `claude` command needed, and a
 [section 1](#1-claude-code) registration made with the Claude Code CLI serves it too. Use one of
-the two, not both; `anode configure claude` also sets the 420-second timeout.
+the two, not both.
 
 1. [Install Anode](INSTALL.md) and run `anode setup` once.
 2. In Claude Desktop, open **Settings > Developer > Edit Config** and add the `anode` entry above
