@@ -41,6 +41,10 @@ for MCP registration alone. Existing customized skills are preserved. It does no
 policies or start a seat. See [agent discovery and skill locations](FOR-AGENTS.md).
 Open a new agent session afterward. `auto` with neither CLI installed prints guidance;
 `both` requires both CLIs. The full release bundle includes the connector script.
+It registers through the `claude` and `codex` commands it finds on PATH, and by default what they
+write also reaches Claude Desktop's Code tab and the ChatGPT desktop app. With neither command it registers
+nothing: for the Code tab, see [Claude Desktop](#claude-desktop); for the ChatGPT desktop app, see
+**The ChatGPT desktop app** in [section 2](#2-codex-cli).
 
 From a source checkout, `scripts\build.ps1 -QuickTest` builds the executable and
 `scripts\connect-agents.ps1 -Client Auto` connects it. The script also accepts
@@ -156,6 +160,16 @@ codex mcp get anode
 codex mcp remove anode    # to undo
 ```
 
+**The ChatGPT desktop app (the Codex app).** On Windows its default agent is Windows-native Codex,
+which uses `%USERPROFILE%\.codex` ([OpenAI's Windows app page](https://learn.chatgpt.com/codex/windows/windows-app)),
+and the app shares `config.toml` with the Codex CLI and the IDE extension
+([OpenAI's MCP page](https://learn.chatgpt.com/docs/extend/mcp?surface=cli); both read on
+10 December 2026). Without the CLI, write the `[mcp_servers.anode]` table above, with your
+`anode.exe` path, into `%USERPROFILE%\.codex\config.toml` yourself, then restart the app. OpenAI's
+steps for the app's own form (**Settings > MCP servers > Add server**) set no timeout: if the app
+already lists `anode`, make its `[mcp_servers.anode]` table match the one above rather than adding
+a second, which TOML rejects. This does not cover the app's WSL agent.
+
 Direct Anode work through the `seat_*` tools. Other browser or computer-use tools may target a
 different session; connecting this server does not redirect them into the seat.
 
@@ -186,6 +200,13 @@ after 60 seconds, before a cold seat finishes signing in. With those clients, ru
 usual.
 
 ### Claude Desktop
+
+Local sessions in Claude Desktop's **Code** tab load the servers in `claude_desktop_config.json`
+as well as Claude Code's own `~/.claude.json` and `.mcp.json`
+([Anthropic's desktop docs](https://code.claude.com/docs/en/desktop), read on 10 December 2026).
+So the steps below also serve the Code tab, with no `claude` command needed, and a
+[section 1](#1-claude-code) registration made with the Claude Code CLI serves it too. Use one of
+the two, not both.
 
 1. [Install Anode](INSTALL.md) and run `anode setup` once.
 2. In Claude Desktop, open **Settings > Developer > Edit Config** and add the `anode` entry above
@@ -318,8 +339,9 @@ installed; otherwise they are machine-wide.
   If capture fails, use the accessible tree or stop pixel-based input.
 - Use `seat_screenshot` with `maxWidth: 1000` and `format: "jpeg"` while waiting on something, and
   full size only when you need detail. Click coordinates always use the capture size, not the
-  scaled size. To keep a screenshot as evidence after the session, pass `saveAs` (a new file
-  name such as `step-1.png`, or `.jpg`/`.jpeg` with `format: "jpeg"`): the image is saved in Anode's
+  scaled size. If `seat_screenshot` offers a `saveAs` argument (Anode releases after 0.11.5; the
+  0.11.5 release refuses it), pass it to keep a screenshot as evidence after the session: a new file
+  name such as `step-1.png`, or `.jpg`/`.jpeg` with `format: "jpeg"`. The image is saved in Anode's
   `screenshots` folder, and the reply gives the file's full path and SHA-256 to copy it from. Anode
   never deletes these files.
 - Use `seat_display` to test an app at another resolution or Windows scaling; the seat's apps keep
