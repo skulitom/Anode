@@ -13,7 +13,7 @@
   "headline": "Windows desktop automation for AI agents: Anode, BgDesk, Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Terminator compared",
   "description": "Six Windows desktop-automation MCP servers compared, and six more summarised: where the agent acts, whether it moves your real pointer or takes keyboard focus, tools, browsers, setup and telemetry. Slipwing and Sidehand were added on 2 December 2026, and an item on Cua on 9 December 2026, from their READMEs.",
   "datePublished": "2026-10-16",
-  "dateModified": "2026-12-09",
+  "dateModified": "2026-12-10",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-desktop-automation-for-ai-agents/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -73,21 +73,23 @@ are below.</p>
 you can repeat, and everything about the other tools links to where we read it. If we got something wrong,
 <a href="https://github.com/skulitom/Anode/issues/new">open an issue</a> and we will correct it.</p>
 
-<p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 for the other tools' columns, which
-have not been re-read since (follow each link for its current release); 5 December 2026 for Anode's column, against
+<p class="meta">First published 16 October 2026 · Last checked: 24 October 2026 for the other tools' columns; on
+10 December 2026 we judged this page's lines on Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp, Ghost,
+Sidehand and Slipwing against their current versions and corrected those that had become false (follow each link for
+its current release); 5 December 2026 for Anode's column, against
 release 0.11.5 (<code>9580cf5</code>, 2 December 2026) · <a href="#slipwing-sidehand">Slipwing and Sidehand</a> added
 2 December 2026, from their READMEs · <a href="#cua">An item on Cua</a> added 9 December 2026, from two of its READMEs,
 and the seat limit corrected to one per PC (<a href="#method">Method</a>).</p>
 <p class="meta"><strong>What has moved in the other tools since we read them on 24 October</strong>, by GitHub's release
-lists and commit history on 5 December 2026 (<a href="data/other-tools-since-2026-10-24.json">data</a>; apart from one
-commit's title, we have not read the releases or the commits): Windows-MCP has released 0.8.9, 0.9.0 and 0.9.1 (2 December), and its opt-out and gate policies (#458,
+lists and commit history on 5 December 2026 (<a href="data/other-tools-since-2026-10-24.json">data</a>; that day, apart from
+one commit's title, we did not read the releases or the commits): Windows-MCP has released 0.8.9, 0.9.0 and 0.9.1 (2 December), and its opt-out and gate policies (#458,
 #466) are in 0.8.9 and later; Desktop Touch MCP has released eight versions, up to 2.4.5 (2 December);
 windows-computer-use-mcp has no newer release, but its default branch, which this page read at <code>1ace9e5</code>,
 has 18 newer commits (to 1 December), one of them titled "feat(cua): background input without cursor warp plus
 allowlist in direct tools"; and Ghost has released seven versions, up to 0.24.8 (28 November). BgDesk, Terminator,
 lowlevel-computer-use-mcp, computer-use-plus, WindowsPC-MCP and umbriel show no newer release there and no commit
-after the one we read. So what this page says of Windows-MCP, Desktop Touch MCP, windows-computer-use-mcp and Ghost
-may no longer hold for their current versions.</p>
+after the one we read. On 10 December 2026 we checked what this page says of those four against their current versions and corrected the
+lines that had become false; each corrected line names the version it now describes (<a href="#method">Method</a>).</p>
 
 <h2>The short answer</h2>
 <ul>
@@ -110,7 +112,8 @@ lowlevel-computer-use-mcp and computer-use-plus work in the background on a hidd
 <code>click_element</code> and Terminator's <code>invoke_element</code> act through UI Automation without moving the
 pointer, though Terminator brings the target window to the front by default; their mouse tools, Terminator's
 <code>click_element</code> (which puts the pointer back), Desktop Touch's <code>browser_click</code>, and Desktop
-Touch's <code>desktop_act</code> DevTools and mouse routes move it. Some apps ignore
+Touch's <code>desktop_act</code> mouse route move it (since 2.4.4 its DevTools route sends the click to the browser tab,
+and uses the pointer only when that can't be sent). Some apps ignore
 message input. Slipwing and Sidehand, added on 2 December 2026, are two more tools of this kind (<a href="#slipwing-sidehand">below</a>).</li>
 <li><strong>You are on Windows Home, or can't run an administrator step:</strong> not Anode, and probably not BgDesk.
 Both use child sessions, which <a href="https://github.com/skulitom/Anode/blob/0836c78/docs/INSTALL.md">Anode's install guide</a> says Windows Home can't host (BgDesk's README names no editions
@@ -125,7 +128,7 @@ Windows Sandbox.</li>
 2026 describes release 0.11.5 (<a href="#measured">what we ran</a>). The other columns are from each
 project's README, docs and source at the commit named under <a href="#sources">Sources</a>, read on 24 October 2026,
 not run by us; their star counts and releases are that day's, and three of the five have moved since (the note at
-the top of this page).</p>
+the top of this page). Cells corrected on 10 December 2026 name the version they now describe.</p>
 <div class="wrap">
 <table>
 <thead>
@@ -143,20 +146,20 @@ the top of this page).</p>
 <td>Not used by the agent; the seat has its own. Live check (0.11.1, your pointer over the hidden viewer): 7 of 7 copied pointer updates blocked</td>
 <td>Not used: real input goes to the child session's own pointer, or window messages for some app types; its README reports your pointer and foreground window unchanged in its tests</td>
 <td>Moved: <code>Click</code> calls <code>SetCursorPos</code>, then a mouse event</td>
-<td>Moved by <code>mouse_click</code>, <code>mouse_drag</code>, <code>scroll</code> (at a given point) and <code>browser_click</code>, and by <code>desktop_act</code>'s DevTools and mouse routes; not by <code>click_element</code> (UI Automation Invoke only)</td>
-<td>Moved by its mouse tool and coordinate clicks in either mode (<code>SetCursorPos</code> and <code>mouse_event</code>); element clicks go through pywinauto, and the opt-in "background" mode tries Invoke first, then a real click</td>
+<td>Moved by <code>mouse_click</code>, <code>mouse_drag</code>, <code>scroll</code> (at a given point) and <code>browser_click</code>, and by <code>desktop_act</code>'s mouse route (since 2.4.4 its DevTools route sends the click to the tab and moves the pointer only when that can't be sent; 2.4.5, read 10 December 2026); not by <code>click_element</code> (UI Automation Invoke only)</td>
+<td>Moved by its mouse tool and coordinate clicks in either mode (<code>SetCursorPos</code> and <code>mouse_event</code>), except the mouse tool's <code>background_click</code>, on its default branch since 1 November 2026 (not in release 0.8.0; read 10 December 2026 at <code>5039c22</code>), which posts window messages to a window without moving the pointer; element clicks go through pywinauto, and the opt-in "background" mode tries Invoke first, then a real click</td>
 <td>Moved: <code>click_element</code> moves the real pointer with <code>SendInput</code> to click, then puts it back by default (<code>restore_cursor</code>); <code>mouse_drag</code> moves it, and its typing tools click the target, without putting the pointer back, when focusing fails; <code>invoke_element</code> doesn't move it</td></tr>
 <tr><th>Your keyboard focus</th>
 <td>Not used; the seat has its own focus</td>
 <td>Not used; focus changes happen inside the child session</td>
 <td><code>Type</code> clicks its target first; the App tool's switch brings a window to the front</td>
 <td>Its keyboard tool brings the window to the front by default, except background typing into terminal-class windows; optional <code>forceFocus</code>; <code>browser_click</code> brings the browser to the front</td>
-<td>Element text entry focuses the control (always by snapshot index, by selector when setting text fails); its keyboard tool types into whichever window has focus; its safety doc asks you to step back</td>
+<td>Element text entry focuses the control (always by snapshot index, by selector when setting text fails); its keyboard tool types into whichever window has focus, except its <code>background_type</code> and <code>background_key</code> (default branch since 1 November 2026, not in 0.8.0; read 10 December 2026 at <code>5039c22</code>), which post characters and keys to a given window without changing focus; its safety doc asks you to step back</td>
 <td>Action tools, <code>invoke_element</code> included, bring the target window to the front by default; most then restore your keyboard focus, but <code>click_element</code> and <code>invoke_element</code> leave it on the target unless <code>restore_focus</code> is set</td></tr>
 <tr><th>How you take over or stop it</th>
 <td><code>anode show</code> opens its viewer, where <strong>Take control</strong> lets you drive the seat; Ctrl+Alt+Shift+K or <code>anode kill</code> signs the seat out</td>
 <td>Take over any agent's area from a local web page (<code>bgdesk workplace</code>); the tray icon stops it; <code>bgdesk down</code> signs the session out</td>
-<td>A big mouse move or Ctrl+Alt+Shift+Backspace takes over (any input once the agent has been idle 15 s); new calls are refused until you've been idle 10 s</td>
+<td>In 0.9.1 (read 10 December 2026): enough mouse movement (on some touchpads, only the hotkey) or Ctrl+Alt+Shift+Backspace takes over. By default only its direct-input tools need the desktop; the first time, and again after you take the desktop back, a dialog counts down 10 s before the agent takes it (if you use the mouse or keyboard meanwhile, it stays yours; unanswered, the agent starts), and the agent keeps it between calls until it lets go or you take over. After you deny it or take over, those tools are refused until you've been idle 10 s</td>
 <td>Park the mouse in the top-left corner for 0.5 s</td>
 <td>Moving the pointer to the top-left corner aborts pointer actions; its mouse and keyboard tools refuse to act until <code>approve_automation</code> opens a window (5 minutes by default), a tool the agent can call itself; element clicks and text entry aren't gated</td>
 <td>A <code>stop_execution</code> tool cancels running tools; no hotkey or corner stop found</td></tr>
@@ -304,7 +307,12 @@ seconds. A screen edge and a cursor glow show when the agent has
 control, and its README calls the takeover best-effort. Its main branch has an opt-out and gate policies
 (<a href="https://github.com/CursorTouch/Windows-MCP/pull/458">#458</a>,
 <a href="https://github.com/CursorTouch/Windows-MCP/pull/466">#466</a>) that no release carried when we read it
-on 24 October 2026; both are in 0.8.9 (12 November 2026) and later, which we have not read. Its security
+on 24 October 2026; both are in 0.8.9 (12 November 2026) and later. In 0.9.1 (2 December 2026), read on 10 December
+2026, control is on by default with a "relaxed" policy: only the direct-input tools (Click, Type, Scroll, Move,
+Shortcut, MultiSelect and MultiEdit, and the App tool's switch and resize) need the desktop, while the others run as you
+use the computer. The first time the agent takes the desktop, and again after you take it back, a dialog counts down
+(unanswered, the agent starts; input in the meantime keeps the desktop yours), and the agent then keeps it between
+calls, not for 15 seconds after each one, until it lets go or you take over. Its security
 notes say it is not sandboxed and suggest a VM or Windows Sandbox. Anonymous telemetry is on until you set
 <code>ANONYMIZED_TELEMETRY=false</code>.</p>
 <p><strong>Choose it</strong> when you are happy to watch the agent work on your own desktop, are on Windows Home
@@ -316,7 +324,8 @@ inside Anode's seat: <a href="../windows-mcp-in-the-background/">Windows-MCP in 
 <h3 id="desktop-touch-mcp">Desktop Touch MCP</h3>
 <p><a href="https://github.com/Harusame64/desktop-touch-mcp">Harusame64/desktop-touch-mcp</a> is a TypeScript server
 with a native Rust core and 32 tools. It mixes routes. <code>desktop_act</code> tries UI Automation (Invoke and
-Value), then the DevTools protocol, which finds a browser element and clicks it with the real mouse, then terminal
+Value), then the DevTools protocol, which finds a browser element and, since 2.4.4, sends the click to its tab (the real
+mouse only when that can't be sent), then terminal
 input (for Windows Terminal, a paste it asks you to approve each time), and finally a real mouse click at the element.
 <code>click_element</code> uses UI Automation Invoke only, which its guide says works without moving the cursor; since
 2.3.2 its docs say not to use it on list, tree or grid items. <code>mouse_click</code>, <code>mouse_drag</code>,
@@ -332,7 +341,10 @@ keyboard input and you don't want that input on your desktop.</p>
 <h3 id="windows-computer-use-mcp">windows-computer-use-mcp</h3>
 <p><a href="https://github.com/sandraschi/windows-computer-use-mcp">sandraschi/windows-computer-use-mcp</a> is a Python
 server built on pywinauto, with 20 tools (22 with two opt-in ones), plus a local web UI and a desktop app. Its mouse
-tool and coordinate clicks move the real pointer in either dispatch mode; element clicks go through pywinauto, and an
+tool and coordinate clicks move the real pointer in either dispatch mode, apart from a <code>background_click</code> that
+its default branch added to the mouse tool on 1 November 2026, after release 0.8.0, which posts window messages without
+moving it (its keyboard tool gained <code>background_type</code> and <code>background_key</code> the same day; read
+10 December 2026); element clicks go through pywinauto, and an
 opt-in "background" mode tries UI Automation Invoke first but falls back to a real click. Its mouse and keyboard
 tools are refused until <code>approve_automation</code> is called, which opens a 5-minute window by default (an
 environment variable bypasses it, and also turns off the corner abort below). The project calls this human-in-the-loop, but the agent can call that tool itself,
@@ -381,8 +393,10 @@ its repository, or would rather type your Windows password when Windows asks tha
 
 <h2 id="slipwing-sidehand">Slipwing and Sidehand (added 2 December 2026)</h2>
 <p class="muted">Both work in the apps on your own desktop, behind the window you are using, and neither README describes a second
-Windows session of its own. Each row is from that project's README only, at the release named, read on 2 December
-2026. We did not read their other docs or their source and did not run them, so a row can miss what only those say.
+Windows session of its own. Each row is from that project's README, at the release named: Slipwing's read on
+2 December 2026, Sidehand's on 10 December 2026. That day we also read Sidehand's usage, benchmark and comparison docs,
+and one line below comes from its usage guide; otherwise we did not read their other docs, we did not read their
+source, and we did not run them, so a row can miss what only those say.
 Anode's row is from its own docs.</p>
 <div class="wrap">
 <table>
@@ -396,10 +410,10 @@ Anode's row is from its own docs.</p>
 <td>It uses the real mouse and keyboard only once you have agreed, or when you ask for that way of working; agents then take turns on them. It checks whether a click landed before it sends another, and stops the work when Windows keeps another window in front. Its own test of background work: across three runs, nothing typed into a note in the front window was lost (58 of 58, 55 of 55 and 51 of 51 characters). Its table of what works out of sight lists reading, clicking and filling in; it doesn't say whether right-click, drag or shortcuts work there (its own comparison table says upstream agent-desktop needs the screen for typing, drag and right-click on Windows).</td>
 <td>Windows 10 or 11 (x64) and Node.js 22.13 or later; <code>npm install -g slipwing --allow-scripts=slipwing</code>. Its README names no edition limit and no administrator step. To use your own Chrome you turn on remote debugging once, and Chrome asks you to allow the first connection after each restart.</td>
 <td>Apache-2.0</td></tr>
-<tr><th><a href="https://github.com/Blue-B/sidehand/blob/v0.6.0/README.md">Sidehand 0.6.0</a> (24 November 2026)</th>
+<tr><th><a href="https://github.com/Blue-B/sidehand/blob/v0.7.0/README.md">Sidehand 0.7.0</a> (4 December 2026; read 10 December 2026)</th>
 <td>Windows apps on your desktop, including windows covered by the one you are using. By its README it types, clicks and selects there, and reads windows as text, while your mouse and keyboard stay with you. An experimental <code>--isolated</code> option starts an app on a separate hidden desktop.</td>
 <td>For custom-drawn windows such as games, Qt apps and canvases it reads text with Windows OCR and can click what it finds; it can also click, drag or scroll at any pixel of a window capture. Games that read raw mouse input ignore its posted clicks, though capture and OCR still work.</td>
-<td>Its table of what works in the background marks every listed action in Win32 and WinForms apps. WPF: no right-click, hover or drag, and of keys only Enter on a button or link. Chrome and Edge: no <code>&lt;select&gt;</code>, and of keys those in text fields and Enter on a button or link. VS Code: clicks. Other keys and shortcuts need <code>--allow-foreground</code>, which it calls your permission to take the foreground. An app that runs as administrator needs the agent to run as administrator too.</td>
+<td>Its table of what works in the background marks every listed action in Win32 and WinForms apps. WPF: every listed action, but of keys only Enter on a button or link. Chrome and Edge: no <code>&lt;select&gt;</code>, and of keys those in text fields and Enter on a button or link. VS Code: typing and clicks, and keys in the editor. Excel and Word: typing into cells and the page, and keys on a Word page. Other keys and shortcuts in WPF, Chrome and Edge need <code>--allow-foreground</code>, which it calls your permission to take the foreground. An app that runs as administrator needs the agent to run as administrator too.</td>
 <td>Windows 10 or 11 and Node 18.3 or later; one MCP entry that runs <code>npx -y sidehand mcp</code> (<code>cmd /c npx</code> for Claude Desktop, Cursor and Codex on native Windows). Its README names no edition limit. It uses PowerShell; where Group Policy disables scripts, only an administrator can change that.</td>
 <td>PolyForm Shield 1.0.0, which its README sums up as free for any use, at work too, except making or offering a product, free or paid, that competes with Sidehand or with Blue-B's products that use it.</td></tr>
 <tr><th><strong>Anode</strong> (ours)</th>
@@ -435,26 +449,28 @@ visible, in the <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/REL
 of 0.11.3, 0.11.4 and 0.11.5 (the last on 2 December 2026), not in every kind of app.</p>
 
 <h3 id="sidehand">Sidehand</h3>
-<p><a href="https://github.com/Blue-B/sidehand">Sidehand</a> (release 0.6.0 of 24 November 2026) is an MCP server and a
-command line, and installs in the pi client as well. Its README's demo shows three agents filling in three covered
-apps at the same time while you type. By its README, the first time the agent goes to an app you decide whether to
+<p><a href="https://github.com/Blue-B/sidehand">Sidehand</a> (release 0.7.0 of 4 December 2026, read 10 December 2026) is
+an MCP server and a command line, and installs in the pi client as well. Its README's demo shows your typing and an
+agent's number each reaching its own window, where with another AI tool each landed in the other's, and its usage
+guide says all agents and sessions share one status strip. By its README, the first time the agent goes to an app you decide whether to
 allow it (once or always) or block it, and buttons such as Delete, Send and Pay, and closing a window, ask again, in
 MCP clients that support elicitation and in pi; a small strip at the corner of the screen shows the current action,
 and its Stop button halts every agent until you resume; actions are logged locally without the typed text;
 <code>ui_undo</code> reverses the agent's latest change to a text, checkbox or selection; text it reads that looks
 like instructions to the agent is marked (common phrasings, it says, not every attack), and
 <code>SIDEHAND_ALLOW</code> limits which windows it sees; and it can hide regions of a screenshot by blacking out,
-pixelating or blurring them. Its README reports its own benchmark task done in 2.0 s for 277 tokens, with no window
+pixelating or blurring them. Its README reports its own benchmark task done in 2.5 s for 303 tokens, with no window
 brought forward and the cursor left where it was. We have no like-for-like number for Anode.</p>
 <p><strong>Choose it</strong> when you are on Windows Home (its README names no edition limit; Anode can't run there);
 when the app is already open on your desktop and the work is typing, clicking, checking and selecting, which its table
 marks as working in the background in Win32, WinForms, WPF, Chrome and Edge (a web page's <code>&lt;select&gt;</code>
-excepted), with clicks in VS Code (in Win32 and WinForms apps, every listed action); when several agents should work
+excepted), with typing, clicks and editor keys in VS Code and typing in Excel and Word (in Win32 and WinForms apps,
+every listed action); when several agents should work
 at the same time (Anode has one seat, which agents use in turn); when you want to approve each app, see a status strip
 and undo the last change; or when you want custom-drawn windows read as text (Anode gives screenshots there, and has
 no OCR). <strong>Choose Anode</strong> when the work is where Sidehand's README asks for the foreground or marks an
-action as not working in the background: the keys and shortcuts it marks "with consent" in WPF apps, Chrome, Edge and
-VS Code, right-click, hover or drag in WPF, a <code>&lt;select&gt;</code> on a web page, or a game that reads raw
+action as not working in the background: the keys and shortcuts it marks "with consent" in WPF apps, Chrome and Edge, a
+<code>&lt;select&gt;</code> on a web page, or a game that reads raw
 mouse input, which it says ignores posted clicks. In Anode's seat the mouse and keyboard tools send real input to the
 seat's own pointer and focus. We have confirmed that in headed Chrome inside the seat, with the viewer visible, in the
 <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">release checks</a> of 0.11.3,
@@ -499,8 +515,10 @@ launches on a hidden desktop in your session. Real mouse and keyboard input is o
 it on, in the server's settings: <code>GHOST_FOCUS_POLICY</code> sets it, and <code>GHOST_FOCUS_LOCK=off</code> lets the
 agent switch it with a tool call. So by default it doesn't move your pointer. Chromium can still take the foreground
 for a moment, and Ghost hands it back: across six runs of about 490 keystrokes with a person typing, its README counts
-one keystroke that reached the wrong window. Ctrl+Alt+G stops every acting call. Its README says real input doesn't
-work on its hidden desktop, so apps that need real input need its foreground policy, on your own desktop.</li>
+one keystroke that reached the wrong window. Ctrl+Alt+G stops every acting call. Its docs say real input doesn't work
+on its hidden desktop, so apps that need real input need its foreground policy, on your own desktop (at 0.24.8 this is
+in <a href="https://github.com/NORTHTEKDevs/ghost/blob/0699fc2729c941baeeeb71237d158fb4a954fa8b/docs/background-mode.md">docs/background-mode.md</a>,
+read 10 December 2026, not the README).</li>
 <li><a href="https://github.com/Ding-Ding-Projects/lowlevel-computer-use-mcp">lowlevel-computer-use-mcp</a> (4 stars;
 MIT in its README, no licence file; automated GitHub releases, the latest of 14 October 2026 at the commit read; 59
 tools) starts apps on hidden Win32 desktops and clicks and types there with
@@ -623,6 +641,27 @@ Cua READMEs and Cua's release list, Microsoft's page, and Anode's README, docs/C
 lines on <code>main</code> at <code>56e42c7</code> and at the 0.11.5 tag, with the commits that changed them
 (<code>23ff1bb</code>, <code>e9f8974</code>, <code>56e42c7</code>). The table's columns and the other tools were not
 re-read.</li>
+<li><strong>What changed on 10 December 2026:</strong> lines on five of the other tools that had become false. Each
+tool was read that day at its current version, from its README, docs, changelog or source as named under
+<a href="#sources">Sources</a>, and not run by us; only the false lines changed, and the other lines we judged against
+the same versions were left as they were (<a href="data/rivals-2026-12-10.tsv">the lines we judged, with their
+verdicts</a>). <strong>Windows-MCP 0.9.1:</strong> the table said any input took over once the agent had been idle 15 s
+and that every new call was refused until you had been idle 10 s; 0.9.1 by default gates only its direct-input tools,
+asks in a countdown dialog the first time the agent takes the desktop and again after you take it back, keeps it
+between calls, and applies the 10 s wait to those tools after you deny it or take over. Its section said we had not
+read 0.8.9 and later; it now says what 0.9.1 does. <strong>Desktop Touch MCP 2.4.5:</strong> three lines said
+<code>desktop_act</code>'s DevTools route clicks with the real mouse, which changed in 2.4.4.
+<strong>windows-computer-use-mcp:</strong> still no release after 0.8.0, but its default branch, which you run when you
+clone it and start it with uv as its README describes, added <code>background_click</code>,
+<code>background_type</code> and <code>background_key</code> on
+1 November 2026, which act without moving the pointer or changing focus; the three lines that said its mouse tool
+moves the pointer in either mode and its keyboard tool types into the focused window now name them as the exceptions.
+<strong>Ghost
+0.24.8:</strong> the line on real input and its hidden desktop is now in its docs, not its README.
+<strong>Sidehand 0.7.0</strong> (4 December): its background table now marks right-click, hover and drag as working in
+WPF, typing, clicks and editor keys in VS Code, and typing in Excel and Word, and its README's demo and benchmark
+numbers changed; its row and section follow 0.7.0. Slipwing released 0.5.1 on 10 December with the same README as
+0.5.0, so its row stands. Anode's column and the other tools were not re-read.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
@@ -708,7 +747,10 @@ were first read on 16 October 2026 and re-checked at the same commits on 24 Octo
 <li>Slipwing 0.5.0 (released 2 December 2026; tag at <code>a578ebd</code>):
 <a href="https://github.com/narmi924/slipwing/blob/a578ebdfaff9fe30497dd4233d16b1ded6878c9a/README.md">README</a> only; the release date is from its releases on GitHub.</li>
 <li>Sidehand 0.6.0 (released 24 November 2026; tag at <code>a0bfb32</code>):
-<a href="https://github.com/Blue-B/sidehand/blob/a0bfb328b68b41dbe5ccd0cca00549c38ee6c27d/README.md">README</a> only; the release date is from its releases on GitHub.</li>
+<a href="https://github.com/Blue-B/sidehand/blob/a0bfb328b68b41dbe5ccd0cca00549c38ee6c27d/README.md">README</a> only; the release date is from its releases on GitHub. Sidehand 0.7.0 (released 4 December 2026; tag at <code>2ed2a77</code>), read on 10 December 2026:
+<a href="https://github.com/Blue-B/sidehand/blob/2ed2a776aeb8495c1148b6cec87d94acc47a2b47/README.md">README</a>, and
+<a href="https://github.com/Blue-B/sidehand/blob/2ed2a776aeb8495c1148b6cec87d94acc47a2b47/docs/usage.md">docs/usage.md</a> (one line used: the shared status strip),
+docs/benchmark.md and docs/comparison.md.</li>
 <li>Cua, read on 9 December 2026 at commit <code>8eecfa3</code> (the head of its <code>main</code> when
 read): <a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/README.md">README</a> (Cua Spaces, Cua Driver, Cua SDK and CLI, Packages, Deprecated packages,
 Licensing) and <a href="https://github.com/trycua/cua/blob/8eecfa362e6211a515c766b99ca93724b9841230/libs/cua-driver/README.md">libs/cua-driver/README.md</a> (Get Cua Driver); and its
@@ -727,6 +769,29 @@ tag, with the commits that changed them (<code>23ff1bb</code>, <code>e9f8974</co
 <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/MULTI-AGENT.md">MULTI-AGENT.md</a> and
 <a href="https://github.com/skulitom/Anode/blob/6de5445/docs/RELEASE-READINESS.md">RELEASE-READINESS.md</a> (the 0.11.3,
 0.11.4 and 0.11.5 release checks).</li>
+<li>Read on 10 December 2026, for that day's corrections: Windows-MCP 0.9.1 (tag at <code>56c1a83</code>):
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/56c1a83e436abb7dd5c017d8b013c20dc8a6f3d3/README.md">README</a>
+(Desktop control, Desktop gate policies, <code>ControlStatus</code>, the tool list, Telemetry),
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/56c1a83e436abb7dd5c017d8b013c20dc8a6f3d3/src/windows_mcp/uia/core.py">uia/core.py</a> and
+<a href="https://github.com/CursorTouch/Windows-MCP/blob/56c1a83e436abb7dd5c017d8b013c20dc8a6f3d3/src/windows_mcp/desktop/service.py">desktop/service.py</a>
+(click, type, switch), desktop/control.py, the tool modules in src/windows_mcp/tools/, SECURITY.md and pyproject.toml,
+and its <a href="https://claude.com/marketplace/connectors/windows-mcp">Claude connector listing</a>; Desktop Touch MCP
+2.4.5 (tag at <code>9b05386</code>):
+<a href="https://github.com/Harusame64/desktop-touch-mcp/blob/9b05386942797dd2a685a6c1af018423a4c7a11d/README.md">README</a>,
+<a href="https://github.com/Harusame64/desktop-touch-mcp/blob/9b05386942797dd2a685a6c1af018423a4c7a11d/CHANGELOG.md">CHANGELOG.md</a>
+(2.3.3 to 2.4.5), docs/guide.md, SECURITY.md, package.json, its privacy page, the source files listed above under 2.3.2,
+and src/tools/keyboard.ts, src/engine/cdp-bridge.ts, src/engine/cursor.ts and src/utils/terminal-process.ts, with a
+search of the whole repository; windows-computer-use-mcp's default branch at <code>5039c22</code> (8 December 2026):
+README, docs/SAFETY.md, pyproject.toml, LICENSE, app.py, dispatch.py, telemetry.py, win32_mouse.py and the tools named
+above, with commit
+<a href="https://github.com/sandraschi/windows-computer-use-mcp/commit/eb6cb91">eb6cb91</a> (1 November 2026) and the
+v0.8.0 tag at <code>3de7210</code>; Ghost 0.24.8 (tag at <code>0699fc2</code>):
+<a href="https://github.com/NORTHTEKDevs/ghost/blob/0699fc2729c941baeeeb71237d158fb4a954fa8b/README.md">README</a>,
+<a href="https://github.com/NORTHTEKDevs/ghost/blob/0699fc2729c941baeeeb71237d158fb4a954fa8b/docs/background-mode.md">docs/background-mode.md</a>,
+docs/tools.md, docs/configuration.md, crates/ghost-core/src/focus.rs and LICENSE;
+Sidehand 0.7.0 (above); Slipwing 0.5.1's
+<a href="https://github.com/narmi924/slipwing/blob/3c672d71508dd1c5ce893147363ffc76e4f2f00d/README.md">README</a>
+(tag at <code>3c672d7</code>; the same bytes as 0.5.0's); and the release lists of all of them on GitHub.</li>
 <li>Anode: the <a href="https://github.com/skulitom/Anode/releases/tag/v0.11.3">0.11.3 release</a> (tag at
 <code>0836c78</code>);
 <a href="https://github.com/skulitom/Anode/blob/1ad6eae/docs/RELEASE-READINESS.md">RELEASE-READINESS.md</a> on
@@ -750,7 +815,7 @@ release from GitHub, and the release lists and commit comparisons there for the 
 </ul>
 
 <footer class="muted">
-<p>Last checked 24 October 2026 (Anode's column: 5 December 2026, on release 0.11.5); Slipwing and Sidehand added 2 December 2026; an item on Cua added and the seat limit corrected 9 December 2026. A plain static page: no scripts, trackers or cookies.
+<p>Last checked 24 October 2026 (Anode's column: 5 December 2026, on release 0.11.5); Slipwing and Sidehand added 2 December 2026; an item on Cua added and the seat limit corrected 9 December 2026; lines on five other tools corrected 10 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·

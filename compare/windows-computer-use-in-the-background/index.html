@@ -13,7 +13,7 @@
   "headline": "AI computer use on Windows in the background: Codex, Claude, Copilot, agent-desktop, Cua Driver and Anode compared",
   "description": "What the Windows computer use in Codex, Claude, GitHub Copilot's app, agent-desktop and Cua Driver does to your own desktop, from their docs and public issues (read 6 November 2026, none run by us), and Anode's hidden second Windows session with our own measurements, its limits, and when to use each.",
   "datePublished": "2026-11-06",
-  "dateModified": "2026-11-06",
+  "dateModified": "2026-12-10",
   "inLanguage": "en",
   "url": "https://skulitom.github.io/Anode/compare/windows-computer-use-in-the-background/",
   "author": {"@type": "Organization", "name": "Anode maintainers", "url": "https://github.com/skulitom/Anode"},
@@ -73,8 +73,9 @@ from recorded Anode runs whose data is public. If we got something wrong,
 
 <p class="meta">Last checked: 6 November 2026 · Codex computer use in the ChatGPT desktop app (Windows support since app
 26.527, 29 May 2026) · Claude Desktop 4.23118.0 (5 November) · GitHub Copilot app 1.1.35 (4 November; computer use in
-public preview) · agent-desktop 1.2.0 (5 November) · Cua Driver 0.40.1 (6 November) · Anode 0.11.4 (31 October) · Next
-check by 6 December 2026, or sooner when one of them changes how it handles your desktop.</p>
+public preview) · agent-desktop 1.2.0 (5 November) · Cua Driver 0.40.1 (6 November) · Anode 0.11.4 (31 October) · The
+check we planned by 6 December 2026 was not made; on 10 December 2026 only the Claude row was re-read, and its plans
+cell corrected (<a href="#method">Method</a>).</p>
 
 <h2 id="short-answer">The short answer</h2>
 <ul>
@@ -126,8 +127,9 @@ yourself." Background and locked use are for macOS.</td></tr>
 The mode where Claude "doesn't take over your pointer or keyboard" is documented for macOS 15 or later only.</td>
 <td>"Claude hides your other windows while it works" unless running in the background (macOS only); "hidden windows are
 restored unless you turn this setting off."</td>
-<td>Research preview (the help centre says beta) on Pro, Max and Ultra plans, not Team or Enterprise. Per-app approval
-with view-only, click-only and full-control tiers.</td></tr>
+<td>Pro, Max and Ultra plans, and a public beta on Team and Enterprise plans from Claude Desktop v18.33141.0, where an
+Owner turns it on (Anthropic's desktop docs, read 10 December 2026). Per-app approval with view-only, click-only and
+full-access tiers.</td></tr>
 <tr><th>GitHub Copilot app 1.1.35 (public preview)</th>
 <td>Your apps, "in the background where possible", through the accessibility tree or screenshots.</td>
 <td>"On Windows, it brings the target application into focus only when needed, then restores the previously active
@@ -355,6 +357,14 @@ active desktop. None of the results was ours (<a href="data/searches-2026-11-06.
 source, and their issues through GitHub's API. Nothing was installed or run.</li>
 <li><strong>Anode:</strong> the two runs above, from their published data and Anode's release record; nothing was re-run
 for this page. The 0.11.3 to 0.11.4 source diff was read on 6 November 2026.</li>
+<li><strong>Corrected on 10 December 2026:</strong> the Claude row's plans. It said "Research preview (the help centre
+says beta) on Pro, Max and Ultra plans, not Team or Enterprise", and "full-control" for the third approval tier.
+Anthropic's <a href="https://code.claude.com/docs/en/desktop">desktop docs</a>, read that day, say computer use in the
+Code tab is available on macOS and Windows for Pro, Max and Ultra plans and is in public beta for Team and Enterprise
+plans, which need Claude Desktop v18.33141.0 or later and an Owner to turn it on, and name the third tier Full access.
+The row's other cells
+were checked against those docs and the help centre the same day and left as they were; the other columns were not
+re-read.</li>
 </ul>
 
 <h2 id="sources">Sources</h2>
@@ -404,7 +414,7 @@ Studio computer use</a>.</li>
 </ul>
 
 <footer class="muted">
-<p>Last checked 6 November 2026. A plain static page: no scripts, trackers or cookies.
+<p>Last checked 6 November 2026; the Claude row's plans corrected 10 December 2026. A plain static page: no scripts, trackers or cookies.
 <a href="https://skulitom.github.io/Anode/">Anode</a> ·
 <a href="https://skulitom.github.io/Anode/compare/">All comparisons</a> ·
 <a href="https://github.com/skulitom/Anode">GitHub</a> ·
