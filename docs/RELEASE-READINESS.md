@@ -125,7 +125,11 @@ live check) in CI and on any PC.
   the list case still checks that wait (1.3 s off the quick suite, no check added or removed). #138:
   `scripts/check-docs.ps1` makes its inline-code callback once per document instead of once per line
   (its run about 3.6 s to 1.3 s in Windows PowerShell 5.1; the same problems reported on planted
-  faults, no check added or removed);
+  faults, no check added or removed). #142: `scripts/test-install.ps1` stands in `Start-Sleep` for
+  `install.ps1`'s five-second wait on a locked file, which now counts its own 200 ms sleeps instead
+  of reading the clock (still five seconds for users). The check now asserts that the wait lasts five
+  seconds and that the refusal names the locked `anode.exe`; before, it just waited the five seconds
+  out (about 5 s off the install check, no check removed);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
