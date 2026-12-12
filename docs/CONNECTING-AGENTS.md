@@ -275,10 +275,10 @@ install location needs no user name:
 }
 ```
 
-For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. Cursor's MCP
-documentation now lives on the Grok Build site: `https://cursor.com/docs/mcp` redirects to
+For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
+Grok Build: `https://cursor.com/docs/mcp` redirects to
 [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp), which still names the
-`.cursor\mcp.json` files above (checked on 12 December 2026).
+`.cursor\mcp.json` files above and `${env:NAME}` in `command` (read on 12 December 2026).
 
 ## 4. Who starts the daemon
 
