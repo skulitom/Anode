@@ -270,6 +270,23 @@ internal static class CliChecks
             Require(refused, $"'configure {string.Join(' ', line)}' was accepted");
         }
 
+        string? modulePath = Environment.GetEnvironmentVariable("PSModulePath");
+        try
+        {
+            Environment.SetEnvironmentVariable("PSModulePath", @"C:\Program Files\PowerShell\7\Modules");
+            foreach (bool noSkill in new[] { false, true })
+            {
+                var start = Cli.ConnectorStart(@"C:\Anode\connect-agents.ps1", "claude", noSkill, @"C:\Anode\anode.exe");
+                Require(!start.Environment.ContainsKey("PSModulePath"), "connector inherited PowerShell 7's module path");
+                Require(start.Environment.TryGetValue("PATH", out string? path) && path == Environment.GetEnvironmentVariable("PATH"),
+                    "connector lost the inherited PATH");
+                Require(start.FileName.EndsWith(@"WindowsPowerShell\v1.0\powershell.exe", StringComparison.OrdinalIgnoreCase),
+                    "connector no longer starts Windows PowerShell 5.1");
+                Require(start.ArgumentList.Contains("-NoSkill") == noSkill, "connector lost its skill choice");
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("PSModulePath", modulePath); }
+
         Require(Cli.CliError("arguments.waitMs must be at most 10000.") == "--wait must be at most 10000."
             && Cli.CliError("arguments.windowId is required.") == "<windowId> is required."
             && Cli.CliError("arguments.cancelJobs is only allowed for release.") == "--cancel-jobs is only allowed for release."

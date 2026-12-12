@@ -1,8 +1,15 @@
 ## What's new in 0.11.6
 
-This patch fixes three bugs, updates one dependency, and lets `seat_screenshot` save its picture to a
+This patch fixes four bugs, updates one dependency, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
 
+- **`anode configure` works from a PowerShell 7 terminal.** Typed in PowerShell 7 (`pwsh`), it
+  registered the MCP server, then stopped with "Get-FileHash is not recognized" while installing
+  the agent skill: it exited with an error, and with both Codex and Claude Code installed, Claude
+  Code was never registered. Windows PowerShell and cmd were not affected. If you ran it from
+  PowerShell 7 before, later runs leave the half-installed skill alone: delete the `anode-desktop`
+  folder under `.agents\skills` or `.claude\skills` in your user folder, then run `anode configure`
+  again.
 - **`anode --version` at a PowerShell or cmd prompt prints, and the prompt waits.** Typed at a
   prompt, short commands such as `anode --version` printed nothing and set no exit code, because
   `anode.exe` is a GUI program and shells don't wait for one. The package now has `anode.com`, a
