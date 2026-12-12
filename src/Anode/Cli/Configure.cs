@@ -24,6 +24,25 @@ internal static partial class Cli
         return (client, noSkill);
     }
 
+    internal static ProcessStartInfo ConnectorStart(string script, string client, bool noSkill, string anode)
+    {
+        var start = new ProcessStartInfo(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe"))
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (string argument in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+            "-File", script, "-Client", client, "-Anode", anode })
+            start.ArgumentList.Add(argument);
+        if (noSkill) start.ArgumentList.Add("-NoSkill");
+        // PowerShell 7's module folders hide 5.1's Get-FileHash; let 5.1 build its own module path.
+        start.Environment.Remove("PSModulePath");
+        return start;
+    }
+
     // `configure --help` is answered by the shared help table before this runs.
     private static int Configure(string[] args)
     {
@@ -39,18 +58,7 @@ internal static partial class Cli
         if (!File.Exists(script))
             throw new FileNotFoundException("The connector script is missing. Extract the complete release next to anode.exe, "
                 + $"or register manually with `{Environment.ProcessPath} mcp`: {Links.Connecting}#3-any-other-mcp-client", script);
-        var start = new ProcessStartInfo(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe"))
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        foreach (string argument in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-            "-File", script, "-Client", client, "-Anode", Environment.ProcessPath! })
-            start.ArgumentList.Add(argument);
-        if (noSkill) start.ArgumentList.Add("-NoSkill");
+        var start = ConnectorStart(script, client, noSkill, Environment.ProcessPath!);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the connector script.");
         Task.WhenAll(
             process.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput()),

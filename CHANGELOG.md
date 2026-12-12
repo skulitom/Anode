@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`anode configure` from a PowerShell 7 terminal.** The connector's Windows PowerShell 5.1 child
+  inherited PowerShell 7's `PSModulePath` and could not find `Get-FileHash`, so configure stopped
+  while installing the agent skill, before registering the next client. The child now builds its
+  own module path (Compass B-082).
 - **`anode --version` at a PowerShell or cmd prompt prints, and the prompt waits.** `anode.exe` is a
   GUI program so that a seat never flashes a console window, and shells don't wait for one: typed at
   a prompt, `anode --version` and other short commands printed nothing and set no exit code (a winget

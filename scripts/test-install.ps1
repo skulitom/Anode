@@ -209,6 +209,8 @@ Write-Output 'connector-output-ok'
     $start.CreateNoWindow = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
+    # PowerShell 7's module folders hide 5.1's Get-FileHash; let 5.1 build its own module path.
+    $start.EnvironmentVariables.Remove('PSModulePath')
     $start.EnvironmentVariables['CODEX_HOME'] = Join-Path $clientRoot 'codex'
     $start.EnvironmentVariables['CLAUDE_CONFIG_DIR'] = Join-Path $clientRoot 'claude'
     $start.EnvironmentVariables['ANODE_TEST_CLIENT_ROOT'] = $clientRoot

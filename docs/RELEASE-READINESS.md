@@ -110,6 +110,10 @@ live check) in CI and on any PC.
   `AGENTS.md` and `docs/TROUBLESHOOTING.md`'s "Another Anode has the seat" say the same. The
   quick check "one seat per session" is renamed "one seat per PC" and asserts the new words, as
   the help check does; no check added or removed;
+- one fix: `anode configure` from PowerShell 7 no longer fails installing the agent skill with
+  `Get-FileHash` missing (Compass B-082). The Windows PowerShell 5.1 connector child builds its own
+  module path instead of inheriting `PSModulePath`; `scripts/test-install.ps1` does the same for
+  its connector checks. The existing "CLI argument checks" quick check covers the child start;
 - dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to **11.0.0** for `anode
   setup`'s Remote Desktop service handling, from Dependabot #106; it brings
   System.Diagnostics.EventLog 11.0.0 in place of the runtime's own copy);
@@ -150,10 +154,12 @@ live check) in CI and on any PC.
   (`docs/WINDOWS-MCP.md`: Windows-MCP #465 and #478 closed, the three security advisories that cover
   the pinned 0.8.8, and the gate policies released since, Compass B-079; `llms.txt`'s Windows-MCP
   line; `CHANGELOG.md`'s dates for 0.11.3 to 0.11.5, and how steps 1 and 7 of the release process
-  set and correct that date, Compass B-080) and #143 (`saveAs` marked for releases after 0.11.5 in
+  set and correct that date, Compass B-080), #143 (`saveAs` marked for releases after 0.11.5 in
   `docs/CONNECTING-AGENTS.md` section 5, `docs/FOR-AGENTS.md` and `docs/PROTOCOL.md`, Compass B-081;
   which setup Claude Desktop's Code tab and the ChatGPT desktop app need, in
-  `docs/CONNECTING-AGENTS.md`, Compass B-078).
+  `docs/CONNECTING-AGENTS.md`, Compass B-078) and #146 (`docs/CONNECTING-AGENTS.md`'s Cursor section
+  links Grok Build's MCP page, where Cursor's now redirects, and the Codex-plugin paragraph says
+  `anode` must be on PATH; Compass B-068).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
@@ -179,6 +185,9 @@ release does not include it. Not run yet.
 
 ### Coverage limits and known issues
 
+- The `configure` quick check covers the child's environment. The PowerShell 7 end-to-end run
+  was done by hand with a fake Claude CLI and fake client homes, not by CI; CI runs Windows
+  PowerShell 5.1.
 - `anode.com` is checked through pipes on every `build.ps1 -QuickTest`; the real console was checked
   by hand on Windows 11 in a pseudoconsole (as Windows Terminal hosts shells), not in the classic
   console window. A Node-based MCP client configured with the bare command `anode` also finds
