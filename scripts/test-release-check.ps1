@@ -8,8 +8,9 @@ Runs release-check.ps1 -DryRun in child Windows PowerShell 5.1 processes and, wh
 PowerShell 7 processes: a default run, -SkipDisplay, failures on request (stop at the first failure, lease release,
 summary still written), refused arguments and -Channel. It also runs it twice in this process to check that
 ANODE_AGENT_ID, ANODE_LEASE_TOKEN and ANODE_CHANNEL come back as they were, and once in a shallow local clone
-(git clone --depth 1 file://...), where the commit that set the version must be unknown. Output goes to
-artifacts\release-check-test\<guid>, deleted at the end unless -Keep.
+(git clone --depth 1 file://...), where the commit that set the version must be unknown. The child runs go side by
+side, as many at once as there are processors. Output goes to artifacts\release-check-test\<guid>, deleted at the
+end unless -Keep.
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-release-check.ps1
 #>
@@ -23,6 +24,8 @@ $missingAnode = Join-Path $workspace 'missing\anode.exe'
 $checkNames = @('desktop', 'chrome-form', 'development', 'explorer', 'display')
 $environmentNames = @('ANODE_AGENT_ID', 'ANODE_LEASE_TOKEN', 'ANODE_CHANNEL')
 $failures = New-Object Collections.Generic.List[string]
+$pool = $null
+$children = @{}
 function Fail([string]$Message) { $failures.Add($Message); Write-Host "[fail] $Message" -ForegroundColor Red }
 function Check([bool]$Condition, [string]$Message, [string]$Detail) {
     if ($Condition) { Write-Host "[ok] $Message" } else { Fail $(if ($Detail) { "$Message ($Detail)" } else { $Message }) }
@@ -59,10 +62,28 @@ function Read-Run([string]$Output, [int]$ExitCode, [string]$Text, [string]$Commi
     [pscustomobject]@{ ExitCode = $ExitCode; Text = $Text; Output = $Output; Directory = $directory; Json = $json
         Summary = $(if ($json) { $json | ConvertFrom-Json } else { $null }); Lines = $lines }
 }
-function Invoke-Child([string]$Shell, [string]$Name, [string[]]$Arguments, [string]$Script = $releaseCheck, [string]$Commit = $commit) {
+# A child run starts in the runspace pool and runs beside the others; Receive-Child waits for it and reads it.
+function Start-Child([string]$Shell, [string]$Name, [string[]]$Arguments, [string]$Script = $releaseCheck) {
     $output = Join-Path $workspace $Name
-    $result = Invoke-Native $Shell (@('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $Script, '-OutputDirectory', $output) + $Arguments)
-    Read-Run $output $result.ExitCode $result.Text $Commit
+    $call = [PowerShell]::Create()
+    $call.RunspacePool = $pool
+    # A new runspace runs under 'Continue', as Invoke-Native does, so the child's stderr comes back as text.
+    $null = $call.AddScript({
+        param([string]$FilePath, [string[]]$Arguments)
+        $text = (@(& $FilePath @Arguments 2>&1 | ForEach-Object { "$_" }) -join "`n")
+        [pscustomobject]@{ ExitCode = $LASTEXITCODE; Text = $text }
+    }).AddArgument($Shell).AddArgument([string[]](@('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $Script, '-OutputDirectory', $output) + $Arguments))
+    $children[$Name] = [pscustomobject]@{ Call = $call; Handle = $call.BeginInvoke(); Output = $output }
+}
+function Receive-Child([string]$Name, [string]$Commit = $commit) {
+    $child = $children[$Name]
+    $children.Remove($Name)
+    try { $result = @($child.Call.EndInvoke($child.Handle))[0] } finally { $child.Call.Dispose() }
+    Read-Run $child.Output $result.ExitCode $result.Text $Commit
+}
+function Invoke-Child([string]$Shell, [string]$Name, [string[]]$Arguments, [string]$Script = $releaseCheck, [string]$Commit = $commit) {
+    Start-Child $Shell $Name $Arguments $Script
+    Receive-Child $Name $Commit
 }
 function Invoke-InProcess([string]$Name, [hashtable]$Parameters) {
     $output = Join-Path $workspace $Name
@@ -115,10 +136,21 @@ try {
     Check ($nativeCall.Success -and $nativeCall.Groups[1].Value -match '^\s*\|') 'Invoke-Native pipes native output, so PowerShell waits for anode.exe' `
         $(if ($nativeCall.Success) { "after 2>&1: '$($nativeCall.Groups[1].Value)'" } else { 'the $output line was not found' })
     $dry = @('-DryRun', '-Anode', $missingAnode)
+    $refusals = @(
+        @{ Name = 'unknown-name'; Arguments = ($dry + @('-DryRunFailAt', 'nonsense')); What = '-DryRunFailAt nonsense' },
+        @{ Name = 'fail-without-dry-run'; Arguments = @('-Anode', $missingAnode, '-DryRunFailAt', 'desktop'); What = '-DryRunFailAt without -DryRun' })
+    $cases = [ordered]@{ 'default' = $dry; 'skip-display' = ($dry + '-SkipDisplay'); 'fail-development' = ($dry + @('-DryRunFailAt', 'development'))
+        'fail-lease' = ($dry + @('-DryRunFailAt', 'lease')); 'fail-desktop' = ($dry + @('-DryRunFailAt', 'desktop')); 'channel' = ($dry + @('-Channel', 'dev')) }
+    foreach ($refused in $refusals) { $cases[$refused.Name] = $refused.Arguments }
+    # Each child run writes to a folder of its own, so all of them start now and the checks below read them in order.
+    # Every one is received before the in-process runs set ANODE_* variables, which a child started later would inherit.
+    $pool = [RunspaceFactory]::CreateRunspacePool(1, [Math]::Max(1, [Environment]::ProcessorCount))
+    $pool.Open()
+    foreach ($shell in $shells) { foreach ($name in $cases.Keys) { Start-Child $shell.Path "$($shell.Label)-$name" $cases[$name] } }
 
     foreach ($shell in $shells) {
         $label = "[$($shell.Label)]"
-        $run = Invoke-Child $shell.Path "$($shell.Label)-default" $dry
+        $run = Receive-Child "$($shell.Label)-default"
         if (Test-Common "$label default" $run 0) {
             $summary = $run.Summary
             Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'passed')) -and
@@ -136,14 +168,14 @@ try {
             Check (-not (Test-Path -LiteralPath $missingAnode)) "$label default: the nonexistent -Anode was never created or started"
         }
 
-        $run = Invoke-Child $shell.Path "$($shell.Label)-skip-display" ($dry + '-SkipDisplay')
+        $run = Receive-Child "$($shell.Label)-skip-display"
         if (Test-Common "$label -SkipDisplay" $run 0) {
             $display = Get-Check $run.Summary 'display'
             Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'skipped')) -and $display.detail -eq '-SkipDisplay' -and $null -eq $display.log) `
                 "$label -SkipDisplay: display skipped with reason -SkipDisplay; still passed" (Get-Statuses $run.Summary)
         }
 
-        $run = Invoke-Child $shell.Path "$($shell.Label)-fail-development" ($dry + @('-DryRunFailAt', 'development'))
+        $run = Receive-Child "$($shell.Label)-fail-development"
         if (Test-Common "$label -DryRunFailAt development" $run 1) {
             $summary = $run.Summary
             Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'failed', 'skipped', 'skipped'))) "$label -DryRunFailAt development: stops at development" (Get-Statuses $summary)
@@ -153,7 +185,7 @@ try {
             Check ($run.Lines[0] -match 'FAILED' -and @($run.Lines -match '^Tag').Count -eq 0) "$label -DryRunFailAt development: summary.txt says FAILED, no tag line"
         }
 
-        $run = Invoke-Child $shell.Path "$($shell.Label)-fail-lease" ($dry + @('-DryRunFailAt', 'lease'))
+        $run = Receive-Child "$($shell.Label)-fail-lease"
         if (Test-Common "$label -DryRunFailAt lease" $run 2) {
             $summary = $run.Summary
             Check ((Get-Statuses $summary) -eq (Expect-Statuses @('skipped', 'skipped', 'skipped', 'skipped', 'skipped'))) "$label -DryRunFailAt lease: every check skipped" (Get-Statuses $summary)
@@ -161,21 +193,19 @@ try {
                 "$label -DryRunFailAt lease: lease not acquired, reason recorded, no tag" "$($summary.error)"
         }
 
-        $run = Invoke-Child $shell.Path "$($shell.Label)-fail-desktop" ($dry + @('-DryRunFailAt', 'desktop'))
+        $run = Receive-Child "$($shell.Label)-fail-desktop"
         if (Test-Common "$label -DryRunFailAt desktop" $run 1) {
             Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('failed', 'skipped', 'skipped', 'skipped', 'skipped')) -and $run.Summary.lease.released -eq $true) `
                 "$label -DryRunFailAt desktop: the four later checks skipped, lease released" (Get-Statuses $run.Summary)
         }
 
-        foreach ($refused in @(
-            @{ Name = 'unknown-name'; Arguments = ($dry + @('-DryRunFailAt', 'nonsense')); What = '-DryRunFailAt nonsense' },
-            @{ Name = 'fail-without-dry-run'; Arguments = @('-Anode', $missingAnode, '-DryRunFailAt', 'desktop'); What = '-DryRunFailAt without -DryRun' })) {
-            $run = Invoke-Child $shell.Path "$($shell.Label)-$($refused.Name)" $refused.Arguments
+        foreach ($refused in $refusals) {
+            $run = Receive-Child "$($shell.Label)-$($refused.Name)"
             Check ($run.ExitCode -ne 0 -and $run.Text -match 'DryRunFailAt' -and -not (Test-Path -LiteralPath $run.Output)) `
                 "$label $($refused.What) is refused before anything runs or is written" "exit $($run.ExitCode): $($run.Text)"
         }
 
-        $run = Invoke-Child $shell.Path "$($shell.Label)-channel" ($dry + @('-Channel', 'dev'))
+        $run = Receive-Child "$($shell.Label)-channel"
         if (Test-Common "$label -Channel dev" $run 0) {
             Check ($run.Summary.channel -eq 'dev' -and (Read-Log $run.Summary 'desktop').Contains('ANODE_CHANNEL=dev')) "$label -Channel dev: recorded, and the checks see it"
         }
@@ -222,6 +252,9 @@ try {
 } catch {
     Fail "The test itself failed: $($_.Exception.Message)"
 } finally {
+    # A child still running after a failure is waited for, so its folder can be deleted.
+    foreach ($child in @($children.Values)) { try { $null = $child.Call.EndInvoke($child.Handle) } catch { } finally { $child.Call.Dispose() } }
+    if ($pool) { $pool.Dispose() }
     Set-Environment $savedEnvironment
     if ($Keep) { Write-Host "Kept $workspace" }
     elseif (Test-Path -LiteralPath $workspace) {
