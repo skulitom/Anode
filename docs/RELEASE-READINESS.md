@@ -129,7 +129,9 @@ live check) in CI and on any PC.
   `install.ps1`'s five-second wait on a locked file, which now counts its own 200 ms sleeps instead
   of reading the clock (still five seconds for users). The check now asserts that the wait lasts five
   seconds and that the refusal names the locked `anode.exe`; before, it just waited the five seconds
-  out (about 5 s off the install check, no check removed);
+  out (about 5 s off the install check, no check removed). #145: `scripts/test-release-check.ps1`
+  starts its 16 child dry runs together, as many at once as there are processors, and checks them in
+  the same order (its run about 10 s to 6 s on four processors; no check added or removed);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
