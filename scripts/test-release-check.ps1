@@ -78,8 +78,12 @@ function Start-Child([string]$Shell, [string]$Name, [string[]]$Arguments, [strin
 function Receive-Child([string]$Name, [string]$Commit = $commit) {
     $child = $children[$Name]
     $children.Remove($Name)
-    try { $result = @($child.Call.EndInvoke($child.Handle))[0] } finally { $child.Call.Dispose() }
-    Read-Run $child.Output $result.ExitCode $result.Text $Commit
+    try {
+        $result = @($child.Call.EndInvoke($child.Handle))[0]
+        # A shell that cannot start fails in the runspace, outside the child's text: add that error to it.
+        $errors = @($child.Call.Streams.Error | ForEach-Object { "$_" })
+    } finally { $child.Call.Dispose() }
+    Read-Run $child.Output $result.ExitCode ((@($result.Text) + $errors) -join "`n") $Commit
 }
 function Invoke-Child([string]$Shell, [string]$Name, [string[]]$Arguments, [string]$Script = $releaseCheck, [string]$Commit = $commit) {
     Start-Child $Shell $Name $Arguments $Script
@@ -116,6 +120,7 @@ function Test-Common([string]$Label, $Run, [int]$ExitCode) {
 }
 
 $savedEnvironment = Get-Environment
+$savedOptionalLocks = $env:GIT_OPTIONAL_LOCKS
 try {
     $commit = Invoke-Git @('-C', $root, 'rev-parse', 'HEAD')
     $shallowCheckout = (Invoke-Git @('-C', $root, 'rev-parse', '--is-shallow-repository')) -eq 'true'
@@ -144,6 +149,9 @@ try {
     foreach ($refused in $refusals) { $cases[$refused.Name] = $refused.Arguments }
     # Each child run writes to a folder of its own, so all of them start now and the checks below read them in order.
     # Every one is received before the in-process runs set ANODE_* variables, which a child started later would inherit.
+    # git status rewrites a stale index when it can, and on Windows a git that opens the index while another renames
+    # it into place fails ("index file open failed"). The children only read it, so they skip that write.
+    $env:GIT_OPTIONAL_LOCKS = '0'
     $pool = [RunspaceFactory]::CreateRunspacePool(1, [Math]::Max(1, [Environment]::ProcessorCount))
     $pool.Open()
     foreach ($shell in $shells) { foreach ($name in $cases.Keys) { Start-Child $shell.Path "$($shell.Label)-$name" $cases[$name] } }
@@ -256,6 +264,7 @@ try {
     foreach ($child in @($children.Values)) { try { $null = $child.Call.EndInvoke($child.Handle) } catch { } finally { $child.Call.Dispose() } }
     if ($pool) { $pool.Dispose() }
     Set-Environment $savedEnvironment
+    if ($null -eq $savedOptionalLocks) { Remove-Item -LiteralPath Env:GIT_OPTIONAL_LOCKS -ErrorAction SilentlyContinue } else { $env:GIT_OPTIONAL_LOCKS = $savedOptionalLocks }
     if ($Keep) { Write-Host "Kept $workspace" }
     elseif (Test-Path -LiteralPath $workspace) {
         Remove-Item -LiteralPath $workspace -Recurse -Force
