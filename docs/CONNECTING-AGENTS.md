@@ -148,9 +148,11 @@ Starting the seat with `anode start --hidden` before connecting the agent also a
 first-call wait.
 
 Codex can also install Anode as a plugin from this repository, whose root `plugin.json` and
-`mcp.json` follow the Agent Plugins 1.0.0 format. That format has no tool timeout, so a plugin
-install keeps Codex's 60-second default: start the seat with `anode start --hidden` before the
-first call. Use one route, the plugin or `[mcp_servers.anode]`, not both.
+`mcp.json` follow the Agent Plugins 1.0.0 format. That `mcp.json` runs the bare `anode` command,
+so `anode` must be on your PATH (install.ps1's default, winget or Scoop), as for the Claude Code
+plugin. The format has no tool timeout, so a plugin install keeps Codex's 60-second default:
+start the seat with `anode start --hidden` before the first call. Use one route, the plugin or
+`[mcp_servers.anode]`, not both.
 
 You can equally write the entry by hand. Check it:
 
@@ -273,8 +275,10 @@ install location needs no user name:
 }
 ```
 
-For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. See the
-[Cursor MCP documentation](https://cursor.com/docs/mcp).
+For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
+Grok Build: `https://cursor.com/docs/mcp` redirects to
+[Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp), which still names the
+`.cursor\mcp.json` files above and `${env:NAME}` in `command` (read on 12 December 2026).
 
 ## 4. Who starts the daemon
 
