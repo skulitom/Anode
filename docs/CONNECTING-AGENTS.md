@@ -212,7 +212,10 @@ the two, not both.
 
 1. [Install Anode](INSTALL.md) and run `anode setup` once.
 2. In Claude Desktop, open **Settings > Developer > Edit Config** and add the `anode` entry above
-   under `mcpServers`, with the absolute path to `anode.exe`. The standard installer's file is
+   under `mcpServers`, with the absolute path to `anode.exe`. If you installed Anode with winget,
+   enter the path `where.exe anode.exe` prints in a new terminal
+   ([Install](INSTALL.md#other-ways-to-install)), with each `\` written as `\\`, as in the entry
+   above. With Claude Desktop's standard installer, the config file is
    `%APPDATA%\Claude\claude_desktop_config.json`. A Microsoft Store (MSIX) install may read
    `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`
    instead; if the tools do not appear, edit the file that exists there.

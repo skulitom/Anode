@@ -89,10 +89,22 @@ release's page and run it with `-Version`, as shown above.
 ## Other ways to install
 
 **winget.** `winget install skulitom.Anode` installs the release archive as a portable package and
-puts `anode` on your PATH; open a new terminal so it sees the change. Continue with the
-[one-time machine setup](#one-time-machine-setup) and [agent configuration](#configure-your-agent)
-below. Before `winget upgrade skulitom.Anode`, save work in the seat, run `anode quit | Out-Host`
-(it closes every seat application) and close MCP clients using Anode.
+puts `anode` on your PATH; open a new terminal so it sees the change. By default winget installs a
+portable package for your user under `%LOCALAPPDATA%\Microsoft\WinGet\Packages`
+(`%PROGRAMFILES%\WinGet\Packages` with `--scope machine`), and Anode's winget manifest tells winget
+to add that install folder itself to PATH. For a client that needs the absolute path to
+`anode.exe`, such as [Claude Desktop](CONNECTING-AGENTS.md#claude-desktop), run this in the new
+terminal:
+
+```powershell
+where.exe anode.exe
+```
+
+Continue with the [one-time machine setup](#one-time-machine-setup) and
+[agent configuration](#configure-your-agent) below. Before `winget upgrade skulitom.Anode`, save
+work in the seat, run `anode quit | Out-Host` (it closes every seat application) and close MCP
+clients using Anode. After the upgrade, run `where.exe anode.exe` again in a new terminal and
+update any client entry whose path it no longer prints.
 
 **Scoop.** This repository is also a Scoop bucket:
 
