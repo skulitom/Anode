@@ -25,7 +25,7 @@ lives, so you and the agent are pointed at the same seat and you always win.
 
 ## 0. Install and register
 
-[Install Anode](INSTALL.md) first. The default location is
+[Install Anode](INSTALL.md) first. install.ps1's default location is
 `%LOCALAPPDATA%\Programs\Anode`; release builds need no .NET installation.
 
 ```powershell
@@ -212,7 +212,10 @@ the two, not both.
 
 1. [Install Anode](INSTALL.md) and run `anode setup` once.
 2. In Claude Desktop, open **Settings > Developer > Edit Config** and add the `anode` entry above
-   under `mcpServers`, with the absolute path to `anode.exe`. The standard installer's file is
+   under `mcpServers`, with the absolute path to `anode.exe`. If you installed Anode with winget,
+   enter the path `where.exe anode.exe` prints in a new terminal
+   ([Install](INSTALL.md#other-ways-to-install)), with each `\` written as `\\`, as in the entry
+   above. With Claude Desktop's standard installer, the config file is
    `%APPDATA%\Claude\claude_desktop_config.json`. A Microsoft Store (MSIX) install may read
    `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json`
    instead; if the tools do not appear, edit the file that exists there.
@@ -275,7 +278,7 @@ install location needs no user name:
 }
 ```
 
-For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
+For a custom folder, winget, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
 Grok Build: `https://cursor.com/docs/mcp` redirects to
 [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp), which still names the
 `.cursor\mcp.json` files above and `${env:NAME}` in `command` (read on 12 December 2026).

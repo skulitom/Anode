@@ -157,9 +157,12 @@ live check) in CI and on any PC.
   set and correct that date, Compass B-080), #143 (`saveAs` marked for releases after 0.11.5 in
   `docs/CONNECTING-AGENTS.md` section 5, `docs/FOR-AGENTS.md` and `docs/PROTOCOL.md`, Compass B-081;
   which setup Claude Desktop's Code tab and the ChatGPT desktop app need, in
-  `docs/CONNECTING-AGENTS.md`, Compass B-078) and #146 (`docs/CONNECTING-AGENTS.md`'s Cursor section
+  `docs/CONNECTING-AGENTS.md`, Compass B-078), #146 (`docs/CONNECTING-AGENTS.md`'s Cursor section
   links Grok Build's MCP page, where Cursor's now redirects, and the Codex-plugin paragraph says
-  `anode` must be on PATH; Compass B-068).
+  `anode` must be on PATH; Compass B-068) and #149 (`docs/INSTALL.md` says where winget installs
+  Anode by default and how to print the `anode.exe` path, and `docs/CONNECTING-AGENTS.md`'s Claude
+  Desktop steps say which path a winget user enters, with section 0 and the Cursor section no longer
+  giving install.ps1's folder as everyone's; Compass B-078).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release

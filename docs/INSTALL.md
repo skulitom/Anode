@@ -89,10 +89,23 @@ release's page and run it with `-Version`, as shown above.
 ## Other ways to install
 
 **winget.** `winget install skulitom.Anode` installs the release archive as a portable package and
-puts `anode` on your PATH; open a new terminal so it sees the change. Continue with the
-[one-time machine setup](#one-time-machine-setup) and [agent configuration](#configure-your-agent)
-below. Before `winget upgrade skulitom.Anode`, save work in the seat, run `anode quit | Out-Host`
-(it closes every seat application) and close MCP clients using Anode.
+puts `anode` on your PATH; open a new terminal so it sees the change. By default winget installs a
+portable package for your user in a folder of its own under
+`%LOCALAPPDATA%\Microsoft\WinGet\Packages` (`%PROGRAMFILES%\WinGet\Packages` with `--scope machine`),
+and Anode's winget manifest has winget add that folder to PATH instead of a link. For a client
+that needs the absolute path to `anode.exe`, such as
+[Claude Desktop](CONNECTING-AGENTS.md#claude-desktop), run this in the new terminal:
+
+```powershell
+where.exe anode.exe
+```
+
+If it finds nothing, restart your terminal application or sign out and in, so it reads the
+new PATH. Continue with the [one-time machine setup](#one-time-machine-setup) and
+[agent configuration](#configure-your-agent) below. Before `winget upgrade skulitom.Anode`, save
+work in the seat, run `anode quit | Out-Host` (it closes every seat application) and close MCP
+clients using Anode. After the upgrade, run `where.exe anode.exe` again in a new terminal and
+update any client entry whose path it no longer prints.
 
 **Scoop.** This repository is also a Scoop bucket:
 
@@ -176,7 +189,8 @@ The stable executable path keeps client registrations working. Reopen the agent 
 Use `-Version` to choose a previous release with the same package format.
 Portable users should extract a fresh folder, then run its `anode configure` to update paths.
 Scoop users run `anode quit | Out-Host`, close MCP clients using Anode, then `scoop update anode`;
-winget users do the same, then `winget upgrade skulitom.Anode`.
+winget users do the same, then `winget upgrade skulitom.Anode`, and check their clients' `anode.exe`
+path as [Other ways to install](#other-ways-to-install) shows.
 
 ## Remove
 
