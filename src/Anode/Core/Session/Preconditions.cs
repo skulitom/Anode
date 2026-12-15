@@ -162,6 +162,7 @@ internal static class Preconditions
             : new Check("Virtual gamepad", CheckLevel.Warn, "ViGEm bus driver not found",
                 "Only needed for gamepad control. Install ViGEmBus from https://github.com/nefarius/ViGEmBus/releases"));
         checks.Add(ControllerIsolation());
+        checks.Add(ResidentApps.Check());
 
         uint? existing = ChildSession.TryGetId();
         bool? sessionExists = existing is { } id ? ChildSession.Exists(id) : false;

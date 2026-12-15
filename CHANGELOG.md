@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
+  account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
+  seat and signs TeamViewer out until the seat stops, and Raycast, when it opens at sign-in, starts in
+  the seat while the copy on your desktop exits. `anode doctor` now warns about both under **Apps on
+  your desktop**, `anode start` prints the note once the seat is ready, and `seat_capabilities` reports
+  it as `desktopApps`, each with its fix. Troubleshooting has a section on both. Anode only reads: it
+  never ends or reconfigures these apps.
 - **`anode configure` from a PowerShell 7 terminal.** The connector's Windows PowerShell 5.1 child
   inherited PowerShell 7's `PSModulePath` and could not find `Get-FileHash`, so configure stopped
   while installing the agent skill, before registering the next client. The child now builds its

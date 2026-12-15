@@ -400,6 +400,29 @@ Everything in your `Run` key and Startup folder launches when the seat signs in,
 your account signing in. Nothing is broken; it is what a second sign-in means. Remove what you do not
 want from startup, or stop the seat when you are not using it.
 
+### Starting a seat signs an app out or closes it on your desktop
+
+A seat is your account signing in a second time, and some apps react to that even when nothing is
+opened in the seat. `anode doctor` warns under **Apps on your desktop** when it finds a known case,
+`anode start` prints the same note once the seat is ready, and `seat_capabilities` reports it as
+`desktopApps`. Anode never ends or reconfigures these apps itself. Reported cases
+([#150](https://github.com/skulitom/Anode/issues/150)):
+
+- **TeamViewer.** Its service follows the newest session: when the seat signs in, the service makes
+  the seat its active session and starts a second `TeamViewer.exe` there, and TeamViewer on your
+  desktop shows "Sign in to TeamViewer" with no ID. Signing in again on your desktop stalls while
+  the seat runs, and closing TeamViewer in the seat does not bring it back. Stop the seat
+  (`anode stop`, or `seat_stop`): the service returns to your session and the client signs in again
+  by itself, in seconds. If you need TeamViewer and a seat at the same time, there is no setting in
+  Anode that avoids this; keep seats short.
+- **Raycast**, when it opens at sign-in. `Raycast.StartupLauncher` and `Raycast` start in the seat, and
+  Raycast on your desktop exits. End both in the seat (`anode ps kill <pid>`, or `seat_kill_process`),
+  then start Raycast again on your desktop; it keeps running while the seat stays up.
+
+Other apps that keep one instance per account, or one service per machine that picks a session, can
+behave the same way. If you find one, please [open an issue](https://github.com/skulitom/Anode/issues)
+so it can be listed here and detected.
+
 ### My real pointer jumps while something runs in the seat
 
 Games built on SDL (Half-Life, most Source and indie titles) call `SetCursorPos` whenever they enter

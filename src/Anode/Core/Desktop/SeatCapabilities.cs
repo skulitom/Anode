@@ -12,6 +12,9 @@ internal static class SeatCapabilities
         var display = Display.SeatDisplay.Measure();
         var capture = new JsonObject { ["tested"] = probeCapture, ["available"] = null };
         string? inputWarning = WindowAccess.InputBlockReason();
+        string? appsWarning;
+        try { appsWarning = ResidentApps.Warning(ResidentApps.Probe(System.Diagnostics.Process.GetCurrentProcess().SessionId)); }
+        catch { appsWarning = null; }
         if (probeCapture)
         {
             try
@@ -30,6 +33,7 @@ internal static class SeatCapabilities
             ["screen"] = display.ToJson(), ["capture"] = capture,
             ["input"] = new JsonObject { ["deliveryVerified"] = false, ["knownBlocker"] = inputWarning is not null, ["warning"] = inputWarning },
             ["audio"] = Audio.SeatAudio.Availability(),
+            ["desktopApps"] = new JsonObject { ["knownConflict"] = appsWarning is not null, ["warning"] = appsWarning },
             ["supported"] = new JsonArray("window discovery", "UI Automation", "control actions", "UI waits", "mouse and keyboard", "command output and jobs",
                 "display changes"),
             ["limitations"] = new JsonArray("App accessibility varies; custom canvases need screenshots and input.",
@@ -41,6 +45,7 @@ internal static class SeatCapabilities
                 + (probeCapture ? $"Capture {(capture["available"]!.GetValue<bool>() ? "available" : "unavailable: " + capture["error"])}. " : "Capture not tested. ")
                 + "Window/control inspection, UI waits and command jobs are supported. App accessibility varies; files and ports are shared."
                 + (inputWarning is null ? " Input delivery requires an app-specific check." : "\n" + inputWarning)
+                + (appsWarning is null ? "" : "\n" + appsWarning)
         };
     }
 }
