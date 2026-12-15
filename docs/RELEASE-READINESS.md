@@ -161,7 +161,8 @@ live check) in CI and on any PC.
   links Grok Build's MCP page, where Cursor's now redirects, and the Codex-plugin paragraph says
   `anode` must be on PATH; Compass B-068) and #149 (`docs/INSTALL.md` says where winget installs
   Anode by default and how to print the `anode.exe` path, and `docs/CONNECTING-AGENTS.md`'s Claude
-  Desktop steps say which path a winget user enters; Compass B-078).
+  Desktop steps say which path a winget user enters, with section 0 and the Cursor section no longer
+  giving install.ps1's folder as everyone's; Compass B-078).
 
 No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
 argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release

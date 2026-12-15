@@ -25,7 +25,7 @@ lives, so you and the agent are pointed at the same seat and you always win.
 
 ## 0. Install and register
 
-[Install Anode](INSTALL.md) first. The default location is
+[Install Anode](INSTALL.md) first. install.ps1's default location is
 `%LOCALAPPDATA%\Programs\Anode`; release builds need no .NET installation.
 
 ```powershell
@@ -278,7 +278,7 @@ install location needs no user name:
 }
 ```
 
-For a custom folder, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
+For a custom folder, winget, Scoop or a portable copy, use that `anode.exe` path instead. Cursor is now
 Grok Build: `https://cursor.com/docs/mcp` redirects to
 [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp), which still names the
 `.cursor\mcp.json` files above and `${env:NAME}` in `command` (read on 12 December 2026).
