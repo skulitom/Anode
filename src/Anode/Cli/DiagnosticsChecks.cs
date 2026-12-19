@@ -621,6 +621,37 @@ internal static class DiagnosticsChecks
             + "automatic sign-in (cause first) and a disconnect while connecting name it only while it is set; later disconnects never do; no live seat";
     }
 
+    public static string ResidentAppConflicts()
+    {
+        var none = new ResidentApps.Found(false, false);
+        var clean = ResidentApps.Check(none);
+        Require(clean.State == CheckLevel.Pass && clean.Fix is null && ResidentApps.Warning(none) is null,
+            "doctor reported a known app conflict on a machine without one");
+        Require(clean.Name.Length <= 23, "doctor's desktop apps row no longer fits its column");
+
+        var teamViewer = ResidentApps.Check(new ResidentApps.Found(true, false));
+        Require(teamViewer.State == CheckLevel.Warn && teamViewer.Detail.Contains("TeamViewer") && !teamViewer.Detail.Contains("Raycast")
+            && teamViewer.Fix?.Contains("anode stop") == true && teamViewer.Fix.Contains(ResidentApps.Help),
+            "doctor's TeamViewer warning lost its cause, its fix (stop the seat) or its help: " + teamViewer.Detail + " | " + teamViewer.Fix);
+
+        var raycast = ResidentApps.Check(new ResidentApps.Found(false, true));
+        Require(raycast.State == CheckLevel.Warn && raycast.Detail.Contains("Raycast") && !raycast.Detail.Contains("TeamViewer")
+            && raycast.Fix?.Contains("Raycast.StartupLauncher") == true && !raycast.Fix.Contains("anode stop"),
+            "doctor's Raycast warning lost its fix or named TeamViewer's: " + raycast.Fix);
+
+        string? both = ResidentApps.Warning(new ResidentApps.Found(true, true));
+        Require(both?.Contains("TeamViewer") == true && both.Contains("Raycast") && both.EndsWith(ResidentApps.Help, StringComparison.Ordinal),
+            "the start note for both apps is incomplete: " + both);
+
+        var unreadable = ResidentApps.Row(() => throw new UnauthorizedAccessException("denied"));
+        Require(unreadable.State == CheckLevel.Pass && unreadable.Detail.Contains("denied"),
+            "a probe that could not read the machine was reported as a problem: " + unreadable.Detail);
+        Require(!Preconditions.AnyFailed(new[] { ResidentApps.Check(new ResidentApps.Found(true, true)) }),
+            "a known app conflict blocked the seat instead of warning");
+        return "doctor warns, never fails, for TeamViewer's service and a running Raycast, each with its own fix and the help link; "
+            + "a clean machine and an unreadable probe pass; no live seat";
+    }
+
     public static string RdpExtendedReasons()
     {
         foreach (int reason in new[] { 15, 16, 17, 18, 23, 24 })

@@ -329,7 +329,8 @@ flowchart LR
 - Files, accounts, network ports and application singletons are shared. Steam games run in the seat
   using the Steam client on your desktop, which stays there, without the overlay or Steam Input; other
   single-instance apps may already belong to your main session. Use separate browser profiles for
-  browser testing.
+  browser testing. A seat is a second sign-in, so some apps on your desktop react to it: TeamViewer
+  signs out until the seat stops, and Raycast exits ([known cases](docs/TROUBLESHOOTING.md#starting-a-seat-signs-an-app-out-or-closes-it-on-your-desktop)).
 - Capture and input depend on Windows and the application. Use `anode capabilities` to check;
   a connected seat alone does not prove screenshots or input work.
 - Protected video and exclusive fullscreen may not capture. Without [HidHide](https://github.com/nefarius/HidHide/releases),

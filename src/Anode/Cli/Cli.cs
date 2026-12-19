@@ -399,8 +399,20 @@ internal static partial class Cli
             Console.WriteLine("Anode started. Waiting for the seat...");
             var status = await SeatStartup.WaitAsync(client);
             Console.WriteLine($"Seat ready in session {status.Int("session")}.");
+            if (ResidentAppsNote(status.Int("session")) is { } note) Console.WriteLine("Note: " + note);
             return 0;
         }
+    }
+
+    /// <summary>The known-app warning for a seat just started: Raycast's copy may be on either side of the sign-in by now.</summary>
+    private static string? ResidentAppsNote(int? seatSession)
+    {
+        try
+        {
+            int desktop = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+            return ResidentApps.Warning(seatSession is int seat ? ResidentApps.Probe(desktop, seat) : ResidentApps.Probe(desktop));
+        }
+        catch { return null; }
     }
 
     private static string DidNotStart() =>
