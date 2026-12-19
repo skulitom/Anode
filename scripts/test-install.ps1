@@ -205,16 +205,6 @@ Write-Output 'connector-output-ok'
     } finally { Remove-Item -LiteralPath Function:\Copy-Item }
     Write-Host '[ok] failed update rolls back replaced files'
 
-    # The connector checks run the downloaded copy, so check here that the updated and rolled-back installation is
-    # the same: every file the installer manages matches the downloaded one (README.md is the rollback case's own),
-    # and anode.exe runs, as the connector checks run it.
-    $managed = (Get-Content -LiteralPath (Join-Path $installation '.anode-install.json') -Raw | ConvertFrom-Json).files
-    foreach ($relative in @($managed | Where-Object { $_ -notin @('README.md', 'anode.exe') })) {
-        Assert ((Get-FileHash -LiteralPath (Join-Path $installation $relative)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $downloaded $relative)).Hash) "The update or its rollback changed $relative."
-    }
-    Assert ((& $exe version | Out-String).Trim() -ceq $version -and $LASTEXITCODE -eq 0) 'The updated and rolled-back anode.exe does not run.'
-    Write-Host "[ok] the updated and rolled-back installation runs and matches a fresh one ($(@($managed).Count) files)"
-
     $unmanaged = Join-Path $workspace 'unmanaged'
     $null = New-Item -ItemType Directory -Path $unmanaged
     Set-Content -LiteralPath (Join-Path $unmanaged 'keep.txt') -Value 'keep'
@@ -231,6 +221,17 @@ Write-Output 'connector-output-ok'
     Set-Content -LiteralPath $unsafeHash -Value ((Get-FileHash -LiteralPath $unsafeZip).Hash + '  unsafe.zip')
     Expect-Failure { & $installer -PackagePath $unsafeZip -ChecksumPath $unsafeHash -InstallDirectory $installation -NoPath -NoShortcut -RegistrationKey $registration } 'Unsafe archive path'
     Write-Host '[ok] archive traversal rejected'
+
+    # The connector checks run the downloaded copy, so check that the installation the cases above updated, rolled
+    # back and refused to change is the same: it has every file of the downloaded copy, byte for byte (README.md is
+    # the rollback case's own), and its anode.exe runs, as the connector checks run it.
+    # -Name gives paths relative to the folder; FullName can spell an 8.3 TEMP (RUNNER~1) out in full.
+    $fresh = @(Get-ChildItem -LiteralPath $downloaded -Recurse -File -Name | Where-Object { $_ -notin @('README.md', 'anode.exe', '.anode-install.json') })
+    foreach ($relative in $fresh) {
+        Assert ((Get-FileHash -LiteralPath (Join-Path $installation $relative)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $downloaded $relative)).Hash) "The update or its rollback changed $relative."
+    }
+    Assert ((& $exe version | Out-String).Trim() -ceq $version -and $LASTEXITCODE -eq 0) 'The updated and rolled-back anode.exe does not run.'
+    Write-Host "[ok] the updated and rolled-back installation runs and matches a fresh one ($($fresh.Count + 1) files)"
 
     $connectorChecks.WaitForExit()
     Write-Host $stdout.GetAwaiter().GetResult()
