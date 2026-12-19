@@ -138,9 +138,9 @@ live check) in CI and on any PC.
   the same order (its run about 10 s to 6 s on four processors; no check added or removed). #152:
   `scripts/test-install.ps1` runs its connector checks on the copy its download case installs, while
   the update, refusal and rollback cases run, instead of afterwards on the rolled-back installation;
-  a new check says what they showed by running that installation: it has every file of the downloaded
-  copy byte for byte, and its `anode.exe` runs (its run about 10 s to 8 s on four processors; no
-  check removed);
+  a new check says what they showed by running that installation: its files match the downloaded
+  copy's byte for byte (all but `README.md`, which the rollback case writes, and `anode.exe`, which
+  it runs instead) (its run about 10 s to 8 s on four processors; no check removed);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
