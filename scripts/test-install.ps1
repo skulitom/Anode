@@ -90,56 +90,6 @@ Write-Output 'connector-output-ok'
     } finally { [IO.File]::WriteAllText($sidecar, $sidecarText) }
     Write-Host '[ok] install, executable and configure argument validation'
 
-    # Exercise the download path with local assets; no network access.
-    # Globals: the mocks run inside install.ps1, whose $Version parameter hides this script's $version.
-    $global:AnodeTestAssets = $ArchiveDirectory
-    $global:AnodeTestTag = 'v' + $version.Substring(6)
-    function Invoke-RestMethod {
-        param([string]$Uri, [hashtable]$Headers, [int]$TimeoutSec)
-        [pscustomobject]@{ tag_name = $global:AnodeTestTag; assets = @('anode-windows-x64.zip', 'SHA256SUMS' | ForEach-Object {
-            [pscustomobject]@{ name = $_; size = (Get-Item -LiteralPath (Join-Path $global:AnodeTestAssets $_)).Length
-                browser_download_url = "https://github.com/skulitom/Anode/releases/download/$global:AnodeTestTag/$_" } }) }
-    }
-    function Invoke-WebRequest {
-        param([switch]$UseBasicParsing, [Uri]$Uri, [string]$OutFile, [int]$TimeoutSec)
-        if ($ProgressPreference -ne 'SilentlyContinue') { throw 'Download progress was not suppressed.' }
-        Microsoft.PowerShell.Management\Copy-Item -LiteralPath (Join-Path $global:AnodeTestAssets ([IO.Path]::GetFileName($Uri.AbsolutePath))) -Destination $OutFile
-    }
-    try {
-        # A space in the folder name: the connector checks below run this copy.
-        $downloaded = Join-Path $workspace 'Downloaded Anode'
-        $skippedMenu = Join-Path $workspace 'Skipped Start Menu'
-        $downloadOutput = @(& $installer -InstallDirectory $downloaded -NoPath -NoShortcut -StartMenuDirectory $skippedMenu -RegistrationKey '' 6>&1 | ForEach-Object { "$_" }) -join "`n"
-    } finally { Remove-Item -LiteralPath Function:\Invoke-RestMethod, Function:\Invoke-WebRequest }
-    Assert ($downloadOutput -match 'Downloading v\d+\.\d+\.\d+/anode-windows-x64\.zip \(\d+ MB\)' -and
-        (Test-Path -LiteralPath (Join-Path $downloaded 'anode.exe'))) "Release download path failed: $downloadOutput"
-    Assert (-not (Test-Path -LiteralPath $skippedMenu) -and -not $downloadOutput.Contains('Start menu')) '-NoShortcut still touched the Start menu.'
-    Assert (-not $downloadOutput.Contains('Installed apps')) "-RegistrationKey '' still registered the installation."
-    Write-Host '[ok] release download path without progress redraws; -NoShortcut adds no shortcut'
-
-    # A separate process owns fake client homes and fake CLIs. No real client is invoked.
-    # It runs the downloaded copy, which nothing else touches, while the installer cases below change the first one.
-    $clientRoot = Join-Path $workspace 'clients'
-    $null = New-Item -ItemType Directory -Path $clientRoot
-    $start = New-Object Diagnostics.ProcessStartInfo
-    $start.FileName = Join-Path $PSHOME 'powershell.exe'
-    if (-not (Test-Path -LiteralPath $start.FileName)) { $start.FileName = 'powershell.exe' }
-    $script = Join-Path $PSScriptRoot 'test-connect-agents.ps1'
-    $start.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $script + '" -Anode "' + (Join-Path $downloaded 'anode.exe') + '"'
-    $start.UseShellExecute = $false
-    $start.CreateNoWindow = $true
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    # PowerShell 7's module folders hide 5.1's Get-FileHash; let 5.1 build its own module path.
-    $start.EnvironmentVariables.Remove('PSModulePath')
-    $start.EnvironmentVariables['CODEX_HOME'] = Join-Path $clientRoot 'codex'
-    $start.EnvironmentVariables['CLAUDE_CONFIG_DIR'] = Join-Path $clientRoot 'claude'
-    $start.EnvironmentVariables['ANODE_TEST_CLIENT_ROOT'] = $clientRoot
-    $start.EnvironmentVariables['USERPROFILE'] = Join-Path $clientRoot 'profile'
-    $connectorChecks = [Diagnostics.Process]::Start($start)
-    $stdout = $connectorChecks.StandardOutput.ReadToEndAsync()
-    $stderr = $connectorChecks.StandardError.ReadToEndAsync()
-
     $sentinel = Join-Path $installation 'user-note.txt'
     Set-Content -LiteralPath $sentinel -Value 'keep this'
     $updateOutput = @(& $installer -PackagePath $package -ChecksumPath $checksums -InstallDirectory $installation -NoPath -StartMenuDirectory $startMenu -RegistrationKey $registration 6>&1 | ForEach-Object { "$_" }) -join "`n"
@@ -205,6 +155,30 @@ Write-Output 'connector-output-ok'
     } finally { Remove-Item -LiteralPath Function:\Copy-Item }
     Write-Host '[ok] failed update rolls back replaced files'
 
+    # A separate process owns fake client homes and fake CLIs. No real client is invoked.
+    # It runs the updated and rolled-back installation while the cases up to the uninstall, which never write to
+    # that folder, run here; its result is read before the uninstall.
+    $clientRoot = Join-Path $workspace 'clients'
+    $null = New-Item -ItemType Directory -Path $clientRoot
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = Join-Path $PSHOME 'powershell.exe'
+    if (-not (Test-Path -LiteralPath $start.FileName)) { $start.FileName = 'powershell.exe' }
+    $script = Join-Path $PSScriptRoot 'test-connect-agents.ps1'
+    $start.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $script + '" -Anode "' + $exe + '"'
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    # PowerShell 7's module folders hide 5.1's Get-FileHash; let 5.1 build its own module path.
+    $start.EnvironmentVariables.Remove('PSModulePath')
+    $start.EnvironmentVariables['CODEX_HOME'] = Join-Path $clientRoot 'codex'
+    $start.EnvironmentVariables['CLAUDE_CONFIG_DIR'] = Join-Path $clientRoot 'claude'
+    $start.EnvironmentVariables['ANODE_TEST_CLIENT_ROOT'] = $clientRoot
+    $start.EnvironmentVariables['USERPROFILE'] = Join-Path $clientRoot 'profile'
+    $connectorChecks = [Diagnostics.Process]::Start($start)
+    $stdout = $connectorChecks.StandardOutput.ReadToEndAsync()
+    $stderr = $connectorChecks.StandardError.ReadToEndAsync()
+
     $unmanaged = Join-Path $workspace 'unmanaged'
     $null = New-Item -ItemType Directory -Path $unmanaged
     Set-Content -LiteralPath (Join-Path $unmanaged 'keep.txt') -Value 'keep'
@@ -221,6 +195,32 @@ Write-Output 'connector-output-ok'
     Set-Content -LiteralPath $unsafeHash -Value ((Get-FileHash -LiteralPath $unsafeZip).Hash + '  unsafe.zip')
     Expect-Failure { & $installer -PackagePath $unsafeZip -ChecksumPath $unsafeHash -InstallDirectory $installation -NoPath -NoShortcut -RegistrationKey $registration } 'Unsafe archive path'
     Write-Host '[ok] archive traversal rejected'
+
+    # Exercise the download path with local assets; no network access.
+    # Globals: the mocks run inside install.ps1, whose $Version parameter hides this script's $version.
+    $global:AnodeTestAssets = $ArchiveDirectory
+    $global:AnodeTestTag = 'v' + $version.Substring(6)
+    function Invoke-RestMethod {
+        param([string]$Uri, [hashtable]$Headers, [int]$TimeoutSec)
+        [pscustomobject]@{ tag_name = $global:AnodeTestTag; assets = @('anode-windows-x64.zip', 'SHA256SUMS' | ForEach-Object {
+            [pscustomobject]@{ name = $_; size = (Get-Item -LiteralPath (Join-Path $global:AnodeTestAssets $_)).Length
+                browser_download_url = "https://github.com/skulitom/Anode/releases/download/$global:AnodeTestTag/$_" } }) }
+    }
+    function Invoke-WebRequest {
+        param([switch]$UseBasicParsing, [Uri]$Uri, [string]$OutFile, [int]$TimeoutSec)
+        if ($ProgressPreference -ne 'SilentlyContinue') { throw 'Download progress was not suppressed.' }
+        Microsoft.PowerShell.Management\Copy-Item -LiteralPath (Join-Path $global:AnodeTestAssets ([IO.Path]::GetFileName($Uri.AbsolutePath))) -Destination $OutFile
+    }
+    try {
+        $downloaded = Join-Path $workspace 'downloaded'
+        $skippedMenu = Join-Path $workspace 'Skipped Start Menu'
+        $downloadOutput = @(& $installer -InstallDirectory $downloaded -NoPath -NoShortcut -StartMenuDirectory $skippedMenu -RegistrationKey '' 6>&1 | ForEach-Object { "$_" }) -join "`n"
+    } finally { Remove-Item -LiteralPath Function:\Invoke-RestMethod, Function:\Invoke-WebRequest }
+    Assert ($downloadOutput -match 'Downloading v\d+\.\d+\.\d+/anode-windows-x64\.zip \(\d+ MB\)' -and
+        (Test-Path -LiteralPath (Join-Path $downloaded 'anode.exe'))) "Release download path failed: $downloadOutput"
+    Assert (-not (Test-Path -LiteralPath $skippedMenu) -and -not $downloadOutput.Contains('Start menu')) '-NoShortcut still touched the Start menu.'
+    Assert (-not $downloadOutput.Contains('Installed apps')) "-RegistrationKey '' still registered the installation."
+    Write-Host '[ok] release download path without progress redraws; -NoShortcut adds no shortcut'
 
     $connectorChecks.WaitForExit()
     Write-Host $stdout.GetAwaiter().GetResult()
