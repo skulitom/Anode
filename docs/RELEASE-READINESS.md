@@ -136,9 +136,10 @@ live check) in CI and on any PC.
   out (about 5 s off the install check, no check removed). #145: `scripts/test-release-check.ps1`
   starts its 16 child dry runs together, as many at once as there are processors, and checks them in
   the same order (its run about 10 s to 6 s on four processors; no check added or removed). #152:
-  `scripts/test-install.ps1` starts its connector checks on the updated and rolled-back installation
-  as soon as the rollback case ends, and runs the unmanaged-folder, traversal and download cases,
-  which never write to that folder, while they run (no check added or removed);
+  `scripts/test-install.ps1` runs its connector checks on the copy its download case installs, while
+  the update, refusal and rollback cases run, instead of afterwards on the rolled-back installation;
+  a new check says what they showed by running that installation: its files match the downloaded
+  copy's and its `anode.exe` runs (its run about 10 s to 8 s on four processors; no check removed);
 - docs: #120 (0.11.5's live validation record), #121 (the README and `docs/COMPARISON.md`: Slipwing
   and Sidehand in "When to use which"), #127 (`README.zh-CN.md`, a Chinese README that
   `scripts/check-docs.ps1` checks too, and the README's first screen says when the seat is hidden;
