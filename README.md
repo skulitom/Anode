@@ -4,6 +4,8 @@ English · [简体中文](https://github.com/skulitom/Anode/blob/main/README.zh-
 
 <!-- mcp-name: io.github.skulitom/anode -->
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-skulitom-anode-d83c777e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-skulitom-anode-d83c777e)
+
 **Computer-use agents that drive your Windows desktop can take over your mouse and keyboard; Anode gives them their own desktop instead.**
 Anode is a Windows MCP server and CLI for background computer use, isolated GUI testing and UI automation. Claude Code,
 Codex or another local (stdio) MCP client gets a separate interactive Windows session with its own screen, pointer and
