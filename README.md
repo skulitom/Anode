@@ -66,6 +66,7 @@ cut, and the nine clicks, which took 0.4 s, are shown four times slower.</sub>
   synthetic input is blocked in them, and Agent Workspace is still a private preview. How to register Anode with
   Codex instead, and when a VM, Windows Sandbox or MXC is still the better choice: [Background computer use on Windows without a VM](https://skulitom.github.io/Anode/compare/background-computer-use-windows-without-vm/)
   (checked 19 November 2026; Codex, Orca and MXC read from their docs, not run by us).
+  Adding Anode to Orca: [steps from Orca's docs](docs/CONNECTING-AGENTS.md#orca) (21 December 2026, not tried by us).
 
 ## Install in 3 commands
 

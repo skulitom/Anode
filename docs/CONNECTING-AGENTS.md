@@ -2,7 +2,7 @@
 
 Anode speaks the Model Context Protocol on stdin and stdout. Any MCP client can hold a seat; this
 page covers Claude Code and Codex CLI, which `anode configure` registers for you, then Claude
-Desktop, VS Code, Cursor and the generic form.
+Desktop, VS Code, Cursor, Orca and the generic form.
 
 The shape is the same for all of them. **The agent runs in your session and the seat is one of its
 tools.** It does not run inside the seat. Anode's tools act in the seat, not on your desktop, and
@@ -172,6 +172,17 @@ steps for the app's own form (**Settings > MCP servers > Add server**) set no ti
 already lists `anode`, make its `[mcp_servers.anode]` table match the one above rather than adding
 a second, which TOML rejects. This does not cover the app's WSL agent.
 
+The app's own Computer Use and Skydive work on your desktop, and registering Anode does not change
+that. By OpenAI's docs, Computer Use on Windows takes over the pointer and the foreground of the
+active desktop and can't run in the background of the session you are using
+([Computer Use](https://learn.chatgpt.com/docs/computer-use)). Skydive, on Windows 10 version 2004
+or later, watches your screen and clicks and types in your apps; moving your mouse, or typing in
+another app, takes control back ([Skydive](https://learn.chatgpt.com/docs/features/skydive); both
+read on 21 December 2026). Anode adds a second place for GUI work beside them: through the `seat_*`
+tools, Codex works in the seat, a separate Windows session with its own screen, pointer and keyboard
+focus, and `anode show` opens the viewer when you want to watch. There is one seat per PC at a time,
+and agents take turns in it.
+
 Direct Anode work through the `seat_*` tools. Other browser or computer-use tools may target a
 different session; connecting this server does not redirect them into the seat.
 
@@ -282,6 +293,32 @@ For a custom folder, winget, Scoop or a portable copy, use that `anode.exe` path
 Grok Build: `https://cursor.com/docs/mcp` redirects to
 [Grok Build's MCP page](https://docs.grok.com/build/agents-window/mcp), which still names the
 `.cursor\mcp.json` files above and `${env:NAME}` in `command` (read on 12 December 2026).
+
+### Orca
+
+[Orca](https://orca.dev) (`stablyai/orca`) runs agents such as Claude Code and Codex and keeps one
+list of MCP servers for each computer they run on; by default, new agent sessions there get every
+server on it. The Orca steps below come from
+[Orca's MCP servers page](https://orca.dev/docs/agents/mcp-servers), read on 21 December 2026 at
+commit `913c1a7`. **We have not tried them**, and they do not cover agents Orca runs in WSL.
+
+1. On the Windows PC that runs the agents, [install Anode](INSTALL.md) and run `anode setup` once.
+2. In Orca, open **Settings > MCP servers** and pick that PC in the host picker.
+3. Choose **Add a server > Custom server**, paste the `mcpServers` entry from the top of this
+   section with the absolute path to your `anode.exe`, and choose **Add**.
+4. Run `anode start --hidden | Out-Host` before the first request. Orca's page names no tool
+   timeout, and a cold seat can take longer to sign in than Codex's default 60 seconds.
+5. Start a new agent session: a terminal agent that is already running keeps the servers it started
+   with.
+
+If you ran `anode configure`, Claude Code and Codex already have Anode in their own settings, and
+Orca lists it under **In your agents**. Use that entry or Orca's list, not both.
+
+Leave **Advanced > Share one process across agents** off for Anode. Anode gives each `anode mcp`
+process one identity and one desktop lease, so agents that share a process would act as one instead
+of taking turns. An Orca bot gets the server only when you turn on **Your MCP servers** in its
+**Tools**. However many agents or bots Orca runs, they share one seat per PC and
+[take turns in it](MULTI-AGENT.md). Anode does not change Orca's own `orca computer` commands.
 
 ## 4. Who starts the daemon
 
