@@ -326,8 +326,8 @@ act as one instead of taking turns.
 
 An Orca bot gets the servers on Orca's list only when you turn on **Your MCP servers** in its
 **Tools**, which is off by default. That switch does not cover an entry in Claude Code's or Codex's
-own settings, such as the one `anode configure` writes: by the same code, a bot that runs on that
-agent inherits it.
+own settings, such as the one `anode configure` writes: by Orca's code at commit `913c1a7`, a bot
+that runs on that agent inherits it.
 
 However many agents or bots Orca runs, they share one seat per PC and
 [take turns in it](MULTI-AGENT.md). Anode does not change Orca's own `orca computer` commands.
