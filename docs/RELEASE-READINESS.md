@@ -114,9 +114,11 @@ live check) in CI and on any PC.
   `Get-FileHash` missing (Compass B-082). The Windows PowerShell 5.1 connector child builds its own
   module path instead of inheriting `PSModulePath`; `scripts/test-install.ps1` does the same for
   its connector checks. The existing "CLI argument checks" quick check covers the child start;
-- dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to **11.0.0** for `anode
+- dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to 11.0.0 for `anode
   setup`'s Remote Desktop service handling, from Dependabot #106; it brings
-  System.Diagnostics.EventLog 11.0.0 in place of the runtime's own copy);
+  System.Diagnostics.EventLog in place of the runtime's own copy), then both to **11.0.1** (from
+  Dependabot #148) and NAudio.Wasapi 3.3.0 to **3.4.0** for seat audio, with NAudio.Core 3.4.0 (from
+  Dependabot #155);
 - packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
   [release process](../CONTRIBUTING.md#release-process));
 - tests: #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
@@ -206,10 +208,13 @@ release does not include it. Not run yet.
   live check takes no screenshot with `saveAs`.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
-- ServiceController 11.0.0 runs only in `anode setup`'s Remote Desktop service steps, which need
-  administrator rights and are not part of the live check. EventLog 11.0.0 is read only when a seat
+- ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need
+  administrator rights and are not part of the live check. EventLog 11.0.1 is read only when a seat
   fails to connect (the RDP client's event 226); the quick checks cover how a failure is described
   from given event data, not the read itself, and the live check does not make a seat fail.
+- NAudio 3.4.0 is covered by the quick checks' WAV clips and the audio protocol with an injected
+  renderer. Its `WasapiPlayer.Dispose()` now waits for the playback thread after a clip ends on its
+  own; real seat audio (`seat_audio_listen`, `seat_audio_play`) is not part of the live check.
 - The skill inside 0.11.6 (`anode_guide`, and the copy `anode configure` installs) names 0.11.5's
   installer, as #123 pinned it. Its install steps matter only on a PC without Anode. The
   repository's skill moves to 0.11.6 after the release (step 7).
