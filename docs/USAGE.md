@@ -433,7 +433,9 @@ More in [docs/ARCHITECTURE.md](ARCHITECTURE.md) and [docs/PROTOCOL.md](PROTOCOL.
 - **Apps that refuse to run twice** (browsers with the same profile, Office) will not run in both
   sessions at once. Browsers work if you give the seat its own profile directory.
 - **Startup programs run in the seat too.** Anything in your Run key or Startup folder launches when
-  the seat signs in, which can mean two copies of a tray app.
+  the seat signs in, which can mean two copies of a tray app. A few apps react on your desktop instead: TeamViewer
+  signs out there until the seat stops, and Raycast exits there. `anode doctor` warns about both; see
+  [Troubleshooting](TROUBLESHOOTING.md#starting-a-seat-signs-an-app-out-or-closes-it-on-your-desktop).
 - **PIN sign-in.** If automatic seat sign-in fails after PIN/Windows Hello login, press **Sign in…**
   in the viewer header or the tray menu (or start Anode with `anode start --sign-in`). Windows asks
   for credentials while your current desktop stays signed in. Anode does not retrieve or save the
