@@ -293,7 +293,7 @@ Every `lease` action needs an agent ID; `renew` and `release` also need the toke
 | `anode inspect <windowId> [--html file] [--image file] [--json]` | *Lease.* Read a window's controls. Limits: `--max-elements N` (1-500), `--max-depth N` (0-20), `--max-text N` (0-20000), `--offscreen`. |
 | `anode window <windowId> <action>` | *Lease.* `focus`, `raise`, `restore`, `maximize`, `minimize`, `close`, or `move` with `--x N --y N --width N --height N`. |
 | `anode element <snapshotId> <elementId> <action>` | *Lease.* `invoke`, `focus`, `set_value --value text`, `toggle`, `select`, `expand`, `collapse`, `scroll_into_view`, `scroll --direction up\|down\|left\|right [--amount small\|large]` or `set_range --number N`. |
-| `anode wait <windowId> [selectors] [--state S] [--wait MS] [--json]` | *Lease.* Wait for a control. Selectors `--automation-id`, `--name`, `--role` and `--text` combine; give at least one. `--state` is `exists` (default), `missing`, `enabled` or `disabled`; `missing` cannot use `--text`. Waits up to 30000 ms (default 10000) and exits 3 when unmatched. |
+| `anode wait <windowId> [selectors] [--state S] [--wait MS] [--match] [--json]` | *Lease.* Wait for a control. Selectors `--automation-id`, `--name`, `--role` and `--text` combine; give at least one. `--state` is `exists` (default), `missing`, `enabled` or `disabled`; `missing` cannot use `--text`. Waits up to 30000 ms (default 10000) and exits 3 when unmatched. `--match` prints only the matching controls instead of the whole window. |
 
 ### Drive the seat
 

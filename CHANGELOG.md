@@ -28,6 +28,18 @@
   `screenshots` folder, beside `anode.log`, and the reply gives the file's full path and SHA-256
   beside the picture, so a screenshot outlives the agent session. Paths, device names and existing
   files are refused before anything runs. Without `saveAs` nothing changes. The CLI's `anode shot <file>` already wrote files.
+- **An agent that paused carries on without a failed call.** After a pause longer than its lease, an
+  agent's next desktop call was refused with "The desktop lease is absent or expired", even with the
+  desktop free. The MCP server now takes a free desktop again, for the lifetime the agent had asked
+  for, runs the call once and says that it took a new lease. Pointer, keyboard and gamepad input
+  still waits until the agent looks at the desktop, and a desktop another agent has taken stays
+  theirs. Releasing a lease that had already ended now succeeds.
+- **`seat_wait` can return just the control it waited for.** A match returned every control in the
+  window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
+  `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
+  act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **What to quit when another Anode has the seat.** The refusal now says that stopping the other
+  Anode's seat is not enough, and that quitting it (**Quit Anode** in its tray menu) is.
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.
   They now answer that it had already exited (`"alreadyExited": true`), and nothing is logged as

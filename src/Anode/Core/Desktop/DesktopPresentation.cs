@@ -61,6 +61,9 @@ internal static class DesktopPresentation
                 if (node.Str("text") is { Length: > 0 } content) text.AppendLine("    text: " + Line(content));
                 if (node.Str("selectedText") is { Length: > 0 } selected) text.AppendLine("    selected: " + Line(selected));
             }
+            if (result.Int("omittedMatches") is int more) text.AppendLine($"{more} more matching control(s) left out; add a selector to narrow the wait.");
+            if (result.Int("omittedElements") is > 0 and int omitted)
+                text.AppendLine($"Matching controls only; {omitted} other(s) in this window left out. Call seat_observe to see them.");
             if (result.Bool("truncated") == true) text.AppendLine("Tree truncated; adjust maxElements/maxDepth or inspect a smaller window.");
             if (result.Int("skippedRepeats") is int repeats)
                 text.AppendLine($"Skipped {repeats} control(s) the app listed again elsewhere in this window's tree; each is shown once.");

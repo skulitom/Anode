@@ -21,6 +21,23 @@ file; the README now comes in Chinese too. There are still 41 tools.
   `screenshots` folder, beside `anode.log`; the reply gives the file's full path and SHA-256 beside
   the picture, so the screenshot outlives the agent session. An existing file is never replaced.
 
+- **Apps a seat disturbs on your desktop are named.** A seat is your account signing in again, and
+  some apps react on your desktop: TeamViewer signs out until the seat stops, and Raycast, when it
+  opens at sign-in, exits. `anode doctor` warns about both, `anode start` prints the note once the
+  seat is ready, and `seat_capabilities` reports it as `desktopApps`, each with its fix. Anode
+  can't prevent either.
+- **An agent that paused carries on without a failed call.** After a pause longer than its lease, an
+  agent's next desktop call was refused with "The desktop lease is absent or expired", even with the
+  desktop free. The MCP server now takes a free desktop again, for the lifetime the agent had asked
+  for, runs the call once and says that it took a new lease. Pointer, keyboard and gamepad input
+  still waits until the agent looks at the desktop, and a desktop another agent has taken stays
+  theirs. Releasing a lease that had already ended now succeeds.
+- **`seat_wait` can return just the control it waited for.** A match returned every control in the
+  window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
+  `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
+  act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **What to quit when another Anode has the seat.** The refusal now says that stopping the other
+  Anode's seat is not enough, and that quitting it (**Quit Anode** in its tray menu) is.
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.
   They now answer that it had already exited (`"alreadyExited": true`), and nothing is logged as an

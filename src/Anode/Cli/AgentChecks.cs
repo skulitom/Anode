@@ -588,6 +588,82 @@ internal static class AgentChecks
         return "agents are named after their client and project folder; status says when the desktop is yours; hand-overs are logged";
     }
 
+    /// <summary>An agent that paused past its lease's lifetime carries on when the desktop is free, without a failed call.</summary>
+    public static async Task<string> McpExpiredLease()
+    {
+        long now = 0;
+        var ran = new List<string>();
+        var lease = new DesktopLease(milliseconds: () => Interlocked.Read(ref now));
+        string pipe = "anode-selftest-" + Guid.NewGuid().ToString("N");
+        using var daemon = new JsonPipeServer(pipe, request => lease.HandleAsync(request, (admitted, _) =>
+        {
+            lock (ran) ran.Add(admitted.Str("op")!);
+            return Task.FromResult(JsonLine.Ok(new JsonObject { ["summary"] = "Done." }));
+        }));
+        daemon.Start();
+        using var first = McpChecks.Isolated(pipe, "first");
+        using var second = McpChecks.Isolated(pipe, "second");
+        Task<JsonObject> Call(McpServer client, string tool, string json = "{}") => client.CallAsync(tool, JsonNode.Parse(json)!.AsObject(), CancellationToken.None);
+        async Task<string?> Owner() => (await lease.HandleAsync(Lease("watcher", "status"), (_, _) => Task.FromResult(JsonLine.Ok()))).Obj("result")?.Str("ownerAgentId");
+        void Idle(int seconds) => Interlocked.Add(ref now, seconds * 1000L);
+        const string exec = "{\"path\":\"dotnet\"}", click = "{\"x\":1,\"y\":1}";
+
+        await Call(first, "seat_lease", "{\"action\":\"acquire\",\"ttlSeconds\":600}");
+        Idle(601);
+        var resumed = await Call(first, "seat_exec", exec);
+        Require(resumed.Bool("isError") != true && McpChecks.Text(resumed).Contains(McpServer.RetookLease) && first.HoldsLease && ran.Count == 1,
+            "a command after an idle pause did not run exactly once under a new lease: " + McpChecks.Text(resumed));
+        Idle(500);
+        Require(await Owner() == "first", "the new lease did not keep the lifetime the agent had asked for");
+
+        // Acquiring a lease it still holds leaves that lease's lifetime alone, so the next one keeps it too; a renew sets a new one.
+        await Call(first, "seat_lease", "{\"action\":\"acquire\"}");
+        Idle(601);
+        await Call(first, "seat_windows");
+        Idle(500);
+        Require(await Owner() == "first", "acquiring a lease the agent still held shortened its next one");
+        await Call(first, "seat_lease", "{\"action\":\"renew\"}");
+        Idle(121);
+        await Call(first, "seat_windows");
+        Idle(121);
+        Require(await Owner() is null, "a renew to the default lifetime was not kept for the next lease");
+        await Call(first, "seat_lease", "{\"action\":\"acquire\",\"ttlSeconds\":600}");
+        await Call(first, "seat_windows");
+        lock (ran) ran.RemoveRange(1, ran.Count - 1);
+
+        // Input still waits for a look: one refusal, and nothing reaches the seat.
+        Idle(601);
+        var blind = await Call(first, "seat_click", click);
+        Require(blind.Bool("isError") == true && McpChecks.Text(blind) == McpServer.LookFirst && first.HoldsLease && ran.Count == 1,
+            "input after an idle pause ran blind, or did not take the desktop back");
+        await Call(first, "seat_windows");
+        Require((await Call(first, "seat_click", click)).Bool("isError") != true && ran.Count == 3, "input after a fresh look did not run");
+
+        // A desktop another agent took meanwhile stays theirs.
+        Idle(601);
+        await Call(second, "seat_lease", "{\"action\":\"acquire\"}");
+        var busy = await Call(first, "seat_exec", exec);
+        Require(busy.Bool("isError") == true && McpChecks.Text(busy).Contains("busy with second") && await Owner() == "second" && ran.Count == 3,
+            "an agent whose lease ended took the desktop from its new owner, or its command ran: " + McpChecks.Text(busy));
+        await Call(second, "seat_lease", "{\"action\":\"release\"}");
+        Require((await Call(first, "seat_exec", exec)).Bool("isError") != true && await Owner() == "first" && ran.Count == 4
+            && McpChecks.Text(await Call(first, "seat_click", click)) == McpServer.LookFirst && ran.Count == 4,
+            "a desktop handed back was not retaken, or input ran blind after another agent had used it");
+        await Call(first, "seat_lease", "{\"action\":\"release\"}");
+
+        // Releasing a lease that already ended is done; cancelling its jobs too is not.
+        await Call(first, "seat_lease", "{\"action\":\"acquire\"}");
+        Idle(121);
+        var released = await Call(first, "seat_lease", "{\"action\":\"release\"}");
+        Require(released.Bool("isError") != true && McpChecks.Text(released) == McpServer.LeaseAlreadyEnded && !first.HoldsLease && await Owner() is null,
+            "releasing a lease that had already ended failed");
+        await Call(first, "seat_lease", "{\"action\":\"acquire\"}");
+        Idle(121);
+        Require((await Call(first, "seat_lease", "{\"action\":\"release\",\"cancelJobs\":true}")).Bool("isError") == true,
+            "a release that could not cancel the agent's jobs reported success");
+        return "after an idle pause a command runs once under a new lease of the same lifetime, input waits for a look, another agent's desktop stays theirs, and a late release succeeds";
+    }
+
     public static async Task<string> McpLeaseHelper()
     {
         int actions = 0;
@@ -669,6 +745,7 @@ internal static class AgentChecks
         var none = new JsonObject();
         Require(Tools.Looks("screenshot", none, null) && Tools.Looks("desktop.observe", none, null) && Tools.Looks("desktop.windows", none, null)
             && !Tools.Looks("desktop.windows", new JsonObject { ["pid"] = 4 }, null) && !Tools.Looks("run", none, null)
+            && !Tools.Looks("desktop.wait", new JsonObject { ["reply"] = "match" }, new JsonObject { ["matched"] = true })
             && !Tools.Looks("desktop.element", none, null) && !Tools.Looks("lease", none, null), "the looks that clear held input are wrong");
         // A renew keeps the same lease, so it holds nothing back.
         await Call(first, "seat_windows");

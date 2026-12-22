@@ -67,7 +67,8 @@ under `artifacts` (a download).
    | `test-display.ps1`: four display sizes and scales, then the startup display again | it reports `"passed": true` |
 
    It releases the lease even when a check fails. `-SkipDisplay` leaves the display check out. To
-   check a build without installing it, run it as the dev channel while the main seat is closed:
+   check a build without installing it, run it as the dev channel after quitting the main Anode
+   (**Quit Anode** in its tray menu; **Stop the seat** is not enough):
    `-Anode artifacts\pkg-build\anode.exe -Channel dev`
    ([a separate dev Anode](DEVELOPMENT-TESTING.md#a-separate-dev-anode)).
 
@@ -104,6 +105,18 @@ live check) in CI and on any PC.
   `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
   process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
   after exit", kills only children it started;
+- one warning: `anode doctor`, `anode start` and `seat_capabilities` (`desktopApps`) name TeamViewer and
+  Raycast, which a seat's sign-in disturbs on the desktop (#151, from issue #150). It never blocks a
+  seat. Its quick check is "desktop app conflicts"; it was not run with either app installed;
+- one fix from agents' transcripts: the MCP server retakes a free desktop when its agent's lease ended
+  during a pause (`lease_expired`, the most common failure in two months of this PC's MCP calls) and
+  sends the refused call once more. The seat host checks the lease before it starts an action, so
+  that call never ran; no other failure is resent. Its quick check, "MCP expired lease", covers the
+  single run, held input, a desktop another agent took, and a late release;
+- one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
+  controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one wording fix: the refusal when another channel's Anode has the seat says that stopping that
+  seat is not enough (Compass B-069);
 - one wording fix: when another channel's Anode has the seat, the refusal (`SeatSlot.Taken`) and
   `anode help` say Windows allows one seat per PC at a time, as the docs say since #137; they said
   "one seat per session", narrower than the per-system limit Microsoft documents (#140, Compass B-076).
@@ -171,8 +184,8 @@ live check) in CI and on any PC.
   Desktop steps say which path a winget user enters, with section 0 and the Cursor section no longer
   giving install.ps1's folder as everyone's; Compass B-078).
 
-No tools or commands were added; the tool count stays 41, and `seat_screenshot` gains one optional
-argument, `saveAs`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
+No tools or commands were added; the tool count stays 41. `seat_screenshot` gains one optional
+argument, `saveAs`, and `seat_wait` one, `reply`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
 process, with the runtime checked against Microsoft's latest 10.0 patch first) comes with the
 release, on the owner's word.
 
@@ -206,6 +219,8 @@ release does not include it. Not run yet.
 - `seat_screenshot`'s `saveAs` is covered by its quick check against a stand-in daemon and a
   temporary folder (the file's bytes and SHA-256, 22 refused names, a reply without an image); the
   live check takes no screenshot with `saveAs`.
+- The retaken lease and `seat_wait`'s `reply: "match"` are covered by quick checks against stand-ins for
+  the seat; the live check neither lets a lease run out nor passes `reply`.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need

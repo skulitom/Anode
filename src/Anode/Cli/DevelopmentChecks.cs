@@ -373,11 +373,51 @@ internal static class DevelopmentChecks
         result = await DesktopWait.RunAsync(args, (_, _) => Task.FromResult(Observation(true, true)), default);
         Require(result.Obj("result")?.Bool("matched") == false && result.Obj("result")?.Str("snapshotId") is null, "incomplete tree proved absence or returned an actionable timeout");
         Require(!result.Obj("result")!.Str("summary")!.Contains("Snapshot fresh"), "timeout summary advertised an actionable snapshot");
+
+        // reply=match: only the controls that met the condition, still actionable, with a long page text cut around the match.
+        string page = new string('a', 3000) + " Upload complete " + new string('b', 3000);
+        JsonObject Page() => JsonLine.Ok(new JsonObject
+        {
+            ["windowId"] = "w_1", ["window"] = new JsonObject { ["title"] = "Console" },
+            ["truncated"] = false, ["warnings"] = new JsonArray(), ["snapshotId"] = "s_page", ["expiresInSeconds"] = 90,
+            ["elements"] = new JsonArray(Enumerable.Range(0, 200).Select(i => (JsonNode)new JsonObject
+                { ["id"] = "e" + i, ["role"] = "Button", ["name"] = "Bookmark " + i, ["enabled"] = true })
+                .Append(new JsonObject { ["id"] = "e200", ["role"] = "Document", ["name"] = "Console", ["text"] = page })
+                .Append(new JsonObject { ["id"] = "e201", ["role"] = "Button", ["name"] = "Next", ["enabled"] = false })
+                .Append(new JsonObject { ["id"] = "e202", ["role"] = "Button", ["name"] = "Next", ["enabled"] = true }).ToArray())
+        });
+        async Task<JsonObject> Brief(string json)
+        {
+            var request = JsonNode.Parse(json)!.AsObject();
+            request["windowId"] = "w_1"; request["waitMs"] = 0; request["reply"] = "match";
+            return (await DesktopWait.RunAsync(request, (_, _) => Task.FromResult(Page()), default)).Obj("result")!;
+        }
+        string Ids(JsonObject reply) => string.Join(",", reply["elements"]!.AsArray().Select(e => e!.AsObject().Str("id")));
+        var brief = await Brief("{\"textContains\":\"upload complete\"}");
+        string excerpt = brief["elements"]![0]!.AsObject().Str("text")!;
+        Require(brief.Bool("matched") == true && Ids(brief) == "e200" && brief.Str("snapshotId") == "s_page" && brief.Int("omittedElements") == 202
+            && excerpt.Contains("Upload complete") && excerpt.Length <= 402 && excerpt.StartsWith('…') && excerpt.EndsWith('…')
+            && brief.Str("summary") is { Length: < 1000 } summary && summary.Contains("[e200]") && summary.Contains("Snapshot s_page")
+            && summary.Contains("202 other(s)") && !summary.Contains("Bookmark"),
+            "a match-only wait did not return just the matching control with its snapshot: " + brief.ToJsonString());
+        Require(Ids(await Brief("{\"name\":\"Next\",\"state\":\"enabled\"}")) == "e202" && Ids(await Brief("{\"name\":\"Next\",\"state\":\"disabled\"}")) == "e201"
+            && Ids(await Brief("{\"name\":\"Next\"}")) == "e201,e202", "a match-only wait returned controls that did not meet its state");
+        var many = await Brief("{\"role\":\"Button\"}");
+        Require(many["elements"]!.AsArray().Count == 20 && many.Int("omittedMatches") == 182 && many.Str("summary")!.Contains("182 more matching"),
+            "a match-only wait with many matches was not bounded, or did not say so");
+        var gone = await Brief("{\"name\":\"Absent\",\"state\":\"missing\"}");
+        var unmet = await Brief("{\"name\":\"Absent\"}");
+        Require(gone.Bool("matched") == true && Ids(gone) == "" && gone.Str("snapshotId") == "s_page"
+            && unmet.Bool("matched") == false && Ids(unmet) == "" && unmet.Str("snapshotId") is null && !unmet.Str("summary")!.Contains("Bookmark"),
+            "a match-only wait on an absent control listed other controls or offered an actionable timeout");
+        var full = await DesktopWait.RunAsync(new JsonObject { ["windowId"] = "w_1", ["name"] = "Next", ["waitMs"] = 0 }, (_, _) => Task.FromResult(Page()), default);
+        Require(full.Obj("result")!["elements"]!.AsArray().Count == 203 && full.Obj("result")!["omittedElements"] is null, "a wait without reply no longer returned the whole window");
+
         args["waitMs"] = 100;
         using var cancel = new CancellationTokenSource(30);
         try { await DesktopWait.RunAsync(args, async (_, token) => { await Task.Delay(10000, token); return Observation(true); }, cancel.Token); throw new InvalidOperationException("wait ignored cancellation"); }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-        return "fresh matching observations, honest timeouts, incomplete-tree refusal and cancellation";
+        return "fresh matching observations, match-only replies, honest timeouts, incomplete-tree refusal and cancellation";
     }
     public static string Validation()
     {
@@ -385,7 +425,7 @@ internal static class DevelopmentChecks
             ("seat_exec", "{\"path\":\"\"}"), ("seat_exec", "{\"path\":\"dotnet\",\"cwd\":\"relative\"}"),
             ("seat_exec", "{\"path\":\"dotnet\",\"waitMs\":10001}"), ("seat_exec", "{\"path\":\"dotnet\",\"env\":{\"bad=name\":\"x\"}}"),
             ("seat_job", "{}"), ("seat_job", "{\"action\":\"list\",\"jobId\":\"x\"}"), ("seat_job", "{\"jobId\":\"x\",\"after\":\"-1\"}"),
-            ("seat_wait", "{\"windowId\":\"x\"}"), ("seat_wait", "{\"windowId\":\"x\",\"textContains\":\"text\",\"state\":\"missing\"}") })
+            ("seat_wait", "{\"windowId\":\"x\"}"), ("seat_wait", "{\"windowId\":\"x\",\"name\":\"OK\",\"reply\":\"short\"}"), ("seat_wait", "{\"windowId\":\"x\",\"textContains\":\"text\",\"state\":\"missing\"}") })
             Require(Tools.ValidateArguments(tool, JsonNode.Parse(json)!.AsObject()) is not null, "invalid " + tool + " accepted");
         return "execution arguments, environment, cursors and UI predicates validated before dispatch";
     }

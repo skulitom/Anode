@@ -33,6 +33,7 @@ internal static partial class Cli
                 break;
             }
             if (option == "--json") { json = true; continue; }
+            if (option == "--match" && command == "wait") { request["reply"] = "match"; continue; }
             if (option == "--no-capture" && command == "capabilities") { request["probeCapture"] = false; continue; }
             if (option == "--cancel" && command == "job") { request["action"] = "cancel"; continue; }
             if (command == "exec" && !option.StartsWith('-'))

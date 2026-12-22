@@ -78,6 +78,9 @@ and searches the exposed name/text. `state` is `exists`, `missing`, `enabled` or
 Waits last up to 30 seconds; zero makes one bounded observation. A missing-control assertion
 requires a complete tree without provider warnings and cannot use bounded document text.
 
+Pass `reply: "match"` (CLI: `--match`) to get only the matching controls instead of the whole window,
+which for a browser can pass 25,000 characters.
+
 The result's `matched` flag is authoritative. On a match, use its fresh `snapshotId` and the action
 offered by the matching control. On timeout, the last observation is diagnostic and has no actionable
 snapshot ID. CLI waits exit 3 when unmatched. An observation is consumed by an action; observe again
@@ -191,7 +194,8 @@ Windows allows one connected child session per system, so one channel at a time 
 dev Anode will not start a seat while the main Anode runs one (`start` and `lease acquire` exit 3
 and name the channel that has it), and the main Anode will not start one while a dev seat runs;
 neither takes the other's seat over. A live check of a dev build therefore needs a moment when the
-main seat can close: save work in it, quit it (`anode quit` closes every program in the seat), run
+main Anode can quit; stopping its seat is not enough, because a running Anode keeps the PC's one
+seat. Save work in the seat, quit Anode (`anode quit` closes every program in the seat), run
 and quit the dev Anode, then start the main one again. Only a separate machine or virtual machine
 runs both seats at once.
 

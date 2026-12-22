@@ -188,7 +188,7 @@ is still restoring when the operation's deadline passes, it fails with `errorCod
 | `desktop.window` | `windowId`, `action`, optional move geometry `x`, `y`, `width`, `height` | `{requested, raised?, coveredBy?: {title, process, className, foreground, windowId?}, topmostAbove?, note, summary}`; `raised`, `coveredBy` and `topmostAbove` (an always-on-top window still over a raised window, same fields) describe a raise's outcome |
 | `desktop.element` | `snapshotId`, `elementId`, `action`, optional `value`, `number`, `direction`, `amount` | `{performed, note, value?, summary}`; `value` is what the control reads after a `set_value` it reformatted |
 | `desktop.capabilities` | `probeCapture` (default true) | `{version, session, workingDirectory, screen, capture, input, supported, limitations, summary}` |
-| `desktop.wait` | `windowId`, selectors `automationId`, `name`, `role`, `textContains`, `state`, `waitMs` | `{matched, waitElapsedMs, ...observation, summary}` |
+| `desktop.wait` | `windowId`, selectors `automationId`, `name`, `role`, `textContains`, `state`, `waitMs`, `reply` (`full` or `match`) | `{matched, waitElapsedMs, ...observation, summary}`; with `reply: "match"`, `elements` holds only the matching controls (at most 20, long text cut around the match) and `omittedElements`, `omittedMatches?` count the rest |
 
 Window IDs last ten minutes. Snapshots last 90 seconds and are consumed on an
 attempted element action, including a timeout. Inputs and window actions invalidate
