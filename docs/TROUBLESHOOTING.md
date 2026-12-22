@@ -213,7 +213,18 @@ present in the local machine's trusted authorities.
 
 The child session exists but the seat host, the `anode __seat-host` process Anode places inside it,
 never served its pipe. While Anode waits for it, `anode status` shows the state `starting-agent`.
-The error names the log file; look for `[seat]` lines in it. The usual causes:
+The error names the log file. The `[seat]` lines from the 90 seconds before the error say how far the
+host came:
+
+| In `anode.log` | What it means |
+| --- | --- |
+| no `seat host starting in session` | The process never ran: see the executable and antivirus below. |
+| `seat host gives up. The daemon did not answer within 60 seconds` | The PC was too busy for Anode's two processes to talk. Up to 0.11.5, Anode gave up after five to ten seconds and wrote `seat host refuses to run` for this too. |
+| `seat host refuses to run: the parent daemon did not identify session` | The daemon answered that this session is not its seat. Stop the seat and start it again. |
+| `seat host listening on`, but after the error | The host was only late. Start the seat again: it uses this host. |
+
+`the daemon did not answer whether session N is its seat; asking again` and `seat host not started: another one
+already runs` are not failures by themselves: the first host goes on. The usual causes:
 
 - The PC's CPU is near its limit. The seat signs in and starts its host beside whatever keeps the PC
   busy, and either can run out of time. Once the host has taken the connection, Anode asks it again for

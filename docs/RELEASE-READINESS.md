@@ -132,6 +132,12 @@ live check) in CI and on any PC.
   operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
   30 seconds; it used to give the seat up after one. Quick check "startup first ping";
+- one fix for the same report, found by reading the code: a seat host, or a desktop worker, that gets no answer to
+  `seat.identity` asks again, for 60 and 25 seconds in all; it took silence for a refusal and ended. Any answer still
+  stands, a missing or different session included, and other callers ask once. Silence has an error and a log line of its
+  own. A session-local mutex per channel (`Local\Anode.SeatHost`) lets one seat host verify and serve at a time: a host that
+  is still asking has no pipe, so a daemon that gave up on it started a second, and both would have served one pipe
+  with separate leases. Quick checks "seat verification" and "one seat host per session";
 - one wording fix: the refusal when another channel's Anode has the seat says that stopping that
   seat is not enough (Compass B-069);
 - one wording fix: when another channel's Anode has the seat, the refusal (`SeatSlot.Taken`) and
@@ -243,6 +249,9 @@ release does not include it. Not run yet.
   `test-chrome-form.ps1` and the File Explorer check; it makes no app hang, loads no CPU and compares no
   control bounds after a display change. The repeated first ping needs a host that misses one, so only the
   quick check covers it.
+- The seat host's question to the daemon and the one-host rule are covered on private pipes, a private mutex and stand-in
+  processes. A live seat shows only that a host still starts and serves: it doesn't make the daemon silent or start a second
+  host. A host of 0.11.5 or earlier that a daemon kept (`--keep`) across the update doesn't take the mutex.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need

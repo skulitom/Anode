@@ -30,14 +30,22 @@ internal static class SeatSlot
 
     internal static IDisposable? Claim(string seatMutex, Func<(string Channel, bool Running)?> otherChannel, out string? blocker)
     {
-        var mutex = new Mutex(false, seatMutex);
+        var held = Hold(seatMutex);
+        var other = otherChannel();
+        blocker = held is not null && other is null ? null : Taken(other);
+        if (blocker is null) return held;
+        held?.Dispose();
+        return null;
+    }
+
+    /// <summary>Takes a mutex for the calling thread until disposed there, or returns null while another thread or process has it.</summary>
+    internal static IDisposable? Hold(string name)
+    {
+        var mutex = new Mutex(false, name);
         bool owned;
         try { owned = mutex.WaitOne(0); }
-        catch (AbandonedMutexException) { owned = true; } // left by a daemon that crashed
-        var other = otherChannel();
-        blocker = owned && other is null ? null : Taken(other);
-        if (blocker is null) return new Claimed(mutex);
-        if (owned) mutex.ReleaseMutex();
+        catch (AbandonedMutexException) { owned = true; } // left by a process that crashed
+        if (owned) return new Claimed(mutex);
         mutex.Dispose();
         return null;
     }

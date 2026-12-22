@@ -33,6 +33,7 @@ internal static class WorkerChecks
     {
         var options = new Args(args);
         if (options.Flag("host")) return StandInHost();
+        if (options.Value("place") is { } place) return SeatHostChecks.StandIn(place, options.Value("log")!, options.Flag("asking"));
         void Verify()
         {
             Thread.Sleep(options.Int("start-ms") ?? 0);

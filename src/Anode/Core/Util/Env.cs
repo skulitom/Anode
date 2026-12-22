@@ -43,6 +43,9 @@ internal static class Env
     /// <summary>Mutex proving this channel's daemon is running.</summary>
     public static string DaemonMutex => IsMainChannel ? MainDaemonMutex : MainDaemonMutex + "." + Channel;
 
+    /// <summary>Mutex of this channel's one seat host, in the seat's own session namespace.</summary>
+    public static string SeatHostMutex => IsMainChannel ? @"Local\Anode.SeatHost" : @"Local\Anode.SeatHost." + Channel;
+
     private static string ChannelName(string name) => IsMainChannel ? name : name + "-" + Channel;
 
     public static bool IsChannelName(string name) => Regex.IsMatch(name, "^[a-z0-9][a-z0-9-]{0,31}$");

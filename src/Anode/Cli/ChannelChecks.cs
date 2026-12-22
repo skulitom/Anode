@@ -23,11 +23,11 @@ internal static class ChannelChecks
         {
             Env.SetChannel("Main");
             Require(Env.IsMainChannel && Env.ControlPipe == "anode-control" && Env.SeatPipe == "anode-seat"
-                && Env.DaemonMutex == Env.MainDaemonMutex && Path.GetFileName(Env.StateDirectory) == "Anode"
+                && Env.DaemonMutex == Env.MainDaemonMutex && Env.SeatHostMutex == @"Local\Anode.SeatHost" && Path.GetFileName(Env.StateDirectory) == "Anode"
                 && Env.ChannelSuffix.Length == 0, "the main channel lost the names earlier versions use");
             Env.SetChannel("dev");
             Require(Env.ControlPipe == "anode-control-dev" && Env.SeatPipe == "anode-seat-dev"
-                && Env.DaemonMutex == Env.MainDaemonMutex + ".dev" && Path.GetFileName(Env.StateDirectory) == "Anode-dev"
+                && Env.DaemonMutex == Env.MainDaemonMutex + ".dev" && Env.SeatHostMutex == @"Local\Anode.SeatHost.dev" && Path.GetFileName(Env.StateDirectory) == "Anode-dev"
                 && Env.ChannelSuffix == " (dev)", "the dev channel shares a name with the main channel");
             Require(Environment.GetEnvironmentVariable("ANODE_CHANNEL") == (Env.BuildChannel == "dev" ? null : "dev"),
                 "programs this process starts would not inherit its channel");
@@ -45,7 +45,7 @@ internal static class ChannelChecks
             Environment.SetEnvironmentVariable("ANODE_CHANNEL", variable);
         }
         Require(Env.Channel == channel && Env.ControlPipe == pipe, "the check did not restore this process's channel");
-        return "main keeps its names; other channels get their own pipes, mutex, logs and title";
+        return "main keeps its names; other channels get their own pipes, mutexes, logs and title";
     }
 
     public static string Seat()
@@ -92,7 +92,8 @@ internal static class ChannelChecks
             Require(OnThread(() => null, out string? held) is null && held?.StartsWith("Another Anode", StringComparison.Ordinal) == true,
                 "a claimed seat was claimed again");
         }
-        Require(OnThread(() => ("main", true), out string? other) is null && other?.StartsWith("The main Anode", StringComparison.Ordinal) == true,
+        // On this thread, which goes on: a thread that ends frees what it kept.
+        Require(SeatSlot.Claim(mutex, () => ("main", true), out string? other) is null && other?.StartsWith("The main Anode", StringComparison.Ordinal) == true,
             "a daemon claimed the seat while another channel ran one");
         Require(OnThread(() => null, out _) is not null, "a refused claim kept the seat");
         OnThread(() => null, out _, release: false); // a daemon that crashed

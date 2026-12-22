@@ -10,7 +10,10 @@ namespace Anode.Core.Desktop;
 /// </summary>
 internal static class DesktopWorker
 {
-    public static int Run() => Run(Seat.SeatHost.VerifyCurrentSession, Execute);
+    /// <summary>How long a worker keeps asking a daemon that doesn't answer: under the 30 seconds it has to start, so that its own error gets through.</summary>
+    internal static readonly TimeSpan VerifyLimit = TimeSpan.FromSeconds(25);
+
+    public static int Run() => Run(() => Seat.SeatHost.VerifyCurrentSession(VerifyLimit), Execute);
 
     internal static int Run(Action verify, Func<JsonObject, JsonObject> execute)
     {
