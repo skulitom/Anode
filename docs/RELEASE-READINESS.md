@@ -127,7 +127,8 @@ live check) in CI and on any PC.
   the PC this was built on and 208 ms with the processors it could use kept busy, so most calls no
   longer pay for a start (one does after two idle minutes, 200 requests, a display change or a request cut short); the reported ten-second failures were **not reproduced**, so it is not shown to end them.
   Quick checks "desktop worker deadline" (rewritten), "desktop worker reuse", "desktop worker start" and "desktop
-  worker ends with its host" run the worker's real loop over stand-in work. `seat_capabilities` waits for that worker
+  worker ends with its host" run the worker's real loop over stand-in work; the client's limits run on a clock those
+  checks hold still, so they use the real limits, wait for none and don't depend on how fast the PC is. `seat_capabilities` waits for that worker
   without a lease, so the seat host now stops it before its caller gives up and answers `timed_out`, as it does the
   operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
@@ -135,7 +136,8 @@ live check) in CI and on any PC.
 - one fix for the same report, found by reading the code: a seat host, or a desktop worker, that gets no answer to
   `seat.identity` asks again, for 60 and 25 seconds in all; it took silence for a refusal and ended. Any answer still
   stands, a missing or different session included, and other callers ask once. Silence has an error and a log line of its
-  own. A session-local mutex per channel (`Local\Anode.SeatHost`) lets one seat host verify and serve at a time: a host that
+  own, and so has a question that fails in any other way, such as access refused by an Anode that runs as administrator; that
+  used to end the host without a word. A session-local mutex per channel (`Local\Anode.SeatHost`) lets one seat host verify and serve at a time: a host that
   is still asking has no pipe, so a daemon that gave up on it started a second, and both would have served one pipe
   with separate leases. Quick checks "seat verification" and "one seat host per session";
 - one wording fix: the refusal when another channel's Anode has the seat says that stopping that

@@ -27,6 +27,9 @@ internal sealed class DesktopWorkerClient : IDisposable
         // The first three together stay under the 59 seconds a desktop call has in the seat host.
         public static readonly Limits Default = new(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10),
             TimeSpan.FromMinutes(2), 200);
+
+        /// <summary>The clock they run on. The self-test holds it still, so that no check depends on how fast the PC is.</summary>
+        public TimeProvider Time { get; init; } = TimeProvider.System;
     }
 
     private const int MaxRequestChars = 131_072, MaxReplyChars = 4_000_000;
@@ -38,7 +41,7 @@ internal sealed class DesktopWorkerClient : IDisposable
     private readonly Func<DisplayMode> _display;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _stopping = new();
-    private readonly System.Threading.Timer _idle;
+    private readonly ITimer _idle;
     private Task<Worker>? _warm;
 
     /// <remarks>The parameters are for checks, which run stand-in workers.</remarks>
@@ -47,12 +50,12 @@ internal sealed class DesktopWorkerClient : IDisposable
         _worker = worker ?? (() => new ProcessStartInfo(Env.ExecutablePath) { ArgumentList = { "__desktop-worker" } });
         _limits = limits ?? Limits.Default;
         _display = display ?? SeatDisplay.Measure;
-        _idle = new System.Threading.Timer(_ =>
+        _idle = _limits.Time.CreateTimer(_ =>
         {
             // A request that holds the gate, of either kind, sets the timer again when it lets go.
             if (!_gate.Wait(0)) return;
             try { Retire(); } finally { _gate.Release(); }
-        });
+        }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     public async Task<JsonObject> CallAsync(JsonObject request, CancellationToken cancel)
@@ -105,15 +108,16 @@ internal sealed class DesktopWorkerClient : IDisposable
 
     private async Task<Worker> StartAsync(CancellationToken cancel)
     {
-        var clock = Stopwatch.StartNew();
+        long started = _limits.Time.GetTimestamp();
         var worker = new Worker(_worker(), _display());
         try
         {
-            var left = _limits.Start - clock.Elapsed;
-            var ready = await InTime(worker.ReadAsync(), left > TimeSpan.Zero ? left : TimeSpan.Zero, $"Anode's inspection worker did not start "
+            var left = _limits.Start - _limits.Time.GetElapsedTime(started);
+            var ready = await InTime(worker.ReadAsync(), left > TimeSpan.Zero ? left : TimeSpan.Zero, _limits.Time, $"Anode's inspection worker did not start "
                 + $"within {Seconds(_limits.Start)}, so nothing was sent to any app. {Busy}; inspect again when it is less busy.", cancel).ConfigureAwait(false);
-            DesktopWorker.ParseResult(ready); // A refusal: the daemon did not verify this seat.
-            if (clock.Elapsed > TimeSpan.FromSeconds(2)) Log.Info($"desktop worker took {Seconds(clock.Elapsed)} to start");
+            DesktopWorker.ParseResult(ready); // Fails when the daemon did not verify this seat, or did not answer.
+            var took = _limits.Time.GetElapsedTime(started);
+            if (took > TimeSpan.FromSeconds(2)) Log.Info($"desktop worker took {Seconds(took)} to start");
             return worker;
         }
         catch (Exception ex)
@@ -125,9 +129,9 @@ internal sealed class DesktopWorkerClient : IDisposable
     }
 
     /// <summary>Waits no longer than <paramref name="limit"/>. The step itself can't be cancelled; ending its worker ends it.</summary>
-    private static async Task<JsonObject> InTime(Task<JsonObject> step, TimeSpan limit, string late, CancellationToken cancel)
+    private static async Task<JsonObject> InTime(Task<JsonObject> step, TimeSpan limit, TimeProvider time, string late, CancellationToken cancel)
     {
-        try { return await step.WaitAsync(limit, cancel).ConfigureAwait(false); }
+        try { return await step.WaitAsync(limit, time, cancel).ConfigureAwait(false); }
         catch (TimeoutException) { throw new TimeoutException(late); }
     }
 
@@ -193,10 +197,10 @@ internal sealed class DesktopWorkerClient : IDisposable
             _inTurn = false;
             try
             {
-                var taken = await InTime(SendAsync(text), limits.Take, $"Anode's inspection worker did not take the request within {Seconds(limits.Take)}. "
+                var taken = await InTime(SendAsync(text), limits.Take, limits.Time, $"Anode's inspection worker did not take the request within {Seconds(limits.Take)}. "
                     + (acts ? $"{Uncertain} {Busy}." : $"{Busy}; try again when it is less busy."), cancel).ConfigureAwait(false);
                 if (taken.Int("taken") != id) throw new IOException("The worker took another request.");
-                var reply = await InTime(ReadAsync(), limits.Work, Late(request, limits.Work), cancel).ConfigureAwait(false);
+                var reply = await InTime(ReadAsync(), limits.Work, limits.Time, Late(request, limits.Work), cancel).ConfigureAwait(false);
                 if (reply.Int("id") != id) throw new IOException("The worker answered another request.");
                 _inTurn = true;
                 return DesktopWorker.ParseResult(reply);

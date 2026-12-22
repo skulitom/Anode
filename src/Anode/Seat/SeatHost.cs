@@ -109,23 +109,29 @@ internal static class SeatHost
     internal static IDisposable? Admit(string mutex, uint session, Action verify, out string? refusal)
     {
         refusal = null;
-        var place = Core.Launch.SeatSlot.Hold(mutex);
-        if (place is null)
-        {
-            Log.Warn(refusal = $"seat host not started: another one already runs in session {session}, or is still asking the daemon about it");
-            return null;
-        }
+        IDisposable? place = null;
         try
         {
+            place = Core.Launch.SeatSlot.Hold(mutex);
+            if (place is null)
+            {
+                Log.Warn(refusal = $"seat host not started: another one already runs in session {session}, or is still asking the daemon about it");
+                return null;
+            }
             verify();
             return place;
         }
-        catch (InvalidOperationException ex)
+        catch (DaemonSilentException ex) { refusal = "seat host gives up. " + ex.Message; }
+        catch (SeatRefusedException) { refusal = $"seat host refuses to run: the parent daemon did not identify session {session} as its child"; }
+        catch (Exception ex)
         {
-            Log.Error(refusal = ex is DaemonSilentException ? "seat host gives up. " + ex.Message
-                : $"seat host refuses to run: the parent daemon did not identify session {session} as its child");
+            // The type and its code only: a message can hold a path with the user's name.
+            refusal = $"seat host could not ask the daemon: {ex.GetType().Name} (0x{ex.HResult:X8}). " + (ex is UnauthorizedAccessException
+                ? "Windows refused it access to Anode, as it does when Anode runs as administrator: quit Anode and start it from an ordinary terminal."
+                : "Start the seat again; if this comes back, report this line.");
         }
-        place.Dispose();
+        Log.Error(refusal);
+        place?.Dispose();
         return null;
     }
 

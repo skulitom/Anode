@@ -8,6 +8,9 @@ namespace Anode.Seat;
 /// <summary>The daemon did not answer. That says the PC is busy or the daemon gone, not that this session is the wrong one.</summary>
 internal sealed class DaemonSilentException(string message) : InvalidOperationException(message);
 
+/// <summary>The daemon answered, and this session is not its seat.</summary>
+internal sealed class SeatRefusedException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// Asks the parent daemon whether a session is its seat. The question changes nothing and nothing touches a desktop before
 /// it is answered, so a daemon that is silent can be asked again; one that answered is believed the first time.
@@ -26,7 +29,7 @@ internal static class SeatIdentity
             ?? throw new DaemonSilentException($"The daemon did not answer {(limit is { } all ? "within " + Seconds(all) : "in time")} whether session {session} is its seat, "
                 + "so nothing was done. A PC whose CPU is near its limit can cause this; try again when it is less busy.");
         return SeatHost.MatchesSeat(session, identity) ? identity
-            : throw new InvalidOperationException($"Refusing desktop access: the parent daemon did not verify session {session} as its child.");
+            : throw new SeatRefusedException($"Refusing desktop access: the parent daemon did not verify session {session} as its child.");
     }
 
     private static async Task<JsonObject?> AskAsync(string pipe, uint session, TimeSpan? limit, Action<string>? record, int stepMs)
