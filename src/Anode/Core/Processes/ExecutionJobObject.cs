@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Anode.Core.Processes;
 
-/// <summary>Owns only an execution worker and its descendants, never an existing app.</summary>
+/// <summary>Owns only a worker this process started, for a command or for the desktop, and its descendants; never an existing app.</summary>
 internal sealed class ExecutionJobObject : IDisposable
 {
     private readonly SafeFileHandle _handle;

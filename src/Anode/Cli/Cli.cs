@@ -78,6 +78,8 @@ internal static partial class Cli
                 return ViewerPreview.Run(rest);
             case "__log-probe":
                 return DiagnosticsChecks.LogProbe(rest);
+            case "__worker-probe":
+                return WorkerChecks.Probe(rest);
             case "__cursor-probe":
                 return PointerIsolation.Probe(rest);
             case "__pointer-watch":

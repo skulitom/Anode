@@ -36,6 +36,19 @@ file; the README now comes in Chinese too. There are still 41 tools.
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **Looking at windows and controls on a busy PC.** A user reported that with the CPU near its limit
+  `seat_windows` and `seat_capabilities` failed with "The app's accessibility provider did not
+  respond within 10 seconds", though neither asks an app's provider. Each of these calls, and each
+  observation and control action, started an Anode process of its own and paid for the start out of
+  those ten seconds. One process now stays and serves them in turn, so only the first pays for a start
+  (about 0.1 seconds on a fast PC, more on a busy one). The start, the wait for the process to take
+  the request and the work now have limits of their own, and the error names the one that ran out and
+  says that a busy PC can cause it. A process that ran out of time is ended and replaced, and an action
+  is never sent twice. Window actions still get a process of their own (#158).
+- **A seat whose host is slow to answer once.** After starting a seat, Anode asked its host for a sign
+  of life once and gave the seat up when none came within ten seconds. On a busy PC it now asks again
+  for about 30 seconds, until Stop, and both messages about a host that doesn't answer say that a busy
+  PC can cause it (#158).
 - **What to quit when another Anode has the seat.** The refusal now says that stopping the other
   Anode's seat is not enough, and that quitting it (**Quit Anode** in its tray menu) is.
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat

@@ -115,6 +115,16 @@ live check) in CI and on any PC.
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one change for a busy PC (issue #158, Compass B-086): the seat host keeps one desktop worker process for the
+  window list, capabilities, observations and control actions instead of starting one per call, with limits of
+  their own for its start (30 s), for taking a request (10 s) and for the work (10 s), and errors that name the
+  one that ran out. Window actions keep a worker per call. A start of `anode.exe` took 110 ms (median of 30) on
+  the PC this was built on and 208 ms with the processors it could use kept busy, so this saves time on every
+  call but the first; the reported ten-second failures were **not reproduced**, so it is not shown to end them.
+  Quick checks "desktop worker deadline" (rewritten), "desktop worker reuse", "desktop worker start" and "desktop
+  worker ends with its host" run the worker's real loop over stand-in work;
+- one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
+  30 seconds; it used to give the seat up after one. Quick check "startup first ping";
 - one wording fix: the refusal when another channel's Anode has the seat says that stopping that
   seat is not enough (Compass B-069);
 - one wording fix: when another channel's Anode has the seat, the refusal (`SeatSlot.Taken`) and
@@ -221,6 +231,11 @@ release does not include it. Not run yet.
   live check takes no screenshot with `saveAs`.
 - The retaken lease and `seat_wait`'s `reply: "match"` are covered by quick checks against stand-ins for
   the seat; the live check neither lets a lease run out nor passes `reply`.
+- The kept desktop worker is covered by quick checks on stand-ins: no check runs the real worker's window list or
+  UI Automation twice in one worker process inside a seat. The live check does, in `test-desktop.ps1`,
+  `test-chrome-form.ps1` and the File Explorer check; it makes no app hang, loads no CPU and compares no
+  control bounds after a display change. The repeated first ping needs a host that misses one, so only the
+  quick check covers it.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need

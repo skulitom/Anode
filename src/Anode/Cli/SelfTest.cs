@@ -147,7 +147,10 @@ internal static class SelfTest
         Check(results, "desktop dispatch", () => DesktopChecks.Dispatch().GetAwaiter().GetResult());
         Check(results, "desktop raise coverage", DesktopChecks.RaiseCoverage);
         Check(results, "desktop raise reply", () => DesktopChecks.RaiseReply().GetAwaiter().GetResult());
-        Check(results, "desktop worker deadline", () => DesktopChecks.WorkerTimeout().GetAwaiter().GetResult());
+        Check(results, "desktop worker deadline", () => WorkerChecks.Deadline().GetAwaiter().GetResult());
+        Check(results, "desktop worker reuse", () => WorkerChecks.Reuse().GetAwaiter().GetResult());
+        Check(results, "desktop worker start", () => WorkerChecks.Start().GetAwaiter().GetResult());
+        Check(results, "desktop worker ends with its host", () => WorkerChecks.EndsWithHost().GetAwaiter().GetResult());
         Check(results, "desktop report escaping", DesktopChecks.Presentation);
         Check(results, "desktop unknown control types", DesktopChecks.UnknownControlTypes);
         Check(results, "desktop ignored set_value", DesktopChecks.IgnoredValues);
@@ -216,6 +219,7 @@ internal static class SelfTest
         Check(results, "startup status polling", () => DiagnosticsChecks.StartupPolling().GetAwaiter().GetResult());
         Check(results, "startup daemon discovery", () => StartupChecks.DaemonDiscovery().GetAwaiter().GetResult());
         Check(results, "startup host connection", () => StartupChecks.HostConnection().GetAwaiter().GetResult());
+        Check(results, "startup first ping", () => StartupChecks.FirstPing().GetAwaiter().GetResult());
         Check(results, "startup state notification", () => StartupChecks.StateNotifications().GetAwaiter().GetResult());
         Check(results, "detached start handles", StartupChecks.LaunchHandles);
         Check(results, "log diagnostics", () => DiagnosticsChecks.Logging().GetAwaiter().GetResult());

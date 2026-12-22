@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Text.Json.Nodes;
 using Anode.Core.Bridge;
 using Anode.Core.Launch;
 using Anode.Daemon;
@@ -74,6 +75,86 @@ internal static class StartupChecks
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         return "missing hosts launch once; retained hosts are reused; cancellation prevents a launch";
+    }
+
+    /// <summary>A seat host that took the connection can be too busy, on a loaded PC, to answer its first ping in time (issue 158).</summary>
+    public static async Task<string> FirstPing()
+    {
+        using var never = new CancellationTokenSource();
+        try { await Task.WhenAll(AnsweredLater(), NeverAnswered(), Refused(), Stopped(gone: false), Stopped(gone: true)); }
+        finally { never.Cancel(); }
+        return "an unanswered first ping is sent again within its limit; a host's refusal stands and Stop ends the asking";
+
+        // A stand-in host; a ping it has no answer for stays open until the check ends.
+        async Task<(JsonPipeServer Server, JsonPipeClient Client)> Host(string pipe, Func<JsonObject?> answer)
+        {
+            var server = new JsonPipeServer(pipe, async _ =>
+            {
+                if (answer() is { } reply) return reply;
+                await Task.Delay(Timeout.Infinite, never.Token);
+                return JsonLine.Ok();
+            });
+            server.Start();
+            return (server, await JsonPipeClient.TryConnectAsync(pipe, 4000) ?? throw new InvalidOperationException("could not connect to the test pipe"));
+        }
+
+        async Task AnsweredLater()
+        {
+            string pipe = Name();
+            int pings = 0;
+            var (server, client) = await Host(pipe, () => Interlocked.Increment(ref pings) == 1 ? null : JsonLine.Ok(new JsonObject { ["session"] = 7 }));
+            using var stop = server;
+            var (seat, pong) = await AnodeDaemon.GreetHostAsync(pipe, client, TimeSpan.FromSeconds(10), 1000, default);
+            using var close = seat;
+            Require(seat is { IsConnected: true } && pong.Obj("result")?.Int("session") == 7 && pings == 2,
+                $"a host too busy for one ping was given up: {pong.ToJsonString()} after {pings} pings");
+        }
+
+        async Task NeverAnswered()
+        {
+            string pipe = Name();
+            int pings = 0;
+            var (server, client) = await Host(pipe, () => { Interlocked.Increment(ref pings); return null; });
+            using var stop = server;
+            var clock = Stopwatch.StartNew();
+            var (seat, pong) = await AnodeDaemon.GreetHostAsync(pipe, client, TimeSpan.FromSeconds(1), 200, default).WaitAsync(TimeSpan.FromSeconds(10));
+            Require(seat is null && pong.Str("error")!.Contains("timed out") && pings > 1 && clock.Elapsed < TimeSpan.FromSeconds(5),
+                $"a host that never answers: {pong.ToJsonString()} after {pings} pings and {clock.ElapsedMilliseconds} ms");
+        }
+
+        async Task Refused()
+        {
+            string pipe = Name();
+            int pings = 0;
+            var (server, client) = await Host(pipe, () => { Interlocked.Increment(ref pings); return JsonLine.Fail("not this seat"); });
+            using var stop = server;
+            var (seat, pong) = await AnodeDaemon.GreetHostAsync(pipe, client, TimeSpan.FromSeconds(1), 1000, default);
+            using var close = seat;
+            Require(seat is not null && pong.Str("error") == "not this seat" && pings == 1, $"a host's refusal was asked again: {pings} pings");
+        }
+
+        // Stop comes while a ping is out, or while the next connection to a host that has gone is being made.
+        async Task Stopped(bool gone)
+        {
+            string pipe = Name();
+            int pings = 0;
+            using var stopped = new CancellationTokenSource();
+            var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var (server, client) = await Host(pipe, () => { Interlocked.Increment(ref pings); asked.TrySetResult(); return null; });
+            using var stop = server;
+            var greeting = AnodeDaemon.GreetHostAsync(pipe, client, TimeSpan.FromSeconds(30), 30_000, stopped.Token);
+            await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            if (gone) server.Dispose();
+            await Task.Delay(500);
+            stopped.Cancel();
+            try
+            {
+                await greeting.WaitAsync(TimeSpan.FromSeconds(5));
+                throw new InvalidOperationException("the first ping ignored Stop");
+            }
+            catch (OperationCanceledException) when (stopped.IsCancellationRequested) { }
+            Require(pings == 1 && !client.IsConnected, $"{pings} pings were sent around a stop, or its connection stayed open");
+        }
     }
 
     public static async Task<string> StateNotifications()

@@ -376,7 +376,7 @@ internal sealed class AnodeDaemon : IDisposable
                 DisposeSeatClient();
             }
 
-            _seat = await ConnectHostAsync(Env.SeatPipe, () =>
+            var connected = _seat = await ConnectHostAsync(Env.SeatPipe, () =>
             {
                 SeatLauncher.LaunchInSession(
                     id.Value,
@@ -388,21 +388,23 @@ internal sealed class AnodeDaemon : IDisposable
             lock (_lifecycleGate)
             {
                 cancel.ThrowIfCancellationRequested();
-                if (_seat is null)
+                if (connected is null)
                 {
-                    SetState("error", $"The seat came up but its host never answered. Log: {Env.LogPath}. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered");
+                    SetState("error", $"The seat came up but its host never answered. A PC whose CPU is near its limit can cause this. Log: {Env.LogPath}. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered");
                     return;
                 }
             }
 
-            var pong = await _seat.RequestAsync("ping", timeoutMs: 10_000).WaitAsync(cancel).ConfigureAwait(false);
+            (_seat, var pong) = await GreetHostAsync(Env.SeatPipe, connected, TimeSpan.FromSeconds(30), 10_000, cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             lock (_lifecycleGate)
             {
                 cancel.ThrowIfCancellationRequested();
                 if (pong.Bool("ok") != true)
                 {
-                    SetState("error", $"The seat host replied with an error: {pong.Str("error")}");
+                    SetState("error", _seat is null
+                        ? $"The seat host started but did not answer: {pong.Str("error")}. A PC whose CPU is near its limit can cause this; start the seat again when it is less busy. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered"
+                        : $"The seat host replied with an error: {pong.Str("error")}");
                     return;
                 }
                 if (pong.Obj("result")?.Int("session") != (int)id.Value)
@@ -461,6 +463,32 @@ internal sealed class AnodeDaemon : IDisposable
             await Task.Delay(50, cancel).ConfigureAwait(false);
         }
         return null;
+    }
+
+    /// <summary>
+    /// The first ping to a seat host that took the connection. A busy PC can leave it unanswered, and a ping changes nothing,
+    /// so it is sent again on a new connection until <paramref name="limit"/> has passed; the last one may end
+    /// <paramref name="pingMs"/> later. Any answer stands. A stop cancels it and nothing is sent after that.
+    /// </summary>
+    /// <returns>The connection that answered, or none with the last failure.</returns>
+    internal static async Task<(JsonPipeClient? Seat, JsonObject Pong)> GreetHostAsync(string pipe, JsonPipeClient seat, TimeSpan limit, int pingMs, CancellationToken cancel)
+    {
+        var clock = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                var pong = await seat.RequestAsync("ping", timeoutMs: pingMs, cancel: cancel).ConfigureAwait(false);
+                cancel.ThrowIfCancellationRequested();
+                if (pong.Bool("ok") == true || seat.IsConnected) return (seat, pong);
+                seat.Dispose();
+                Log.Warn($"the seat host did not answer its first ping: {pong.Str("error")}");
+                await Task.Delay(250, cancel).ConfigureAwait(false);
+                if (await ConnectSeatWithRetryAsync(pipe, limit - clock.Elapsed, cancel).ConfigureAwait(false) is not { } next) return (null, pong);
+                seat = next;
+            }
+            catch { seat.Dispose(); throw; }
+        }
     }
 
     // Called from the toolbar; keep the UI context for all ActiveX operations.

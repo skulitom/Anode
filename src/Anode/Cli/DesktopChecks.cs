@@ -163,29 +163,9 @@ internal static class DesktopChecks
         return "covering and always-on-top targets become reusable public window IDs, details and summary notes survive, uncovered replies stay unchanged";
     }
 
-    public static async Task<string> WorkerTimeout()
-    {
-        var info = new ProcessStartInfo(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe"))
-        {
-            UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
-        };
-        foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-Command", "[Console]::In.ReadLine() | Out-Null; Start-Sleep -Seconds 30" }) info.ArgumentList.Add(arg);
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Cannot start disposable timeout fixture.");
-        var watch = Stopwatch.StartNew();
-        try
-        {
-            await DesktopWorker.ExchangeAsync(process, new JsonObject { ["op"] = "element" }, TimeSpan.FromMilliseconds(250), default);
-            throw new InvalidOperationException("Hung worker did not time out.");
-        }
-        catch (TimeoutException error) { Require(error.Message.Contains("may already"), "An uncertain action was reported as definitely unapplied."); }
-        Require(process.WaitForExit(2000) && watch.Elapsed < TimeSpan.FromSeconds(4), "Worker was left running after its deadline.");
-        return "hung subprocess terminated within deadline; uncertain action reported without replay";
-    }
-
     public static string Presentation()
     {
-        var parsed = DesktopWorker.ParseResult("{\"ok\":true,\"result\":{\"windows\":[]}}");
+        var parsed = DesktopWorker.ParseResult(JsonLine.Parse("{\"ok\":true,\"result\":{\"windows\":[]}}")!);
         Require(JsonLine.Ok(parsed).Obj("result") is not null, "Worker result could not be wrapped in the seat response.");
         var result = new JsonObject
         {
