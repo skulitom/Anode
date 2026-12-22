@@ -56,6 +56,15 @@
   of life once and gave the seat up when none came within ten seconds. On a busy PC it now asks again
   for about 30 seconds, until Stop, and both messages about a host that doesn't answer say that a busy
   PC can cause it (#158).
+- **A seat host that can't reach a busy Anode at first keeps asking.** Before it serves, the seat host asks the
+  daemon whether its session is the seat. It took five to ten seconds of silence for a no and ended, and the
+  seat failed 90 seconds after it was started with "its host never answered". It now asks a silent daemon again
+  for up to a minute, and the process that looks at windows and controls for up to 25 seconds. A daemon's
+  answer that the session is not the seat is still final at once, and the error and `anode.log` now tell the
+  two apart. A question that fails in another way, such as access refused by an Anode started as administrator,
+  leaves a line there too, with what to do; it used to end the host without a word. A seat also takes one seat host at a time, so one started while the first still asks can't serve
+  the same seat beside it. This was found by reading the code; whether it is behind the reported failures is
+  not known (#158).
 - **What to quit when another Anode has the seat.** The refusal now says that stopping the other
   Anode's seat is not enough, and that quitting it (**Quit Anode** in its tray menu) is.
 - **`ps kill` on a program that has already closed.** When the program had exited before the seat

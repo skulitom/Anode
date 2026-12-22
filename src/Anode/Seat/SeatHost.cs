@@ -44,6 +44,8 @@ internal static class SeatHost
         new SeatEmulators(ChildSession.CurrentSessionId(), Path.Combine(Env.StateDirectory, "android")));
     private static readonly DesktopLease Lease = new(EndLease, Jobs.CancelOwned, record: Log.Info);
     private static readonly CancellationTokenSource DesktopStopping = new();
+    /// <summary>How long a new host keeps asking a daemon that doesn't answer. The daemon waits 90 seconds for its pipe.</summary>
+    private static readonly TimeSpan VerifyLimit = TimeSpan.FromSeconds(60);
     /// <summary>The user's own session, as the parent daemon reported it; Steam belongs there.</summary>
     private static uint? _desktopSession;
 
@@ -61,12 +63,10 @@ internal static class SeatHost
         // WTSGetChildSessionId is relative to the caller's session. Ask the daemon
         // in the parent session to resolve it, rather than looking for a child of
         // the child session from here.
-        try { VerifyCurrentSession(); }
-        catch (InvalidOperationException)
+        using var place = Admit(Env.SeatHostMutex, session, () => VerifyCurrentSession(VerifyLimit, Log.Warn), out string? refusal);
+        if (place is null)
         {
-            Log.Error($"seat host refuses to run: the parent daemon did not identify session {session} as its child");
-            Console.Error.WriteLine(
-                $"anode seat host must run inside the child session. This process is in session {session}.");
+            Console.Error.WriteLine("anode: " + refusal);
             return 3;
         }
 
@@ -100,6 +100,41 @@ internal static class SeatHost
         return 0;
     }
 
+    /// <summary>
+    /// Takes this session's one place for a seat host, then verifies the session; null, with the reason in the log, when this
+    /// process must not serve. The place comes first because a host that is still asking has no pipe yet: a daemon that gave
+    /// up on it starts another, and two would serve one pipe with a desktop lease each. Windows frees the place of a host
+    /// that ended, however it ended. A host of Anode 0.11.5 or earlier, kept from before an update, doesn't take it.
+    /// </summary>
+    internal static IDisposable? Admit(string mutex, uint session, Action verify, out string? refusal)
+    {
+        refusal = null;
+        IDisposable? place = null;
+        try
+        {
+            place = Core.Launch.SeatSlot.Hold(mutex);
+            if (place is null)
+            {
+                Log.Warn(refusal = $"seat host not started: another one already runs in session {session}, or is still asking the daemon about it");
+                return null;
+            }
+            verify();
+            return place;
+        }
+        catch (DaemonSilentException ex) { refusal = "seat host gives up. " + ex.Message; }
+        catch (SeatRefusedException) { refusal = $"seat host refuses to run: the parent daemon did not identify session {session} as its child"; }
+        catch (Exception ex)
+        {
+            // The type and its code only: a message can hold a path with the user's name.
+            refusal = $"seat host could not ask the daemon: {ex.GetType().Name} (0x{ex.HResult:X8}). " + (ex is UnauthorizedAccessException
+                ? "Windows refused it access to Anode, as it does when Anode runs as administrator: quit Anode and start it from an ordinary terminal."
+                : "Start the seat again; if this comes back, report this line.");
+        }
+        Log.Error(refusal);
+        place?.Dispose();
+        return null;
+    }
+
     /// <summary>The daemon's display operation: the startup display, or a change it makes through its viewer.</summary>
     private static async Task<JsonObject> AskDaemonAsync(JsonObject request, int timeoutMs, CancellationToken cancel)
     {
@@ -117,14 +152,11 @@ internal static class SeatHost
         return response?.Bool("ok") == true ? response.Obj("result") : null;
     }
 
-    internal static void VerifyCurrentSession()
+    /// <summary>Throws unless the parent daemon names this process's session as its seat. See <see cref="SeatIdentity.Verify"/>.</summary>
+    internal static void VerifyCurrentSession(TimeSpan? limit = null, Action<string>? record = null)
     {
-        uint session = ChildSession.CurrentSessionId();
-        using var daemon = JsonPipeClient.TryConnectAsync(Env.ControlPipe, 5000).GetAwaiter().GetResult();
-        var identity = daemon?.RequestAsync("seat.identity", timeoutMs: 5000).GetAwaiter().GetResult();
-        if (!MatchesSeat(session, identity))
-            throw new InvalidOperationException($"Refusing desktop access: the parent daemon did not verify session {session} as its child.");
-        _desktopSession = (uint?)identity!.Obj("result")!.Int("parentSession");
+        var identity = SeatIdentity.Verify(Env.ControlPipe, ChildSession.CurrentSessionId(), limit, record);
+        _desktopSession = (uint?)identity.Obj("result")!.Int("parentSession");
     }
 
     private static void EndLease()

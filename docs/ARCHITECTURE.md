@@ -91,7 +91,9 @@ no cross-session injection primitive anywhere in Anode, so there is nothing to g
 
 The parent daemon resolves `WTSGetChildSessionId`, which is relative to its calling session.
 The seat host and desktop workers request that identity over the control pipe and refuse
-desktop access unless it matches their own session and differs from the parent's. If the Task Scheduler hand-off ever misfired, the worst
+desktop access unless it matches their own session and differs from the parent's. An answer is final; a daemon
+too busy to give one is asked again, for up to a minute by a seat host and 25 seconds by a desktop worker. A
+mutex in the seat's session lets one seat host per channel ask and serve at a time. If the Task Scheduler hand-off ever misfired, the worst
 case is a process that refuses to start, not one that types onto your screen.
 
 The daemon, in your session, holds no input primitives at all. It can start a seat, forward a
