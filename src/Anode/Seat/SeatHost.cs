@@ -35,7 +35,8 @@ internal static class SeatHost
     private static PadIsolation? _padIsolation;
     private static readonly ManualResetEventSlim Stopping = new(false);
     private static readonly Stopwatch Uptime = Stopwatch.StartNew();
-    private static readonly DesktopTools Desktop = new();
+    private static readonly DesktopWorkerClient Inspector = new();
+    private static readonly DesktopTools Desktop = new(Inspector.CallAsync);
     private static readonly ExecutionJobs Jobs = new();
     private static readonly SeatAudio Audio = new();
     private static readonly SeatDisplay Display = new(AskDaemonAsync, record: Log.Info);
@@ -93,6 +94,7 @@ internal static class SeatHost
         Gamepads.Dispose();
         _padIsolation?.Dispose();
         Jobs.Dispose();
+        Inspector.Dispose();
         Audio.Dispose();
         Log.Info("seat host stopped");
         return 0;

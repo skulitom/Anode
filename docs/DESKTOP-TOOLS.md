@@ -87,8 +87,11 @@ Observations default to 200 controls, depth 8 and 6,000 text characters. MCP acc
 lists more than once (the same UI Automation runtime ID), even inside itself as
 Chrome appeared to while a drop-down list was open, appears once; `skippedRepeats`
 says how many copies were skipped. Accessibility
-work runs in a disposable child-session process with a ten-second deadline, so
-an unresponsive app provider does not hold the seat indefinitely.
+work runs in a child-session process that is ended when a request takes longer than ten
+seconds, so an unresponsive app provider does not hold the seat indefinitely. The error
+names what ran out: the app's accessibility provider (observations only), the app's
+action, the window list, the reading of what the seat can do (`seat_capabilities`), or Anode's own worker, which gets 30 seconds to start and ten
+to take a request. A PC whose CPU is near its limit can cause each of them.
 
 The screenshot covers the seat desktop, not just the selected window. Bounds and
 click coordinates use the original screen dimensions, regardless of image scaling.

@@ -30,7 +30,7 @@ from its own executable path; upgrading the file does not replace already runnin
 | --- | --- | --- | --- |
 | Daemon | `anode up` | yours | Own the seat's lifecycle, host the viewer, serve the control pipe |
 | Seat host | `anode __seat-host` | the seat | Input, capture, launching, gamepad, process control |
-| Desktop worker | `anode __desktop-worker` | the seat | Bounded window inspection and UI Automation on an MTA thread |
+| Desktop worker | `anode __desktop-worker` | the seat | Bounded window inspection and UI Automation on an MTA thread, one request at a time |
 | Command worker | `anode __exec-worker` | the seat | One `seat_exec` job, inside a Windows job object |
 | CLI | `anode <cmd>` | yours | Thin client of the control pipe |
 | MCP server | `anode mcp` | yours | Thin client of the control pipe, speaking JSON-RPC on stdio |
@@ -199,8 +199,17 @@ the RDP event interface are declared by hand; other properties use `IDispatch`. 
 `tlbimp` and a Visual Studio dependency, and lets settings that differ between Windows builds fail
 softly instead of failing the connection.
 
-**Disposable accessibility workers.** Each window/UI Automation operation runs in
-a short-lived child-session worker with a ten-second deadline. The host retains
+**A disposable accessibility worker.** Window and UI Automation operations run in a
+child-session worker process, one at a time, because a call stuck in an app can't be
+cancelled, only ended with its process. The worker is kept between requests: starting
+one took about 0.1 seconds on a fast PC and several times that on a busy one, before any
+work. The host ends it when a request runs out of time, its caller gives up or a reply is
+out of turn, after 200 requests or two idle minutes, and when the display changes, and starts
+another for the next request; it never sends a request twice. A Windows job object ends the
+worker with the host. Starting a worker (30 seconds), its taking the request (ten) and the
+work (ten) have limits of their own, so a busy PC isn't reported as an app that doesn't
+answer. Window actions, which join the foreground thread's input queue, get a worker of
+their own, so none of that is left for a later request. The host retains
 bounded, expiring references; actions verify the window and control identities
 again. Input and inspection serialize through one host gate, while status and Stop
 remain independent. MCP returns readable summaries, structured data and optional

@@ -193,7 +193,8 @@ is still restoring when the operation's deadline passes, it fails with `errorCod
 Window IDs last ten minutes. Snapshots last 90 seconds and are consumed on an
 attempted element action, including a timeout. Inputs and window actions invalidate
 observations. Accessibility providers execute in a verified child-session worker
-with a ten-second deadline. Password values are omitted. Screenshot failure leaves
+with a ten-second deadline from when it takes the request; starting a worker has 30 seconds
+of its own, and the error says which ran out. Password values are omitted. Screenshot failure leaves
 the accessible tree available and adds `screenshotError`; it does not trigger a
 foreground fallback. Limits, states and actions are documented in
 [Desktop tools](DESKTOP-TOOLS.md).

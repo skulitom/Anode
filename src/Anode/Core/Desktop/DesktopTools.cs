@@ -9,7 +9,7 @@ internal sealed class DesktopTools
     private readonly DesktopReferences _references = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<JsonObject, CancellationToken, Task<JsonObject>> _worker;
-    public DesktopTools(Func<JsonObject, CancellationToken, Task<JsonObject>>? worker = null) => _worker = worker ?? DesktopWorker.CallAsync;
+    public DesktopTools(Func<JsonObject, CancellationToken, Task<JsonObject>> worker) => _worker = worker;
     public void InvalidateObservations() => _references.InvalidateObservations();
     public void InvalidateLease() => _references.Clear();
 

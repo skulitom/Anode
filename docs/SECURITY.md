@@ -100,8 +100,8 @@ if ($saved -and (Get-ItemProperty -LiteralPath $key).RemoteDesktop_SuppressWhenM
 
 ## Desktop inspection
 
-Window enumeration and UI Automation execute inside a worker that first verifies
-its child-session identity with the parent daemon. Every target is checked against
+Window enumeration and UI Automation execute inside a worker process that verifies
+its child-session identity with the parent daemon before it reads its first request. Every target is checked against
 the worker's session, process identity and observed control identity. Actions never
 fall back to the parent desktop. Workers have a deadline and are terminated if an
 app's accessibility provider hangs; an interrupted action may already have happened.

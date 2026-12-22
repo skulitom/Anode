@@ -215,6 +215,10 @@ The child session exists but the seat host, the `anode __seat-host` process Anod
 never served its pipe. While Anode waits for it, `anode status` shows the state `starting-agent`.
 The error names the log file; look for `[seat]` lines in it. The usual causes:
 
+- The PC's CPU is near its limit. The seat signs in and starts its host beside whatever keeps the PC
+  busy, and either can run out of time. Once the host has taken the connection, Anode asks it again for
+  about 30 seconds before it gives up with "The seat host started but did not answer". Let the load ease,
+  or pause what causes it (Task Manager shows it), then start the seat again.
 - The executable was moved or deleted between the daemon starting and the seat coming up. The daemon
   launches the seat host by full path.
 - Antivirus blocked a process started by the Task Scheduler.
