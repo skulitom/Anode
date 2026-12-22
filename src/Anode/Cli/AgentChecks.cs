@@ -616,6 +616,21 @@ internal static class AgentChecks
         Idle(500);
         Require(await Owner() == "first", "the new lease did not keep the lifetime the agent had asked for");
 
+        // Acquiring a lease it still holds leaves that lease's lifetime alone, so the next one keeps it too; a renew sets a new one.
+        await Call(first, "seat_lease", "{\"action\":\"acquire\"}");
+        Idle(601);
+        await Call(first, "seat_windows");
+        Idle(500);
+        Require(await Owner() == "first", "acquiring a lease the agent still held shortened its next one");
+        await Call(first, "seat_lease", "{\"action\":\"renew\"}");
+        Idle(121);
+        await Call(first, "seat_windows");
+        Idle(121);
+        Require(await Owner() is null, "a renew to the default lifetime was not kept for the next lease");
+        await Call(first, "seat_lease", "{\"action\":\"acquire\",\"ttlSeconds\":600}");
+        await Call(first, "seat_windows");
+        lock (ran) ran.RemoveRange(1, ran.Count - 1);
+
         // Input still waits for a look: one refusal, and nothing reaches the seat.
         Idle(601);
         var blind = await Call(first, "seat_click", click);

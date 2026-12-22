@@ -305,8 +305,9 @@ internal sealed class McpServer : IDisposable
             string? token = result?.Str("leaseToken");
             // A new token means the lease this agent held ended, though no call told it so.
             if (_leaseToken is not null && token != _leaseToken) _lookPending = true;
+            // Acquiring a lease the agent still holds returns it with its lifetime unchanged.
+            if (leaseAction == "renew" || token != _leaseToken) _leaseSeconds = arguments.Int("ttlSeconds");
             _leaseToken = token;
-            _leaseSeconds = arguments.Int("ttlSeconds");
         }
         if (leaseAction == "release") { DropLease(); _leaseSeconds = null; }
         if (toolName == "seat_status" && result is not null)
