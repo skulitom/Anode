@@ -29,7 +29,9 @@ Use separate agent IDs for independent tasks. Agents deliberately using the same
   (`ttlSeconds`, 10-600, default 120), keeps it while it runs, and leaves a full lifetime from when
   it ends, so even an action longer than the lifetime, such as a Steam launch, ends with the lease
   still held. An agent that keeps working never renews; `renew` is for
-  pausing longer than the lifetime without acting. Nothing revives a lease that already expired.
+  pausing longer than the lifetime without acting. Nothing revives a lease that already expired;
+  over MCP, the agent's next desktop tool takes a new one of the same lifetime if the desktop is
+  free, and its reply says so.
 - **Handing it on.** Release when finished. While others wait, desktop results tell the owner
   (MCP adds a note; pipe responses carry `waitingAgents`). Ending an MCP session releases its lease
   when the server generated its identity; a killed session's lease also ends once its process is
@@ -60,7 +62,8 @@ that call is refused with a request to observe first: the input was aimed at a s
 saw before another agent may have changed it. Observation, launch, window, control and job tools
 proceed at once. Either way, from the moment Anode takes the lease for an agent, or the agent's
 lease ends, its pointer, keyboard and gamepad input is refused until it looks at the desktop with
-`seat_screenshot`, `seat_observe`, an unfiltered `seat_windows` or a `seat_wait` that matched.
+`seat_screenshot`, `seat_observe`, an unfiltered `seat_windows` or a `seat_wait` that matched
+(without `reply: "match"`, which shows only one control).
 That covers input the client had already sent behind the first refused call, and input after an
 explicit acquire that follows the end of a lease, since an acquire is not a look. A look counts
 once it has run, so input sent in the same batch after a look runs after it. Only acquisition and

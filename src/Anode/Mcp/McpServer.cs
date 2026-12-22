@@ -31,6 +31,10 @@ internal sealed class McpServer : IDisposable
         "The seat was stopped, which ended your lease. Call seat_lease action=acquire, then observe again.";
     internal const string TookLease =
         "Anode took the desktop lease for this agent; each desktop action keeps it. Release it with seat_lease action=release when you finish.";
+    internal const string RetookLease =
+        "Your desktop lease had ended while you were away, so Anode took a new one for this agent. Window and control IDs from "
+        + "before no longer work, and a display size you set is back to the startup size. Release it with seat_lease action=release when you finish.";
+    internal const string LeaseAlreadyEnded = "Your desktop lease had already ended, so there was nothing to release.";
     internal const string LookFirst =
         "The desktop may have changed since you last looked: Anode took the desktop lease for this agent, or your previous lease ended. "
         + "Pointer, keyboard and gamepad input waits until you observe it (seat_screenshot, seat_observe, or seat_windows without a filter); "
@@ -43,6 +47,7 @@ internal sealed class McpServer : IDisposable
 
     private JsonPipeClient? _daemon;
     private string? _blockedReason, _seatTaken;
+    private int? _leaseSeconds; // the lifetime this agent last asked for, until it releases
     private bool _launchPending;
     private readonly string _agentId;
     // A generated identity cannot be resumed after this process ends.
@@ -211,7 +216,18 @@ internal sealed class McpServer : IDisposable
         // A missing lease for a desktop tool is taken below when the desktop is free; everything
         // else is checked before any daemon starts.
         bool takesLease = leaseGated && _leaseToken is null;
-        var payload = Envelope(arguments, leaseAction);
+        int timeout = toolName is "steam_launch" or "seat_start" or "seat_display" or "android_emulator" ? 180_000 : 60_000;
+        JsonObject Payload()
+        {
+            var request = Envelope(arguments, leaseAction);
+            // The daemon gives the seat 60 seconds unless told otherwise; Steam may first have to start on the desktop,
+            // a display change Windows does not make live reconnects the viewer, and an emulator takes minutes to boot.
+            if (toolName is "steam_launch" or "seat_display" or "android_emulator") request["timeoutMs"] = timeout - 5_000;
+            // The file is written here, on the agent's side; a daemon from an older release refuses arguments it does not know.
+            if (toolName == "seat_screenshot") request.Remove("saveAs");
+            return request;
+        }
+        var payload = Payload();
         payload["op"] = op;
         if (!takesLease && AgentAccess.Validate(payload) is { } invalidOwner) return TextResult(invalidOwner, true);
         payload.Remove("op");
@@ -235,22 +251,29 @@ internal sealed class McpServer : IDisposable
             if (await TakeLeaseAsync(client, toolName, cancel).ConfigureAwait(false) is { } refused) return refused;
             _lookPending = true;
             note = TookLease;
-            payload = Envelope(arguments, leaseAction);
+            payload = Payload();
         }
         // Input aimed by an earlier look could land on whatever another agent left on screen. That holds
         // for every input until the agent looks again, not only the call that took the lease: a client
         // may already have sent the next keys.
         if (_lookPending && Tools.ActsOnScreen(op)) return TextResult(LookFirst, isError: true);
 
-        int timeout = toolName is "steam_launch" or "seat_start" or "seat_display" or "android_emulator" ? 180_000 : 60_000;
-        // The daemon gives the seat 60 seconds unless told otherwise; Steam may first have to start on the desktop,
-        // a display change Windows does not make live reconnects the viewer, and an emulator takes minutes to boot.
-        if (toolName is "steam_launch" or "seat_display" or "android_emulator") payload["timeoutMs"] = timeout - 5_000;
-        // The file is written here, on the agent's side; a daemon from an older release refuses arguments it does not know.
-        if (toolName == "seat_screenshot") payload.Remove("saveAs");
         var response = leaseAction == "acquire"
             ? await AcquireInLineAsync(client, payload, arguments.Int("waitSeconds") ?? DefaultWaitSeconds, cancel).ConfigureAwait(false)
             : await client.RequestAsync(op, payload, timeout, cancel).ConfigureAwait(false);
+
+        // The agent paused past its lease's lifetime. The seat checks the lease before it starts an action, so this one
+        // did not run: take a free desktop again, as for an agent without a lease, and send it once more. No other
+        // failure is resent, since its action may have happened.
+        if (leaseGated && !takesLease && response.Bool("ok") != true && response.Str("errorCode") == "lease_expired")
+        {
+            DropLease();
+            if (await TakeLeaseAsync(client, toolName, cancel).ConfigureAwait(false) is { } refused) return refused;
+            if (Tools.ActsOnScreen(op)) return TextResult(LookFirst, isError: true);
+            takesLease = true;
+            note = RetookLease;
+            response = await client.RequestAsync(op, Payload(), timeout, cancel).ConfigureAwait(false);
+        }
 
         if (response.Bool("ok") != true)
         {
@@ -262,6 +285,12 @@ internal sealed class McpServer : IDisposable
             if (response.Str("errorCode") == "seat_stopped")
                 return Unavailable(toolName, leaseAction, leaseGated, daemonRunning: true);
             if (response.Str("errorCode") is "lease_expired" or "stale_lease") DropLease();
+            // The desktop is free either way. A release that also cancels jobs cancelled none, so that one still fails.
+            if (leaseAction == "release" && response.Str("errorCode") == "lease_expired" && arguments.Bool("cancelJobs") != true)
+            {
+                _leaseSeconds = null;
+                return TextResult(LeaseAlreadyEnded);
+            }
             var error = TextResult(response.Str("error") ?? "The request failed.", isError: true);
             error["structuredContent"] = response.DeepClone();
             return error;
@@ -277,8 +306,9 @@ internal sealed class McpServer : IDisposable
             // A new token means the lease this agent held ended, though no call told it so.
             if (_leaseToken is not null && token != _leaseToken) _lookPending = true;
             _leaseToken = token;
+            _leaseSeconds = arguments.Int("ttlSeconds");
         }
-        if (leaseAction == "release") DropLease();
+        if (leaseAction == "release") { DropLease(); _leaseSeconds = null; }
         if (toolName == "seat_status" && result is not null)
         {
             result["agentId"] = _agentId;
@@ -360,6 +390,8 @@ internal sealed class McpServer : IDisposable
     {
         var request = Envelope(new JsonObject { ["action"] = "acquire" }, "acquire");
         request["startSeat"] = false;
+        // An agent that asked for a longer lifetime still works at that pace after its lease ran out.
+        if (_leaseSeconds is { } seconds) request["ttlSeconds"] = seconds;
         var response = await client.RequestAsync("lease", request, 30_000, cancel).ConfigureAwait(false);
         if (response.Bool("ok") == true && response.Obj("result")?.Str("leaseToken") is { } token)
         {

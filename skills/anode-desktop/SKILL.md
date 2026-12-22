@@ -107,7 +107,8 @@ restart Claude Code from a new terminal so the plugin finds `anode` on the PATH.
 - Prefer `seat_observe` and the offered `seat_element` actions for accessible controls. References
   expire and actions consume their snapshot, including on failure; observe again before acting.
 - Use `seat_wait` for delayed controls/text instead of repeated screenshots or fixed sleeps.
-  Check `matched`; a timeout is not success. Use the fresh observation returned on a match.
+  Check `matched`; a timeout is not success. Use the fresh observation returned on a match, or, after
+  0.11.5, pass `reply: "match"` for just the matching control: a browser's whole window is long.
 - For visual-only controls, capture a fresh `seat_screenshot`, then use seat mouse/keyboard tools.
   After a scroll whose reply says `changing` or `unknown`, take a fresh screenshot before a coordinate click.
   Convert a scaled image point to original screen coordinates: `x * sourceWidth / width`,

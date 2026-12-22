@@ -314,7 +314,9 @@ stops the whole seat for every agent, including the owner's work. See
 ### `lease_expired` or `stale_lease`
 
 The lease was not renewed within its lifetime, or a newer acquisition replaced it. Acquire again and
-observe afresh; do not replay uncertain input. For long tasks pass `--ttl` (up to 600 seconds) and
+observe afresh; do not replay uncertain input. After 0.11.5, MCP desktop tools do this themselves when
+a lease expired and the desktop is free: the call runs under a new lease and its reply says so, and
+input waits until the agent looks. For long tasks pass `--ttl` (up to 600 seconds) and
 run `anode lease renew` before expiry; MCP agents renew with `{"action":"renew"}`. Release and expiry
 also clear window and control references, held keys and buttons, and this host's virtual controllers.
 

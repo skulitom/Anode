@@ -99,6 +99,7 @@ internal static partial class Tools
         new("seat_wait", "Anode: wait for a UI control or text", "desktop.wait", false, Effect.ReadOnly,
             "Wait up to 30 seconds for an accessible control to appear, disappear, become enabled/disabled or expose matching text. "
             + "Inspects without focusing or clicking. Returns matched plus a fresh observation when matched; timeout does not imply app failure. "
+            + "Pass reply=match unless you need the whole window: a browser window's full reply can pass 25,000 characters. "
             + "Use automationId/name/role and optional textContains to identify the target; do not use this for a custom canvas with no accessible controls.",
             Schema(("windowId", "string", "Window ID from seat_windows.", true),
                 ("automationId", "string", "Exact accessibility automation ID.", false),
@@ -106,8 +107,10 @@ internal static partial class Tools
                 ("role", "string", "Exact role, such as Button or Edit.", false),
                 ("textContains", "string", "Case-insensitive substring of name, value or document text.", false),
                 ("state", "string", "exists (default), missing, enabled, or disabled.", false),
-                ("waitMs", "integer", "Maximum wait, 0-30000 ms. Default 10000.", false))
+                ("waitMs", "integer", "Maximum wait, 0-30000 ms. Default 10000.", false),
+                ("reply", "string", "full (default): every control in the window. match: only the matching controls, with a snapshotId to act on them.", false))
                 .OneOf("state", "exists", "missing", "enabled", "disabled")
+                .OneOf("reply", "full", "match")
                 .Bounded("waitMs", 0, 30000)),
 
         new("seat_windows", "Anode: find background desktop windows", "desktop.windows", false, Effect.ReadOnly,
@@ -453,11 +456,11 @@ internal static partial class Tools
     /// <summary>
     /// Whether a successful reply showed the agent the desktop as it is now: a screenshot, an
     /// observation, the whole window list (a filtered one can leave out the window that came
-    /// forward), or a wait that matched and so returned a fresh observation.
+    /// forward), or a wait that matched and returned the whole window (reply=match shows only the control).
     /// </summary>
     internal static bool Looks(string op, JsonObject arguments, JsonObject? result) => op is "screenshot" or "desktop.observe"
         || op == "desktop.windows" && arguments["query"] is null && arguments["pid"] is null
-        || op == "desktop.wait" && result?.Bool("matched") == true;
+        || op == "desktop.wait" && result?.Bool("matched") == true && arguments.Str("reply") != "match";
 
     /// <summary>Whether an operation only reads, as its tool's read-only hint says: stopping it partway changed nothing.</summary>
     internal static bool ReadsOnly(string op) => All.Any(tool => tool.Op == op && tool.Effect == Effect.ReadOnly);

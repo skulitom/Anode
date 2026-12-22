@@ -1022,10 +1022,11 @@ internal static partial class Cli
             ("anode jobs [--json]", "list your job IDs, e.g. after a client disconnected")),
         Row("Develop and test inside the seat", "wait", null, 0,
             "It never focuses or clicks. --json prints the match with a fresh observation.",
-            ("anode wait <windowId> [--automation-id ID] [--name N] [--role R] [--text T] [--state S] [--wait MS] [--json]",
+            ("anode wait <windowId> [--automation-id ID] [--name N] [--role R] [--text T] [--state S] [--wait MS] [--match] [--json]",
                 "wait for an accessible control"),
             ("", "Selectors combine; give at least one. --state is exists (default), missing, enabled or disabled; missing "
-                + "cannot use --text. --wait is 0-30000 ms (default 10000). Exits 3 when unmatched.")),
+                + "cannot use --text. --wait is 0-30000 ms (default 10000). --match prints only the matching controls, not the "
+                + "whole window. Exits 3 when unmatched.")),
 
         Row("Android apps (needs the Android SDK)", "android", null, 0,
             "status needs no lease; the rest do. start boots an AVD in the seat and prints its serial; it is read-only unless "
@@ -1394,7 +1395,7 @@ internal static partial class Cli
             "automationId" => "--automation-id", "textContains" => "--text", "maxElements" => "--max-elements",
             "maxDepth" => "--max-depth", "maxTextChars" => "--max-text", "ttlSeconds" => "--ttl",
             "cancelJobs" => "--cancel-jobs", "waitSeconds" => "--wait", "durationMs" => "--ms", "timeoutSeconds" => "--timeout",
-            "maxWidth" => "--width",
+            "maxWidth" => "--width", "reply" => "--match",
             var field => "--" + field
         });
 

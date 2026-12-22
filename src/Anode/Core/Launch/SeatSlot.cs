@@ -64,8 +64,9 @@ internal static class SeatSlot
         string rule = $"Windows allows one seat per PC at a time, so {mine} will not start a second one or take that one over.";
         if (other is not { } found) return $"Another Anode has this Windows session's seat. {rule} Try again once it quits.";
         return found.Running
-            ? $"The {found.Channel} Anode is running this Windows session's seat. {rule} Try again once it quits; "
-                + "`anode quit` closes every program in its seat."
+            ? $"The {found.Channel} Anode is running, and it keeps this PC's one seat until it quits, even while that seat is stopped. {rule} "
+                + "Stopping its seat is not enough: once it quits (Quit Anode in its tray menu, or `anode quit`), try again. Quitting closes every "
+                + "program in its seat."
             : $"The {found.Channel} Anode kept its seat signed in when it quit. {rule} Start and quit that Anode to sign "
                 + "the seat out, then try again.";
     }
