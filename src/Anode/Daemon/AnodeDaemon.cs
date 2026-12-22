@@ -714,7 +714,7 @@ internal sealed class AnodeDaemon : IDisposable
         }
         return JsonLine.Fail(_promptForCredentials && _state is "connecting" or "signing-in"
             ? "Windows has not finished signing in. Complete the credential dialog in Anode, then check `anode status`."
-            : "The seat did not become ready in time.");
+            : "The seat did not become ready in time. A PC whose CPU is near its limit can cause this; it may still be starting, and `anode status` shows how far it is.");
     }
 
     private void PrepareStart()

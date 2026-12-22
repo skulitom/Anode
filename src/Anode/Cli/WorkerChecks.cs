@@ -137,7 +137,7 @@ internal static class WorkerChecks
 
     public static async Task<string> Reuse()
     {
-        await Task.WhenAll(Kept(), Idle(), Refused());
+        await Task.WhenAll(Kept(), Idle(), IdleBehindWindowAction(), Refused());
         return "one verified worker serves request after request on an MTA thread in physical pixels, a window action has its own, and an idle, "
             + "used-up or old-display worker is replaced";
 
@@ -176,6 +176,16 @@ internal static class WorkerChecks
             Require(await Ask(client, "windows", "after") != pid, "an idle worker was not replaced");
         }
 
+        // The idle time passes while a window action, which has a worker of its own, holds the gate.
+        static async Task IdleBehindWindowAction()
+        {
+            var limits = Patient with { Idle = TimeSpan.FromMilliseconds(300), Work = TimeSpan.FromSeconds(1.5) };
+            using var client = new DesktopWorkerClient(Worker(), limits, () => Display);
+            int pid = await Ask(client, "windows", "before");
+            await Fails<TimeoutException>(client.CallAsync(Request("window", "hang"), default), "a hung window action");
+            await Gone(pid, "after its idle time passed during a window action");
+        }
+
         static async Task Refused()
         {
             string record = Path.Combine(Path.GetTempPath(), $"anode-selftest-{Guid.NewGuid():N}.txt");
@@ -194,7 +204,7 @@ internal static class WorkerChecks
             Hung("capabilities", "Reading what the seat can do", "accessibility"),
             Hung("element", "may already", "accessibility"),
             Hung("window", "may already", "accessibility"),
-            GivenUp(), Died(), Repeated());
+            GivenUp(), GivenUpBeforeSending(), Died(), Repeated());
         return "a hung request ends its worker, names what ran out and a busy PC, and is not sent again; the next request gets its own answer from "
             + "a new worker, also after a caller gave up, a worker died or an earlier reply came back";
 
@@ -227,6 +237,25 @@ internal static class WorkerChecks
             await Fails<OperationCanceledException>(client.CallAsync(Request("observe", "hang"), cancel.Token), "a cancelled request");
             await Ended(worker, "after its caller gave up");
             await Ask(client, "observe", "after");
+        }
+
+        // The display is looked at between getting the gate and sending, so the caller gives up exactly there.
+        static async Task GivenUpBeforeSending()
+        {
+            string record = Path.Combine(Path.GetTempPath(), $"anode-selftest-{Guid.NewGuid():N}.txt");
+            try
+            {
+                using var cancel = new CancellationTokenSource();
+                bool giveUp = false;
+                using var client = new DesktopWorkerClient(Worker("--record", record), Patient, () => { if (giveUp) cancel.Cancel(); return Display; });
+                int pid = await Ask(client, "windows", "before");
+                giveUp = true;
+                await Fails<OperationCanceledException>(client.CallAsync(Request("element", "given up"), cancel.Token), "a cancelled action");
+                Require(await Ask(client, "observe", "after") == pid, "a caller that gave up before its request was sent cost the worker");
+                string[] ran = await File.ReadAllLinesAsync(record);
+                Require(ran.Length == 2, "an action was sent after its caller gave up: " + string.Join(", ", ran));
+            }
+            finally { File.Delete(record); }
         }
 
         static async Task Died()

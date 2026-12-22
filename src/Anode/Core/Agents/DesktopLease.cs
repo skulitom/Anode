@@ -237,14 +237,22 @@ internal sealed class DesktopLease
         if (Mcp.Tools.ValidateOperation(op, AgentAccess.Arguments(request)) is { } badArgs) return JsonLine.Fail(badArgs);
         cancel.ThrowIfCancellationRequested();
         if (op == "lease") return Manage(request);
-        if (!AgentAccess.RequiresLease(op)) return await dispatch(request, cancel).ConfigureAwait(false);
-        lock (_state) { if (Check(request) is { } error) return error; }
+        bool leased = AgentAccess.RequiresLease(op);
+        // Capabilities need no lease, but wait for the desktop worker like the operations that do, so they have a deadline too:
+        // without one, a late reply would cost the daemon its connection to the seat for every agent.
+        if (!leased && op != "desktop.capabilities") return await dispatch(request, cancel).ConfigureAwait(false);
+        if (leased) lock (_state) { if (Check(request) is { } error) return error; }
 
         int timeoutMs = request.Int("timeoutMs") ?? 60000;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         deadline.CancelAfter(StopAfterMs(timeoutMs));
         // Only the deadline's own cancellation is a timeout; a stopping seat still cancels as before.
         bool OutOfTime() => deadline.IsCancellationRequested && !cancel.IsCancellationRequested;
+        if (!leased)
+        {
+            try { return await dispatch(request, deadline.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (OutOfTime()) { return TimedOut(op, timeoutMs, started: true); }
+        }
         try { await _interaction.WaitAsync(deadline.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (OutOfTime()) { return TimedOut(op, timeoutMs, started: false); }
         bool admitted = false;

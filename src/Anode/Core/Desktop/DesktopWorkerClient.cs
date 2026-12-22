@@ -49,7 +49,7 @@ internal sealed class DesktopWorkerClient : IDisposable
         _display = display ?? SeatDisplay.Measure;
         _idle = new System.Threading.Timer(_ =>
         {
-            // A request that runs now sets the timer again when it ends.
+            // A request that holds the gate, of either kind, sets the timer again when it lets go.
             if (!_gate.Wait(0)) return;
             try { Retire(); } finally { _gate.Release(); }
         });
@@ -68,15 +68,15 @@ internal sealed class DesktopWorkerClient : IDisposable
                 using var once = await Task.Run(() => StartAsync(cancel), cancel).ConfigureAwait(false);
                 return await once.AskAsync(request, _limits, cancel).ConfigureAwait(false);
             }
-            try
-            {
-                var worker = await WarmAsync(cancel).ConfigureAwait(false);
-                try { return await worker.AskAsync(request, _limits, cancel).ConfigureAwait(false); }
-                finally { if (!Usable(worker)) Retire(); }
-            }
-            finally { _idle.Change(_limits.Idle, Timeout.InfiniteTimeSpan); }
+            var worker = await WarmAsync(cancel).ConfigureAwait(false);
+            try { return await worker.AskAsync(request, _limits, cancel).ConfigureAwait(false); }
+            finally { if (!Usable(worker)) Retire(); }
         }
-        finally { _gate.Release(); }
+        finally
+        {
+            _gate.Release();
+            _idle.Change(_limits.Idle, Timeout.InfiniteTimeSpan);
+        }
     }
 
     /// <summary>
@@ -85,9 +85,15 @@ internal sealed class DesktopWorkerClient : IDisposable
     /// </summary>
     private async Task<Worker> WarmAsync(CancellationToken cancel)
     {
-        if (_warm is { IsCompleted: true } done && !(done.IsCompletedSuccessfully && Usable(done.Result))) Retire();
-        _warm ??= Task.Run(() => StartAsync(_stopping.Token));
-        return await _warm.WaitAsync(cancel).ConfigureAwait(false);
+        // Dispose clears the field without the gate.
+        var warm = _warm;
+        if (warm is { IsCompleted: true } && !(warm.IsCompletedSuccessfully && Usable(warm.Result)))
+        {
+            Retire();
+            warm = null;
+        }
+        if (warm is null) _warm = warm = Task.Run(() => StartAsync(_stopping.Token));
+        return await warm.WaitAsync(cancel).ConfigureAwait(false);
     }
 
     /// <summary>A display change gets a new worker, which reads window and control bounds at the new scale from its start.</summary>
@@ -179,6 +185,8 @@ internal sealed class DesktopWorkerClient : IDisposable
             int id = ++Asked;
             string text = new JsonObject { ["id"] = id, ["request"] = request.DeepClone() }.ToJsonString();
             if (text.Length > MaxRequestChars) throw new ArgumentException("Worker request is too large.");
+            // Its caller can have given up while the worker started; until here nothing was sent.
+            cancel.ThrowIfCancellationRequested();
             // An element or window action may have run, whatever goes wrong once it is sent.
             bool acts = request.Str("op") is "element" or "window";
             // Out of turn until its reply is in: whatever ends this request early ends the worker.

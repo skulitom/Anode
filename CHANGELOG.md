@@ -46,8 +46,9 @@
   `seat_windows` and `seat_capabilities` failed with "The app's accessibility provider did not
   respond within 10 seconds", though neither asks an app's provider. Each of these calls, and each
   observation and control action, started an Anode process of its own and paid for the start out of
-  those ten seconds. One process now stays and serves them in turn, so only the first pays for a start
-  (about 0.1 seconds on a fast PC, more on a busy one). The start, the wait for the process to take
+  those ten seconds. One process now stays and serves them in turn, so most calls no longer pay for a
+  start (about 0.1 seconds on a fast PC, more on a busy one). The ten-second failures themselves were
+  not reproduced, so this is not shown to end them. The start, the wait for the process to take
   the request and the work now have limits of their own, and the error names the one that ran out and
   says that a busy PC can cause it. A process that ran out of time is ended and replaced, and an action
   is never sent twice. Window actions still get a process of their own (#158).

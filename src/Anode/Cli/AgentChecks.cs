@@ -403,6 +403,11 @@ internal static class AgentChecks
         var read = await lease.HandleAsync(look, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
         Require(read.Str("errorCode") == "timed_out" && read.Bool("started") == true && read.Str("error") is { } safe
             && safe.Contains("nothing changed") && !safe.Contains("may have run"), "a read-only action stopped partway was said to have acted: " + read.ToJsonString());
+        // Capabilities need no lease, but they use the desktop worker: they are stopped and answered in time as well.
+        var capabilities = new JsonObject { ["op"] = "desktop.capabilities", ["timeoutMs"] = 300 };
+        var able = await lease.HandleAsync(capabilities, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
+        Require(able.Str("errorCode") == "timed_out" && able.Str("error") is { } reads && reads.Contains("300 ms") && reads.Contains("nothing changed"),
+            "capabilities that ran out of time did not say so: " + able.ToJsonString());
         var start = new JsonObject { ["op"] = "exec.start", ["agentId"] = "A", ["leaseToken"] = token, ["path"] = "unused-test-command", ["timeoutMs"] = 300 };
         var started = await lease.HandleAsync(start, Dispatch).WaitAsync(TimeSpan.FromSeconds(5));
         Require(started.Str("errorCode") == "timed_out" && started.Bool("started") == true && started.Str("error") is { } job

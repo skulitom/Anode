@@ -124,10 +124,12 @@ live check) in CI and on any PC.
   window list, capabilities, observations and control actions instead of starting one per call, with limits of
   their own for its start (30 s), for taking a request (10 s) and for the work (10 s), and errors that name the
   one that ran out. Window actions keep a worker per call. A start of `anode.exe` took 110 ms (median of 30) on
-  the PC this was built on and 208 ms with the processors it could use kept busy, so this saves time on every
-  call but the first; the reported ten-second failures were **not reproduced**, so it is not shown to end them.
+  the PC this was built on and 208 ms with the processors it could use kept busy, so most calls no
+  longer pay for a start (one does after two idle minutes, 200 requests, a display change or a request cut short); the reported ten-second failures were **not reproduced**, so it is not shown to end them.
   Quick checks "desktop worker deadline" (rewritten), "desktop worker reuse", "desktop worker start" and "desktop
-  worker ends with its host" run the worker's real loop over stand-in work;
+  worker ends with its host" run the worker's real loop over stand-in work. `seat_capabilities` waits for that worker
+  without a lease, so the seat host now stops it before its caller gives up and answers `timed_out`, as it does the
+  operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
   30 seconds; it used to give the seat up after one. Quick check "startup first ping";
 - one wording fix: the refusal when another channel's Anode has the seat says that stopping that

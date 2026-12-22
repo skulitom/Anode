@@ -90,7 +90,7 @@ says how many copies were skipped. Accessibility
 work runs in a child-session process that is ended when a request takes longer than ten
 seconds, so an unresponsive app provider does not hold the seat indefinitely. The error
 names what ran out: the app's accessibility provider (observations only), the app's
-action, the window list, or Anode's own worker, which gets 30 seconds to start and ten
+action, the window list, the reading of what the seat can do (`seat_capabilities`), or Anode's own worker, which gets 30 seconds to start and ten
 to take a request. A PC whose CPU is near its limit can cause each of them.
 
 The screenshot covers the seat desktop, not just the selected window. Bounds and
