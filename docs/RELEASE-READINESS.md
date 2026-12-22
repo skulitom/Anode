@@ -115,6 +115,11 @@ live check) in CI and on any PC.
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.Identify` asks Windows for
+  the session of the window's process (`ProcessIdToSessionId`) instead of `Process.SessionId`, which lists every process on
+  the PC on each call; the session check itself is unchanged. The window list of the PC this was built on (33
+  windows, about 770 processes) went from 1.9 s to 5 ms, medians of 7 in three interleaved runs. This was the larger
+  part of a `seat_windows` call there. Quick check "desktop window identity cost";
 - one change for a busy PC (issue #158, Compass B-086): the seat host keeps one desktop worker process for the
   window list, capabilities, observations and control actions instead of starting one per call, with limits of
   their own for its start (30 s), for taking a request (10 s) and for the work (10 s), and errors that name the

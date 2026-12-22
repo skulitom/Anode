@@ -147,6 +147,7 @@ internal static class SelfTest
         Check(results, "desktop dispatch", () => DesktopChecks.Dispatch().GetAwaiter().GetResult());
         Check(results, "desktop raise coverage", DesktopChecks.RaiseCoverage);
         Check(results, "desktop raise reply", () => DesktopChecks.RaiseReply().GetAwaiter().GetResult());
+        Check(results, "desktop window identity cost", WorkerChecks.IdentityCost);
         Check(results, "desktop worker deadline", () => WorkerChecks.Deadline().GetAwaiter().GetResult());
         Check(results, "desktop worker reuse", () => WorkerChecks.Reuse().GetAwaiter().GetResult());
         Check(results, "desktop worker start", () => WorkerChecks.Start().GetAwaiter().GetResult());

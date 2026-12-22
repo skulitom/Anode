@@ -11,6 +11,7 @@ namespace Anode.Cli;
 /// <summary>
 /// How the seat host keeps its desktop worker, against stand-in workers: this program again, in the <c>__worker-probe</c>
 /// role, which runs the real worker's loop over stand-in work. No seat, daemon, window list, app or input is involved.
+/// Also what identifying a window costs that worker, on a hidden window of the check's own.
 /// </summary>
 internal static class WorkerChecks
 {
@@ -294,6 +295,34 @@ internal static class WorkerChecks
             await Ask(client, "observe", "next");
             Require(starts == 1, $"a start its caller gave up on was thrown away: {starts} starts");
         }
+    }
+
+    /// <summary>
+    /// A window list identifies each window three times, so it must not list every process on the PC for each, as
+    /// Process.SessionId does: that took a list of 33 windows to 1.9 seconds. Compared with that call, not with a clock,
+    /// because both slow down on a busy PC. The window is this process's own and never shown.
+    /// </summary>
+    public static string IdentityCost()
+    {
+        var window = new NativeWindow();
+        window.CreateHandle(new CreateParams { Caption = "Anode window identity check", Style = unchecked((int)0x80000000) }); // WS_POPUP
+        try
+        {
+            var target = WindowAccess.Identify(window.Handle);
+            Require(target.Pid == Environment.ProcessId && target.Handle == window.Handle.ToInt64(), "this process's own window was identified as another's");
+            double identify = Fastest(() => WindowAccess.Identify(window.Handle));
+            double listing = Fastest(() => { using var process = Process.GetProcessById(Environment.ProcessId); _ = process.SessionId; });
+            Require(identify < listing / 2, $"identifying one window takes {identify:0.00} ms, as long as listing every process ({listing:0.00} ms)");
+            return $"identifying a window reads its own process only ({identify:0.00} ms; listing every process takes {listing:0.00} ms)";
+        }
+        finally { window.DestroyHandle(); }
+
+        static double Fastest(Action step) => Enumerable.Range(0, 20).Min(_ =>
+        {
+            long started = Stopwatch.GetTimestamp();
+            step();
+            return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        });
     }
 
     /// <summary>A stand-in host is killed while its worker is stuck in a request and so can't notice its input closing.</summary>

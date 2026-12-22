@@ -38,6 +38,10 @@
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **Listing windows is many times faster.** For each window, Anode asked .NET three times which Windows
+  session its process is in, and .NET answers by listing every process on the PC. With 33 windows and
+  about 770 processes, listing the windows took 1.9 seconds on a fast PC, and longer the busier it was; it now
+  takes about 5 ms. Windows are still refused outside the seat's session (#158).
 - **Looking at windows and controls on a busy PC.** A user reported that with the CPU near its limit
   `seat_windows` and `seat_capabilities` failed with "The app's accessibility provider did not
   respond within 10 seconds", though neither asks an app's provider. Each of these calls, and each
