@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Run in Windows' "Open File - Security Warning" starts the program.** `seat_element` with `invoke` reported
+  success there while nothing ran, and later clicks on Run did nothing either (Compass B-019). .NET's UI
+  Automation client had made the button itself the foreground window, which left its dialog inactive, and
+  the warning ignores Run then, and for half a second after it comes to the front. Anode now brings a Win32
+  button's window to the front, puts the focus on the button, and waits a second if a dialog had been behind
+  another window, before `invoke`, `toggle` or `select`.
+- **`invoke` says when the dialog is still open.** After pressing a button in a Windows dialog, the result has
+  `dialogOpen: true` and a note if the dialog hasn't closed within half a second, so a press that
+  had no effect no longer looks like one that worked.
 - **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows the tabs,
   toolbars and bookmarks used the observation's limits up before its page, the first call often had
   no page at all, and the page's controls sat below the default depth (Compass B-014). Their page is

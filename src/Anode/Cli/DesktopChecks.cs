@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Windows.Automation;
 using System.Windows.Automation.Provider;
@@ -583,5 +584,92 @@ internal static class DesktopChecks
             Expect(Look(7, 8), "Bookmarks,View,Bookmark 0,Bookmark 1,Bookmark 2,Bookmark 3", true, "a window that isn't a browser's");
             return "a browser window's pages come before its toolbars, with depth counted from the page, also when the page appears late; other windows keep their order";
         });
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+
+    /// <summary>
+    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a message
+    /// box. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
+    /// </summary>
+    public static string DialogButtons()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"anode-dialog-check-{Environment.ProcessId}");
+        string file = Path.Combine(folder, "downloaded.cmd"), marker = Path.Combine(folder, "ran.txt"), caption = "Anode dialog check " + Environment.ProcessId;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(file, "@echo ran> \"%~dp0ran.txt\"\r\n");
+        File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+        Process? opener = null;
+        try
+        {
+            // Another process opens the file, as File Explorer or a seat host does, so the dialog isn't this process's own.
+            var warning = OpenWarning();
+            var thread = new Thread(() => MessageBoxW(IntPtr.Zero, "Anode is checking dialog buttons.", caption, 0x4000)) { IsBackground = true }; // MB_HELP
+            thread.Start();
+            var box = Dialog(window => window.Str("title") == caption, "the message box");
+            WindowAccess.Act(box, "focus", new JsonObject());
+            Require(!Front(warning), "the message box did not come in front of the security warning");
+            // Behind another window, the warning has to come forward and stay there a moment before it takes the press.
+            Runs(warning, "behind another window");
+
+            // Help leaves a message box open, and OK closes it.
+            var help = Press(box, 1);
+            Require(help.Bool("dialogOpen") == true && help.Str("note")!.Contains("still open", StringComparison.Ordinal),
+                "a button that left its dialog open was reported as " + help.ToJsonString());
+            var ok = Press(box, 0);
+            Require(ok["dialogOpen"] is null && thread.Join(5000), "a button that closed its dialog was reported as " + ok.ToJsonString());
+
+            warning = OpenWarning();
+            var remember = Controls(warning).First(control => control.Str("role") == "CheckBox");
+            AccessibilityReader.Act(warning, remember, new JsonObject { ["action"] = "toggle" });
+            Require(Front(warning), "a checkbox pressed in the security warning left it inactive");
+            Runs(warning, "in front");
+            return "Run in Windows' Open File security warning starts the program, behind another window and in front; a dialog left open is reported";
+        }
+        finally
+        {
+            Close();
+            try { Directory.Delete(folder, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left in the temporary folder */ }
+        }
+
+        WindowTarget OpenWarning()
+        {
+            Close();
+            File.Delete(marker);
+            var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+            foreach (string argument in new[] { "-NoProfile", "-Command", $"Start-Process -FilePath '{file.Replace("'", "''")}'" }) start.ArgumentList.Add(argument);
+            opener = Process.Start(start)!;
+            return Dialog(window => window.Int("pid") == opener.Id, "Windows' Open File security warning");
+        }
+        void Close()
+        {
+            using var process = opener;
+            opener = null;
+            if (process is { HasExited: false }) process.Kill();
+        }
+        static bool Front(WindowTarget window) => WindowAccess.Describe(window).Bool("foreground") == true;
+        static WindowTarget Dialog(Func<JsonObject, bool> wanted, string what)
+        {
+            for (var watch = Stopwatch.StartNew(); watch.ElapsedMilliseconds < 20000; Thread.Sleep(100))
+                if (WindowAccess.List().OfType<JsonObject>().FirstOrDefault(window => window.Str("className") == "#32770" && wanted(window)) is { } found)
+                    return WindowTarget.FromJson(found.Obj("target")!);
+            throw new InvalidOperationException(what + " did not open");
+        }
+        static JsonObject[] Controls(WindowTarget window) =>
+            AccessibilityReader.Observe(window, new JsonObject())["elements"]!.AsArray().OfType<JsonObject>().ToArray();
+        static JsonObject Press(WindowTarget window, int button)
+        {
+            var buttons = Controls(window).Where(control => control.Str("className") == "Button" && control.Str("role") == "Button").ToArray();
+            Require(buttons.Length > button, $"the dialog listed {buttons.Length} button(s)");
+            return AccessibilityReader.Act(window, buttons[button], new JsonObject { ["action"] = "invoke" });
+        }
+        void Runs(WindowTarget window, string where)
+        {
+            var pressed = Press(window, 0); // Run comes before Cancel
+            for (var watch = Stopwatch.StartNew(); !File.Exists(marker) && watch.ElapsedMilliseconds < 5000;) Thread.Sleep(50);
+            Require(File.Exists(marker) && pressed["dialogOpen"] is null, $"Run, pressed {where}, answered {pressed.ToJsonString()} and the program "
+                + (File.Exists(marker) ? "ran" : "did not run"));
+        }
     }
 }

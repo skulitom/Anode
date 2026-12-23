@@ -305,9 +305,22 @@ internal static class AccessibilityReader
             throw new InvalidOperationException("That action was not offered by the observed control. Inspect again.");
         T Pattern<T>(AutomationPattern id) where T : class => element.TryGetCurrentPattern(id, out var value)
             ? (T)value : throw Stale();
+        // .NET's client presses a Win32 button for each of these three.
+        var dialog = action is "invoke" or "toggle" or "select"
+            ? WindowAccess.PrepareButton(new IntPtr(state.NativeWindowHandle)) : IntPtr.Zero;
         switch (action)
         {
-            case "invoke": Pattern<InvokePattern>(InvokePattern.Pattern).Invoke(); break;
+            case "invoke":
+                Pattern<InvokePattern>(InvokePattern.Pattern).Invoke();
+                if (dialog != IntPtr.Zero && WindowAccess.StaysOpen(dialog, DialogCloseMs))
+                {
+                    var open = Performed(action);
+                    open["dialogOpen"] = true;
+                    open["note"] = "The button was pressed, but its dialog is still open. If the button should have closed it, the press may have had no effect. "
+                        + "Observation consumed. Inspect again before the next action.";
+                    return open;
+                }
+                break;
             case "focus": element.SetFocus(); break;
             case "set_value": return SetValue(Pattern<ValuePattern>(ValuePattern.Pattern), request.Str("value")!, state.ControlType == ControlType.ComboBox, setValueSettleMs);
             case "toggle": Pattern<TogglePattern>(TogglePattern.Pattern).Toggle(); break;
@@ -327,6 +340,9 @@ internal static class AccessibilityReader
         }
         return Performed(action);
     }
+
+    /// <summary>How long invoke watches for a dialog to close. Windows' own closed within 30 ms of the press.</summary>
+    private const int DialogCloseMs = 500;
 
     private static JsonObject Performed(string action) =>
         new() { ["performed"] = action, ["note"] = "Observation consumed. Inspect again before the next action." };
