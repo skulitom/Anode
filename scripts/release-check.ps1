@@ -67,6 +67,7 @@ $summary = [ordered]@{
 $exitCode = 0
 $skipReason = 'not run: a precondition failed'
 $checksStarted = $false
+$leaseLost = $false
 $completed = $false
 $shallow = $false
 $version = $null
@@ -201,6 +202,15 @@ function Enter-Lease {
     if (-not $token) { return Get-FirstText (@($acquired.Errors) + $acquired.Output + "exit $($acquired.ExitCode)") }
     $env:ANODE_LEASE_TOKEN = $token
 }
+# The agent-calls check lets the lease end, and its MCP server takes a new one, so the token held here is out of date
+# afterwards. Taking a lease would start an Anode or a seat that was stopped meanwhile; status never starts anything.
+function Restore-Lease {
+    $state = 'unknown'
+    try { $state = [string](Invoke-AnodeJson @('status', '--json')).state } catch { }
+    $reason = if ($state -eq 'ready') { Enter-Lease } else { "the seat is no longer ready (state $state)" }
+    $script:leaseLost = [bool]$reason
+    $reason
+}
 
 # File Explorer's inspect, which failed in 0.11.1. Only the window this check opened is closed: every window open
 # before it, under any title, is excluded, so an Explorer window that takes the folder as a tab is never closed.
@@ -262,10 +272,7 @@ function Invoke-Check($Check, [string[]]$Arguments) {
             $detail = Invoke-ExplorerCheck $Check
         } else {
             try { $detail = Invoke-ScriptCheck $Check $Arguments }
-            finally {
-                # That check lets the lease end and takes a new one, so the token held here is out of date, also when it failed.
-                $refused = if ($Check.name -eq 'agent-calls') { Enter-Lease }
-            }
+            finally { $refused = if ($Check.name -eq 'agent-calls') { Restore-Lease } }
             if ($refused) { throw "could not take the desktop again: $refused" }
         }
         $Check.status = 'passed'
@@ -448,6 +455,7 @@ try {
 } finally {
     if ($summary.lease.acquired) {
         if ($DryRun) { $summary.lease.released = $true }
+        elseif ($leaseLost) { $notes.Add('The desktop was not taken again after agent-calls, so there was no lease to release. If that check still held one, it ends within 10 minutes.') }
         else {
             try {
                 $released = Invoke-Anode @('lease', 'release')

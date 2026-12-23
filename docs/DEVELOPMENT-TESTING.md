@@ -8,8 +8,8 @@ the user's own documents in the seat, so test with the disposable fixtures below
 
 > **Before you start:** hold a [desktop lease](MULTI-AGENT.md); each desktop command extends it.
 > CLI examples need `ANODE_AGENT_ID` and `ANODE_LEASE_TOKEN`; MCP supplies both after `seat_lease`
-> acquisition. Opt-in live scripts renew an existing lease but never acquire one. Release after
-> cleanup.
+> acquisition. Opt-in live scripts renew an existing lease but never acquire one, except
+> `test-agent-calls.ps1`, which lets it end and takes a new one. Release after cleanup.
 
 ## Choose the right interface
 
