@@ -448,4 +448,140 @@ internal static class DesktopChecks
             return "a control the app lists again, below itself (Chrome with a <select> open) or under a second parent, is observed once, without using the budget; waits and actions still work";
         });
     }
+
+    /// <summary>
+    /// A browser window as Chrome lists one: the bookmarks come first, and the pages sit below several panes. Docked
+    /// DevTools is a page of its own, before the one it inspects; the inspected page has a frame, a Document inside it.
+    /// </summary>
+    private sealed class BrowserWindow : HiddenWindow, IRawElementProviderFragmentRoot
+    {
+        public readonly BrowserNode Buy, Web, Shop;
+        private readonly BrowserNode[] _top;
+        private volatile string _className = "", _page = "";
+        private volatile Stopwatch? _looked;
+        public BrowserWindow()
+        {
+            int id = 0;
+            BrowserNode Node(ControlType type, string name, params BrowserNode[] children) => new(this, ++id, type, name, children);
+            Buy = Node(ControlType.Button, "Buy");
+            Shop = Node(ControlType.Document, "Shop", Node(ControlType.Group, "Form", Buy,
+                Node(ControlType.Document, "Ad", Node(ControlType.Group, "Deep", Node(ControlType.Button, "Deepest")))));
+            Web = Node(ControlType.Pane, "Web", Node(ControlType.Document, "DevTools", Node(ControlType.Button, "Console")), Shop);
+            _top = new[]
+            {
+                Node(ControlType.ToolBar, "Bookmarks", Enumerable.Range(0, 10).Select(n => Node(ControlType.Button, "Bookmark " + n)).ToArray()),
+                Node(ControlType.Pane, "View", Node(ControlType.Pane, "Frame", Web))
+            };
+        }
+        /// <param name="page">"ready"; "late", an empty Document until a moment after something looks; or "none".</param>
+        public void Use(string page, string className = AccessibilityReader.ChromiumClass)
+        {
+            (_page, _className, _looked) = (page, className, null);
+        }
+        public BrowserNode[] Children(BrowserNode? node)
+        {
+            if (node is null) return _top;
+            if (node == Web && _page == "none") return Array.Empty<BrowserNode>();
+            if (node == Web && _page == "late") { _looked ??= Stopwatch.StartNew(); return new[] { Shop }; }
+            if (node == Shop && _page == "late" && !(_looked?.ElapsedMilliseconds >= 150)) return Array.Empty<BrowserNode>();
+            return node.Children;
+        }
+        public override object? GetPatternProvider(int patternId) => null;
+        public override object? GetPropertyValue(int propertyId) => propertyId == AutomationElement.ClassNameProperty.Id ? _className : null;
+        public System.Windows.Rect BoundingRectangle => System.Windows.Rect.Empty;
+        public IRawElementProviderFragmentRoot FragmentRoot => this;
+        public IRawElementProviderSimple[]? GetEmbeddedFragmentRoots() => null;
+        public int[]? GetRuntimeId() => null; // the window's own, from its handle
+        public IRawElementProviderFragment? Navigate(NavigateDirection direction) =>
+            direction == NavigateDirection.FirstChild ? _top[0] : direction == NavigateDirection.LastChild ? _top[^1] : null;
+        public void SetFocus() { }
+        public IRawElementProviderFragment? ElementProviderFromPoint(double x, double y) => null;
+        public IRawElementProviderFragment? GetFocus() => null;
+    }
+
+    private sealed class BrowserNode : IRawElementProviderFragment, IInvokeProvider
+    {
+        private readonly BrowserWindow _window;
+        private readonly int _id;
+        private readonly ControlType _type;
+        private readonly string _name;
+        private BrowserNode? _parent;
+        public readonly BrowserNode[] Children;
+        public int Invoked;
+        public BrowserNode(BrowserWindow window, int id, ControlType type, string name, BrowserNode[] children)
+        {
+            (_window, _id, _type, _name, Children) = (window, id, type, name, children);
+            foreach (var child in children) child._parent = this;
+        }
+        public ProviderOptions ProviderOptions => ProviderOptions.ServerSideProvider;
+        public object? GetPatternProvider(int patternId) => _type == ControlType.Button && patternId == InvokePattern.Pattern.Id ? this : null;
+        public object? GetPropertyValue(int propertyId) =>
+            propertyId == AutomationElement.ControlTypeProperty.Id ? _type.Id
+            : propertyId == AutomationElement.NameProperty.Id ? _name
+            : propertyId == AutomationElement.IsEnabledProperty.Id ? true : null;
+        public IRawElementProviderSimple? HostRawElementProvider => null;
+        public System.Windows.Rect BoundingRectangle => System.Windows.Rect.Empty;
+        public IRawElementProviderFragmentRoot FragmentRoot => _window;
+        public IRawElementProviderSimple[]? GetEmbeddedFragmentRoots() => null;
+        public int[] GetRuntimeId() => new[] { AutomationInteropProvider.AppendRuntimeId, _id };
+        public IRawElementProviderFragment? Navigate(NavigateDirection direction)
+        {
+            if (direction == NavigateDirection.Parent) return _parent is null ? _window : _parent;
+            var family = _window.Children(direction is NavigateDirection.FirstChild or NavigateDirection.LastChild ? this : _parent);
+            int at = direction switch
+            {
+                NavigateDirection.FirstChild => 0, NavigateDirection.LastChild => family.Length - 1,
+                NavigateDirection.NextSibling => Array.IndexOf(family, this) + 1, _ => Array.IndexOf(family, this) - 1
+            };
+            return at >= 0 && at < family.Length ? family[at] : null;
+        }
+        public void SetFocus() { }
+        public void Invoke() => Interlocked.Increment(ref Invoked);
+    }
+
+    public static string WebPageFirst()
+    {
+        var window = new BrowserWindow();
+        return Hosted(window, "Anode web page check", target =>
+        {
+            JsonObject Look(int elements, int depth, int? pageWaitMs = null)
+            {
+                var request = new JsonObject { ["maxElements"] = elements, ["maxDepth"] = depth, ["includeOffscreen"] = true };
+                // Without a time, the call takes Observe's own default, as the seat's worker does.
+                return pageWaitMs is int shorter ? AccessibilityReader.Observe(target, request, shorter) : AccessibilityReader.Observe(target, request);
+            }
+            string Names(JsonObject seen) => string.Join(",", seen["elements"]!.AsArray().OfType<JsonObject>().Skip(1).Select(e => e.Str("name")));
+            JsonObject Named(JsonObject seen, string name) => seen["elements"]!.AsArray().OfType<JsonObject>().Single(e => e.Str("name") == name);
+            void Expect(JsonObject seen, string names, bool truncated, string what) =>
+                Require(Names(seen) == names && seen.Bool("truncated") == truncated && seen["warnings"]!.AsArray().Count == 0 && seen["skippedRepeats"] is null,
+                    $"{what} was observed as {Names(seen)}, not {names} (truncated: {seen.Bool("truncated")}, skipped repeats: {seen.Int("skippedRepeats") ?? 0}, warnings: {seen["warnings"]!.ToJsonString()})");
+            string bookmarks = string.Join(",", Enumerable.Range(0, 10).Select(n => "Bookmark " + n));
+
+            // Seven controls: enough for the pages' own, which the bookmarks used up when they were walked first.
+            window.Use("ready");
+            Expect(Look(7, 8), "DevTools,Shop,Console,Form,Buy,Ad", true, "a browser window with a small budget");
+            // Depth counts from the page: Deepest is 4 below it and 8 below the window.
+            var all = Look(200, 5);
+            Expect(all, "DevTools,Shop,Console,Form,Buy,Ad,Deep,Deepest,Bookmarks,View," + bookmarks + ",Frame,Web", false, "a whole browser window");
+            Require(Named(all, "Shop").Str("parent") == "e0" && Named(all, "Shop").Int("depth") == 1 && Named(all, "Deepest").Int("depth") == 5
+                && Named(all, "Web").Int("depth") == 3, "a page was not listed right below its window, with its controls' depths counted from there");
+            Expect(Look(200, 2), "DevTools,Shop,Console,Form,Buy,Ad,Bookmarks,View," + bookmarks + ",Frame", true, "a browser window two levels deep");
+            Expect(Look(200, 0), "", true, "a browser window without its controls");
+            // The page is listed out of its place, but its controls' paths still lead there.
+            AccessibilityReader.Act(target, Named(all, "Buy"), new JsonObject { ["action"] = "invoke" });
+            Require(window.Buy.Invoked == 1, "an action on a page's control did not reach it");
+
+            // Chrome fills a page in a moment after something first looks for it.
+            window.Use("late");
+            Expect(Look(6, 8), "Shop,Form,Buy,Ad,Deep", true, "a browser window whose page came late");
+            window.Use("none");
+            var watch = Stopwatch.StartNew();
+            Expect(Look(200, 8, pageWaitMs: 100), "Bookmarks,View," + bookmarks + ",Frame,Web", false, "a browser window without a page");
+            Require(watch.ElapsedMilliseconds >= 100, "a browser window without a page was not given time to list one");
+            // Any other window keeps its own order, whatever it contains.
+            window.Use("ready", "Notepad");
+            Expect(Look(7, 8), "Bookmarks,View,Bookmark 0,Bookmark 1,Bookmark 2,Bookmark 3", true, "a window that isn't a browser's");
+            return "a browser window's pages come before its toolbars, with depth counted from the page, also when the page appears late; other windows keep their order";
+        });
+    }
 }

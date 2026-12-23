@@ -156,6 +156,7 @@ internal static class SelfTest
         Check(results, "desktop unknown control types", DesktopChecks.UnknownControlTypes);
         Check(results, "desktop ignored set_value", DesktopChecks.IgnoredValues);
         Check(results, "desktop repeated elements", DesktopChecks.RepeatedElements);
+        Check(results, "desktop web page first", DesktopChecks.WebPageFirst);
         Check(results, "execution output", DevelopmentChecks.Output);
         Check(results, "execution jobs", () => DevelopmentChecks.Jobs().GetAwaiter().GetResult());
         Check(results, "execution job tail", () => DevelopmentChecks.JobTail().GetAwaiter().GetResult());
@@ -226,6 +227,7 @@ internal static class SelfTest
         Check(results, "startup state notification", () => StartupChecks.StateNotifications().GetAwaiter().GetResult());
         Check(results, "detached start handles", StartupChecks.LaunchHandles);
         Check(results, "log diagnostics", () => DiagnosticsChecks.Logging().GetAwaiter().GetResult());
+        Check(results, "log size limit", () => DiagnosticsChecks.LogSizeLimit().GetAwaiter().GetResult());
         Check(results, "self-test log", DiagnosticsChecks.SelfTestLog);
         Check(results, "log timestamps", DiagnosticsChecks.LogTimestamps);
         Check(results, "rendering backup locations", DiagnosticsChecks.RenderingBackups);
@@ -237,7 +239,6 @@ internal static class SelfTest
         Check(results, "MCP stop and cancellation", () => McpChecks.StopAndCancellation().GetAwaiter().GetResult());
         Check(results, "MCP disconnect", () => McpChecks.Disconnect().GetAwaiter().GetResult());
         Check(results, "MCP busy daemon", () => McpChecks.BusyDaemon().GetAwaiter().GetResult());
-        Check(results, "MCP cancelled connection", () => McpChecks.CancelledConnection().GetAwaiter().GetResult());
         Check(results, "MCP command ordering", () => McpChecks.OrderedCommands().GetAwaiter().GetResult());
         Check(results, "seat identity guard", () =>
         {

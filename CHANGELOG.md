@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows the tabs,
+  toolbars and bookmarks used the observation's limits up before its page, the first call often had
+  no page at all, and the page's controls sat below the default depth (Compass B-014). Their page is
+  now read first, `maxDepth` counts from the page, and a window without one yet gets up to a second
+  to list it, so `seat_observe`, `anode inspect` and `seat_wait` find a page's fields and buttons with
+  the default limits. The browser's own controls follow, as far as the limits allow. Other windows
+  keep their order.
+- **Observations read more controls in their four seconds.** For every control, Anode looked up its
+  process in a list of all processes on the PC, 20 to 50 ms each time. It now asks Windows about that
+  one process: on a PC with 875 of them, a Chrome window's 63 controls took 0.7 seconds instead of 2.3.
+  A control outside the seat is still refused.
 - **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
   account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
   seat and signs TeamViewer out until the seat stops, and Raycast, when it opens at sign-in, starts in
@@ -34,14 +45,16 @@
   for, runs the call once and says that it took a new lease. Pointer, keyboard and gamepad input
   still waits until the agent looks at the desktop, and a desktop another agent has taken stays
   theirs. Releasing a lease that had already ended now succeeds.
-- **A call sent right after a cancelled one no longer fails.** Cancelling a call closes the MCP server's
-  connection to Anode, and a call already waiting behind it failed with "connection is closed; reconnect
-  before sending another request", most often on a busy PC. It had not been sent, so it now goes out once on a
-  new connection. The cancelled call is never repeated.
 - **`seat_wait` can return just the control it waited for.** A match returned every control in the
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **`anode.log` no longer grows without limit.** At 10 MB the log becomes `anode.1.log`, replacing the one
+  before it, so the two together stay near 20 MB. Copy the older one first if you need to keep its lines.
+  A log that is already longer when you update is renamed whole, so the space it takes comes back only
+  after the next 10 MB.
+- **A slow writer no longer costs other log lines.** Each part of Anode locked the shared log while it wrote, so
+  when one stalled, the others gave up after a second and lost their line. They now write side by side.
 - **Listing windows is many times faster.** For each window, Anode asked .NET three times which Windows
   session its process is in, and .NET answers by listing every process on the PC. With 33 windows and
   about 770 processes, listing the windows took 1.9 seconds on a fast PC, and longer the busier it was; it now

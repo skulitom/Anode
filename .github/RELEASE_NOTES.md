@@ -3,6 +3,11 @@
 This patch fixes several bugs, updates two dependencies, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
 
+- **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows, the tabs and
+  toolbars used the observation up before its page, and the first call often had no page at all. The
+  page now comes first, `maxDepth` counts from it, and a page that isn't there yet gets up to a second
+  to appear, so agents find a page's fields and buttons with the default limits. Observations of every
+  window are also faster, most of all on a PC with many programs running.
 - **`anode configure` works from a PowerShell 7 terminal.** Typed in PowerShell 7 (`pwsh`), it
   registered the MCP server, then stopped with "Get-FileHash is not recognized" while installing
   the agent skill: it exited with an error, and with both Codex and Claude Code installed, Claude
@@ -32,14 +37,16 @@ file; the README now comes in Chinese too. There are still 41 tools.
   for, runs the call once and says that it took a new lease. Pointer, keyboard and gamepad input
   still waits until the agent looks at the desktop, and a desktop another agent has taken stays
   theirs. Releasing a lease that had already ended now succeeds.
-- **A call sent right after a cancelled one no longer fails.** Cancelling a call closes the MCP server's
-  connection to Anode, and a call already waiting behind it failed with "connection is closed; reconnect
-  before sending another request", most often on a busy PC. It had not been sent, so it now goes out once on a
-  new connection. The cancelled call is never repeated.
 - **`seat_wait` can return just the control it waited for.** A match returned every control in the
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **`anode.log` no longer grows without limit.** At 10 MB the log becomes `anode.1.log`, replacing the one
+  before it, so the two together stay near 20 MB. Copy the older one first if you need to keep its lines.
+  A log that is already longer when you update is renamed whole, so the space it takes comes back only
+  after the next 10 MB.
+- **A slow writer no longer costs other log lines.** Each part of Anode locked the shared log while it wrote, so
+  when one stalled, the others gave up after a second and lost their line. They now write side by side.
 - **Listing windows is many times faster.** For each window, Anode asked .NET three times which Windows
   session its process is in, and .NET answers by listing every process on the PC. With 33 windows and
   about 770 processes, listing the windows took 1.9 seconds on a fast PC, and longer the busier it was; it now
@@ -97,12 +104,11 @@ file; the README now comes in Chinese too. There are still 41 tools.
   enables none of those tools) and the opt-out and gate policies released since. The changelog's
   dates for 0.11.3 to 0.11.5 now match the days those releases were published.
 
-**Known issues.** A Chrome window's first observation can come back without the page, and the
-page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On
-Windows' "Open File - Security Warning" dialog, `invoke` reports success without running anything:
-focus the dialog with `seat_window`, then click. `anode type` has no option for a slower pace; use
-`seat_type` with a larger `perCharMs`. `anode.log` grows until you delete it. Fixes are planned for
-a later release.
+**Known issues.** A long web page can use an observation's limits up, so the browser's address bar
+may be missing from it: press Ctrl+L with `seat_key` to reach it. On Windows' "Open File - Security
+Warning" dialog, `invoke` reports success without running anything: focus the dialog with
+`seat_window`, then click. `anode type` has no option for a slower pace; use
+`seat_type` with a larger `perCharMs`. Fixes are planned for a later release.
 
 **Validation.** The quick checks, the documentation check and Windows CI (build, packaging,
 installation, distribution, and the environment self-test on a GitHub-hosted Windows runner) passed

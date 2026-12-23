@@ -48,11 +48,20 @@ internal static class WindowAccess
         if (!IsWindow(handle)) throw new InvalidOperationException("That window has closed. List seat windows again.");
         GetWindowThreadProcessId(handle, out uint pid);
         using var process = Process.GetProcessById(checked((int)pid));
-        // One window list identifies each window three times. Windows answers for one process at once; Process.SessionId lists
-        // every process on the PC first, 14 ms with 680 of them. It is left for a process Windows won't answer for.
-        if ((Win.ProcessIdToSessionId(pid, out uint session) ? session : (uint)process.SessionId) != ChildSession.CurrentSessionId())
-            throw new InvalidOperationException("Refusing a window outside the seat session.");
+        if (!InSeat(process.Id)) throw new InvalidOperationException("Refusing a window outside the seat session.");
         return new WindowTarget(handle.ToInt64(), process.Id, process.StartTime.ToUniversalTime().Ticks);
+    }
+
+    /// <summary>
+    /// Whether a process runs in this session. One window list asks three times for each window, and an observation once for
+    /// each control. Windows answers for one process at once; Process.SessionId lists every process on the PC first, 14 ms
+    /// with 680 of them. It is left for a process Windows won't answer for.
+    /// </summary>
+    internal static bool InSeat(int pid)
+    {
+        if (Win.ProcessIdToSessionId((uint)pid, out uint session)) return session == ChildSession.CurrentSessionId();
+        using var process = Process.GetProcessById(pid);
+        return (uint)process.SessionId == ChildSession.CurrentSessionId();
     }
 
     public static IntPtr Verify(WindowTarget target)

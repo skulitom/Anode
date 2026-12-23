@@ -268,9 +268,6 @@ internal sealed class JsonPipeClient : IDisposable
         }
     }
 
-    /// <summary>The <c>errorCode</c> of a request that found the connection closed. Nothing was sent, so it can go out on a new one.</summary>
-    internal const string NotConnected = "not_connected";
-
     /// <param name="sendTimeLeft">
     /// Sets the request's <c>timeoutMs</c> to the time left when it goes out. The receiver then bounds its work by
     /// what this deadline still allows after the queue here, instead of starting a full clock of its own.
@@ -294,13 +291,7 @@ internal sealed class JsonPipeClient : IDisposable
         {
             await _oneAtATime.WaitAsync(deadline.Token).ConfigureAwait(false);
             entered = true;
-            if (!IsConnected)
-            {
-                var closed = JsonLine.Fail("connection is closed; reconnect before sending another request");
-                closed["errorCode"] = NotConnected;
-                closed["started"] = false;
-                return closed;
-            }
+            if (!IsConnected) return JsonLine.Fail("connection is closed; reconnect before sending another request");
             if (sendTimeLeft)
             {
                 long left = timeoutMs - (Environment.TickCount64 - started);

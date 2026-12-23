@@ -19,7 +19,8 @@ when that is acceptable. `anode doctor --json` and
 [command reference](USAGE.md#command-reference).
 
 The log is at `%LOCALAPPDATA%\Anode\anode.log`. Every role writes to it with a timestamp and a tag
-(`daemon`, `seat`, `cli`, `mcp`), so a failed bring-up leaves a trail across both sessions.
+(`daemon`, `seat`, `cli`, `mcp`), so a failed bring-up leaves a trail across both sessions. In releases after
+0.11.5, a log that reaches 10 MB becomes `anode.1.log` in the same folder, so look there for older lines.
 `anode selftest` keeps its checks' lines out of it, since their stand-ins report seats, launches and
 failures that never happened: they go to `%TEMP%\anode-selftest-<pid>.log`, which is deleted when
 every check passes and named in the output when one fails. Only the real `anode mcp` server one

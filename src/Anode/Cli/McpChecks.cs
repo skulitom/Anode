@@ -988,7 +988,10 @@ internal static class McpChecks
             do { reply = await output.Next(); } while (reply.Int("id") != 2);
             Require(reply.Obj("result")?.Bool("isError") != true, "stop could not reach a busy daemon");
             Require(!release.Task.IsCompleted, "stop waited for the blocked daemon handler");
-            var recovered = await backend.CallAsync("seat_show", new JsonObject(), CancellationToken.None);
+            // Sent through the session, as an agent's calls are: it waits for the cancelled call to end, and only then connects again.
+            input.Send(Request(3, "tools/call", Tool("seat_show", new JsonObject())));
+            do { reply = await output.Next(); } while (reply.Int("id") != 3);
+            var recovered = reply.Obj("result")!;
             Require(recovered.Bool("isError") != true, "MCP did not reconnect after its previous request was cancelled: " + Text(recovered));
         }
         finally
@@ -998,52 +1001,6 @@ internal static class McpChecks
             await running.WaitAsync(TimeSpan.FromSeconds(3));
         }
         return "Stop reaches a busy daemon on a separate pipe; subsequent tools reconnect";
-    }
-
-    /// <summary>
-    /// A cancelled call closes the connection it shares with a call that already waits behind it. That one was never
-    /// sent, so it goes out on a new connection, once; the cancelled one is never sent again.
-    /// </summary>
-    public static async Task<string> CancelledConnection()
-    {
-        var received = new ConcurrentQueue<string>();
-        var entered = new SemaphoreSlim(0);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        string pipeName = $"anode-selftest-{Guid.NewGuid():N}";
-        using var daemon = new JsonPipeServer(pipeName, async request =>
-        {
-            string op = request.Str("op")!;
-            received.Enqueue(op == "lease" ? "lease " + request.Str("action") : op);
-            if (op == "input.text") { entered.Release(); await release.Task; }
-            return JsonLine.Ok(op == "lease" ? new JsonObject { ["leaseToken"] = "cancelled-test-token" } : new JsonObject { ["op"] = op });
-        });
-        daemon.Start();
-        using var backend = Isolated(pipeName);
-        try
-        {
-            foreach (var (tool, arguments) in new[]
-            {
-                ("seat_show", new JsonObject()), ("seat_exec", new JsonObject { ["path"] = "tool.exe" }), ("seat_lease", new JsonObject { ["action"] = "acquire" })
-            })
-            {
-                await backend.CallAsync("seat_lease", new JsonObject { ["action"] = "acquire" }, CancellationToken.None);
-                await backend.CallAsync("seat_screenshot", new JsonObject(), CancellationToken.None);
-                received.Clear();
-                using var cancel = new CancellationTokenSource();
-                var first = backend.CallAsync("seat_type", new JsonObject { ["text"] = "blocked" }, cancel.Token);
-                Require(await entered.WaitAsync(TimeSpan.FromSeconds(30)), "the first call never reached the daemon");
-                // The connection is up, so this call has picked it up and waits its turn by the time it returns a task.
-                var second = backend.CallAsync(tool, arguments, CancellationToken.None);
-                cancel.Cancel();
-                try { await first; throw new InvalidOperationException("the first call ignored cancellation"); } catch (OperationCanceledException) { }
-                var reply = await second.WaitAsync(TimeSpan.FromSeconds(30));
-                Require(reply.Bool("isError") != true, $"{tool} failed because the call before it was cancelled: {Text(reply)}");
-                Tools.TryResolve(tool, out string op, out _);
-                Require(received.SequenceEqual(new[] { "input.text", op == "lease" ? "lease acquire" : op }), $"{tool} after a cancelled call sent {string.Join(", ", received)}");
-            }
-        }
-        finally { release.TrySetResult(); }
-        return "calls that waited behind a cancelled one go out once on a new connection; the cancelled one is not repeated";
     }
 
     public static async Task<string> OrderedCommands()

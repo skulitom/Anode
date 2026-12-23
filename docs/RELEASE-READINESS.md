@@ -61,7 +61,7 @@ under `artifacts` (a download).
    | Check | Passes when |
    | --- | --- |
    | `test-desktop.ps1`: native controls, UI Automation, waits, `set_value` read-back | it reports `"passed": true` |
-   | `test-chrome-form.ps1`: a Chrome form's text field and drop-down list | it reports `"passed": true`; a warning is recorded, not a failure |
+   | `test-chrome-form.ps1`: the page's controls in the first observation of a Chrome window, a form's text field and drop-down list | it reports `"passed": true`; a warning is recorded, not a failure |
    | `test-development.ps1 -InstallBrowserTools -VerifyInput`: command jobs, headed Chrome, real mouse, key and text input | it reports `"passed": true` |
    | File Explorer: `inspect` on a new Explorer window, which it then closes | the window lists its controls |
    | `test-display.ps1`: four display sizes and scales, then the startup display again | it reports `"passed": true` |
@@ -101,6 +101,14 @@ live check) in CI and on any PC.
   handle for (so `2>NUL` and `1>NUL` keep working), and clears the marker before any role starts. Quick check "CLI console launcher" (the
   decision and the marker), `build.ps1 -QuickTest`'s launcher step (version and exit code through
   pipes), and, by hand in a pseudoconsole, pwsh 7, Windows PowerShell 5.1 and cmd;
+- one fix: in Chrome, Edge and Electron windows, `seat_observe`, `anode inspect` and `seat_wait` read
+  the web page before the browser's own controls, count `maxDepth` from the page, and give a window
+  without a page up to a second to list one (Compass B-014, open since 4 October). Every observation
+  also checks each control's session the way the window list now does (`WindowAccess.InSeat`, below)
+  instead of through .NET's process list, which had cost 20 to 50 ms a control and most of the four
+  seconds; a control outside the seat is still refused. Its quick check, "desktop web page first",
+  uses an in-process window; `scripts/test-chrome-form.ps1` now checks the first default observation
+  in real Chrome windows;
 - one fix: `anode ps kill` and `seat_kill_process` on a program that had already exited answer
   `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
   process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
@@ -113,13 +121,14 @@ live check) in CI and on any PC.
   sends the refused call once more. The seat host checks the lease before it starts an action, so
   that call never ran; no other failure is resent. Its quick check, "MCP expired lease", covers the
   single run, held input, a desktop another agent took, and a late release;
-- one fix for the MCP server: a call that waited behind a cancelled one found their connection closed and failed, though
-  nothing had been sent (16 of 1,000 tries on a PC with its CPU near its limit). It now goes out once on a new
-  connection. Quick check "MCP cancelled connection". "UI condition waits" no longer depends on two short timers
-  ending in order on a busy PC;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
-- one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.Identify` asks Windows for
+- one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
+  B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
+  over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
+  failure (Compass B-054: once on CI in October, once on this PC on 22 December, seven of eight writers at once). Quick checks "log size limit" and "log
+  diagnostics";
+- one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.InSeat` asks Windows for
   the session of the window's process (`ProcessIdToSessionId`) instead of `Process.SessionId`, which lists every process on
   the PC on each call; the session check itself is unchanged. The window list of the PC this was built on (33
   windows, about 770 processes) went from 1.9 s to 5 ms, medians of 7 in three interleaved runs. This was the larger
@@ -258,6 +267,12 @@ release does not include it. Not run yet.
 - The seat host's question to the daemon and the one-host rule are covered on private pipes, a private mutex and stand-in
   processes. A live seat shows only that a host still starts and serves: it doesn't make the daemon silent or start a second
   host. A host of 0.11.5 or earlier that a daemon kept (`--keep`) across the update doesn't take the mutex.
+- The log's limit and shared writing are covered on temporary files. While an Anode before 0.11.6 still runs beside this one,
+  or another program keeps the log open for itself, a line can still wait up to a second and then be lost, and the rename waits for a later line.
+- The first observation of a browser window has **not been run in a live seat**. Its quick check uses an
+  in-process window; real Chrome, Edge and Electron windows were observed on a hidden desktop in the
+  developer's own session, through the kept worker's loop but without a daemon, a seat host or a lease.
+  The live check runs it in Chrome, in `test-chrome-form.ps1`, and not in Edge or Electron.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need
@@ -273,9 +288,9 @@ release does not include it. Not run yet.
 - The environment self-test runs on CI's hosted runner, not inside a seat. Audio, the virtual
   gamepad, Android, the foreground pointer phases and the Claude Desktop bundle test are not part
   of the live check.
-- Known issues: a Chrome window's first observation can omit the page (observe again with
-  `maxDepth` 16); `invoke` on Windows' Open File security dialog reports success without running
-  anything; `anode type` has no pace option; `anode.log` is not rotated.
+- Known issues: a long web page can use an observation's limits up, so the browser's address bar and
+  tabs may be missing from it; `invoke` on Windows' Open File security dialog reports success without
+  running anything; `anode type` has no pace option.
 
 ## 0.11.5 release validation
 
