@@ -27,7 +27,9 @@ internal static class AccessibilityReader
     /// <param name="pageWaitMs">How long a Chromium window may take to list its page; only the self-test passes a shorter time.</param>
     public static JsonObject Observe(WindowTarget target, JsonObject request, int pageWaitMs = PageWaitMs)
     {
-        var root = AutomationElement.FromHandle(WindowAccess.Verify(target));
+        var handle = WindowAccess.Verify(target);
+        WindowAccess.NoteFront(handle);
+        var root = AutomationElement.FromHandle(handle);
         int maximum = request.Int("maxElements") ?? 200;
         int depthLimit = request.Int("maxDepth") ?? 8;
         int textBudget = request.Int("maxTextChars") ?? 6000;
@@ -292,22 +294,31 @@ internal static class AccessibilityReader
         }
         int[] runtimeId = reference["runtimeId"]!.AsArray().Select(value => value!.GetValue<int>()).ToArray();
         if (!(element.GetRuntimeId() ?? Array.Empty<int>()).SequenceEqual(runtimeId)) throw Stale();
-        var state = element.Current;
-        VerifyElementSession(state.ProcessId);
-        if (state.ProcessId != reference.Int("processId") || Clip(state.Name, 500) != reference.Str("name")
-            || Role(state.ControlType) != reference.Str("role")
-            || Clip(state.AutomationId, 256) != reference.Str("automationId")) throw Stale();
-        if (state.IsPassword) throw new InvalidOperationException("Password controls require the user's direct interaction.");
-        if (!state.IsEnabled) throw new InvalidOperationException("The control is disabled. Inspect again.");
-        WindowAccess.Verify(target);
+        AutomationElement.AutomationElementInformation Verified()
+        {
+            var now = element.Current;
+            VerifyElementSession(now.ProcessId);
+            if (now.ProcessId != reference.Int("processId") || Clip(now.Name, 500) != reference.Str("name")
+                || Role(now.ControlType) != reference.Str("role")
+                || Clip(now.AutomationId, 256) != reference.Str("automationId")) throw Stale();
+            if (now.IsPassword) throw new InvalidOperationException("Password controls require the user's direct interaction.");
+            if (!now.IsEnabled) throw new InvalidOperationException("The control is disabled. Inspect again.");
+            WindowAccess.Verify(target);
+            return now;
+        }
+        var state = Verified();
         string action = request.Str("action") ?? throw new ArgumentException("An element action is required.");
         if (reference["actions"] is not JsonArray actions || !actions.Any(value => value?.GetValue<string>() == action))
             throw new InvalidOperationException("That action was not offered by the observed control. Inspect again.");
         T Pattern<T>(AutomationPattern id) where T : class => element.TryGetCurrentPattern(id, out var value)
             ? (T)value : throw Stale();
         // .NET's client presses a Win32 button for each of these three.
-        var dialog = action is "invoke" or "toggle" or "select"
-            ? WindowAccess.PrepareButton(new IntPtr(state.NativeWindowHandle)) : IntPtr.Zero;
+        var dialog = IntPtr.Zero;
+        if (action is "invoke" or "toggle" or "select")
+        {
+            dialog = WindowAccess.PrepareButton(new IntPtr(state.NativeWindowHandle));
+            state = Verified(); // that can take seconds, and the app may have changed the button since
+        }
         switch (action)
         {
             case "invoke":

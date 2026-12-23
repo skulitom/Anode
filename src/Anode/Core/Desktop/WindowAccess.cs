@@ -327,8 +327,17 @@ internal static class WindowAccess
         }
     }
 
-    /// <summary>How long a Windows dialog that was behind another window is in front before one of its buttons is pressed.</summary>
+    /// <summary>How long a Windows dialog has been in front before one of its buttons is pressed.</summary>
     private const int DialogSettleMs = 1000;
+
+    /// <summary>How long an app gets to take the focus on its button before the button is pressed without it.</summary>
+    private const int ButtonFocusMs = 2000;
+
+    private static (IntPtr Window, long At) _seenInFront;
+
+    /// <summary>Remembers when an observation found its window in front, so that a press soon after knows how long it has been there.</summary>
+    internal static void NoteFront(IntPtr window) =>
+        _seenInFront = Win.GetForegroundWindow() == window ? (window, Environment.TickCount64) : default;
 
     /// <summary>
     /// Gets a Win32 button ready to be pressed the way a click does: its window in front, the keyboard focus on the button.
@@ -344,13 +353,21 @@ internal static class WindowAccess
         var window = Win.GetAncestor(button, root);
         if (window == IntPtr.Zero || window == button || !Win.IsWindowVisible(window)) return IntPtr.Zero;
         Identify(window); // refuses one outside the seat
-        bool dialog = ClassName(window) == "#32770", inFront = Win.GetForegroundWindow() == window;
-        FocusVerifiedWindow(window);
-        // When Windows refuses, the press goes ahead as it did before.
-        if (Win.GetForegroundWindow() != window) return dialog ? window : IntPtr.Zero;
-        WithForegroundInput(window, () => SetFocus(button));
-        if (dialog && !inFront) Thread.Sleep(DialogSettleMs);
-        return dialog ? window : IntPtr.Zero;
+        var dialog = ClassName(window) == "#32770" ? window : IntPtr.Zero;
+        if (IsIconic(window)) return dialog; // a minimized window takes no focus
+        long inFront = Win.GetForegroundWindow() == window && _seenInFront.Window == window ? Environment.TickCount64 - _seenInFront.At : 0;
+        // On a thread of its own, which takes the joined input queue with it. SetFocus also waits for the app, which can be
+        // showing a message box because a field lost the focus.
+        var focus = Task.Factory.StartNew(() =>
+        {
+            FocusVerifiedWindow(window);
+            if (Win.GetForegroundWindow() == window) WithForegroundInput(window, () => SetFocus(button));
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        try { focus.WaitAsync(TimeSpan.FromMilliseconds(ButtonFocusMs)).GetAwaiter().GetResult(); }
+        catch (TimeoutException) { return dialog; }
+        // When Windows refuses to bring the window forward, the press goes ahead as it did before.
+        if (dialog != IntPtr.Zero && inFront < DialogSettleMs && Win.GetForegroundWindow() == window) Thread.Sleep((int)(DialogSettleMs - inFront));
+        return dialog;
     }
 
     /// <summary>Whether a dialog is still open after <paramref name="milliseconds"/>; returns as soon as it has closed.</summary>

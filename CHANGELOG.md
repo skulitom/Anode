@@ -5,9 +5,9 @@
 - **Run in Windows' "Open File - Security Warning" starts the program.** `seat_element` with `invoke` reported
   success there while nothing ran, and later clicks on Run did nothing either (Compass B-019). .NET's UI
   Automation client had made the button itself the foreground window, which left its dialog inactive, and
-  the warning ignores Run then, and for half a second after it comes to the front. Anode now brings a Win32
-  button's window to the front, puts the focus on the button, and waits a second if a dialog had been behind
-  another window, before `invoke`, `toggle` or `select`.
+  the warning ignores Run then, and for half a second after it comes to the front. Before `invoke`, `toggle` or
+  `select`, Anode now brings a Win32 button's window to the front unless it is minimized, puts the focus on the
+  button, and waits until a dialog has been in front for a second, then checks that the button is still the same.
 - **`invoke` says when the dialog is still open.** After pressing a button in a Windows dialog, the result has
   `dialogOpen: true` and a note if the dialog hasn't closed within half a second, so a press that
   had no effect no longer looks like one that worked.

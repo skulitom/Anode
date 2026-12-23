@@ -590,9 +590,7 @@ internal static class DesktopChecks
     /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a task
     /// dialog. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
     /// </summary>
-    public static string DialogButtons() => Task.Run(PressDialogButtons).WaitAsync(TimeSpan.FromSeconds(90)).GetAwaiter().GetResult();
-
-    private static string PressDialogButtons()
+    public static string DialogButtons()
     {
         string folder = Path.Combine(Path.GetTempPath(), $"anode-dialog-check-{Environment.ProcessId}");
         string file = Path.Combine(folder, "downloaded.cmd"), marker = Path.Combine(folder, "ran.txt"), caption = "Anode dialog check " + Environment.ProcessId;
@@ -600,6 +598,9 @@ internal static class DesktopChecks
         File.WriteAllText(file, "@echo ran> \"%~dp0ran.txt\"\r\n");
         File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
         Process? opener = null, fixture = null;
+        // Whatever hangs, closing the dialogs' processes ends it, and the check then fails.
+        using var limit = new System.Threading.Timer(_ => { foreach (var process in new[] { opener, fixture }) try { process?.Kill(); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } },
+            null, 90_000, Timeout.Infinite);
         try
         {
             // Another process opens the file, as File Explorer or a seat host does, so the dialog isn't this process's own.
@@ -626,10 +627,10 @@ internal static class DesktopChecks
             string? state = Control(plain, 0).Str("toggleState");
             Require(Front(plain) && state == "On", $"a checkbox pressed behind another window left its window {(Front(plain) ? "in front" : "inactive")} and the box {state}");
 
+            // It ignores a press this soon after coming to the front, so the press has to wait.
             WindowAccess.Act(warning, "focus", new JsonObject());
-            Thread.Sleep(1000); // as an agent that focused the dialog and then looked at it
-            Runs(warning, "in front");
-            return "Run in Windows' Open File security warning starts the program, behind another window and in front; a checkbox behind another window is pressed, and a dialog left open is reported";
+            Runs(warning, "as soon as it was in front");
+            return "Run in Windows' Open File security warning starts the program, behind another window and just brought to the front; a checkbox behind another window is pressed, and a dialog left open is reported";
         }
         finally
         {
