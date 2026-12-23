@@ -578,8 +578,8 @@ If text still arrives wrong:
 
 - **Type slower.** Pass a larger `perCharMs` to `seat_type`; in releases after 0.11.5, the CLI takes
   `anode type --per-char-ms 30 "hi"`. Use 0 only for a program you know keeps up: it sends characters
-  without a pause. Up to 0.11.5 `anode type` always sends characters 15 ms apart and types such an option as
-  text, so send smaller pieces or set the value (below).
+  without a pause. In 0.11.2 to 0.11.5 `anode type` always sends characters 15 ms apart and types such an option
+  as text, so send smaller pieces or set the value (below).
 - **Send smaller pieces.** One call types at most about 3,000 characters at the default pace, so that it
   answers within the request's time. Longer text is refused before anything is typed; send it in
   several calls.
