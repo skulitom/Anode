@@ -643,14 +643,28 @@ internal static partial class Cli
         return Report(await RequestAsync(client, "input.key", payload));
     }
 
-    /// <summary>The <c>type</c> request, validated before any daemon is reached: text one call can't type is refused here.</summary>
+    /// <summary>
+    /// The <c>type</c> request, validated before any daemon is reached: text one call can't type is refused here.
+    /// Every word is text, except a pace that comes first; <c>--perCharMs</c>, the tool's name for it, works too.
+    /// </summary>
     internal static JsonObject TypeRequest(string[] args)
     {
-        var payload = new JsonObject { ["text"] = string.Join(' ', args) };
-        // The CLI types at the default pace and has no perCharMs to name.
+        const string option = "--per-char-ms";
+        string[] first = args[0].Split('=', 2);
+        bool paced = first[0].Equals(option, StringComparison.OrdinalIgnoreCase) || first[0].Equals("--perCharMs", StringComparison.OrdinalIgnoreCase);
+        var payload = new JsonObject();
+        if (paced)
+        {
+            string? value = first.Length > 1 ? first[1] : args.ElementAtOrDefault(1);
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int pace))
+                throw new UsageException($"{option} needs a whole number of milliseconds from 0 to 1000, before the text.");
+            payload["perCharMs"] = pace;
+            args = args[(first.Length > 1 ? 1 : 2)..];
+            if (args.Length == 0) throw new UsageException("type requires text.");
+        }
+        payload["text"] = string.Join(' ', args);
         if (Mcp.Tools.ValidateArguments("seat_type", payload) is { } error)
-            throw new UsageException(error.Replace($"at perCharMs {Core.Input.TextTyping.DefaultPerCharMs}",
-                $"at the CLI's {Core.Input.TextTyping.DefaultPerCharMs} ms per character", StringComparison.Ordinal));
+            throw new UsageException(CliError(error).Replace("at perCharMs ", paced ? $"at {option} " : "at the CLI's default pace, ", StringComparison.Ordinal));
         return payload;
     }
 
@@ -995,8 +1009,10 @@ internal static partial class Cli
             ("anode key <chord>", "press a key or chord, e.g. anode key ctrl+shift+esc")),
         Row("Drive the seat", "type", null, 0,
             "Arguments are joined with single spaces; quote text to keep it exact. Characters go out 15 ms apart and pause "
-            + "while the focused program is busy, so one call types at most about 3,000 characters.",
-            ("anode type <text>", "type text into whatever has focus in the seat")),
+            + "while the focused program is busy, so one call types at most about 3,000 characters. For a program that loses "
+            + "some, put --per-char-ms N (0-1000) before the text: a larger N types slower, and one call then takes less text. "
+            + "Everything after it is typed.",
+            ("anode type [--per-char-ms N] <text>", "type text into whatever has focus in the seat")),
 
         Row("Virtual controller (needs the ViGEm bus driver)", "gamepad pad", "slot# ms#", 4,
             "Buttons: a, b, x, y, lb, rb, back, start, guide, ls, rs, up, down, left, right; tap also takes lt and rt. "
@@ -1397,7 +1413,7 @@ internal static partial class Cli
             "automationId" => "--automation-id", "textContains" => "--text", "maxElements" => "--max-elements",
             "maxDepth" => "--max-depth", "maxTextChars" => "--max-text", "ttlSeconds" => "--ttl",
             "cancelJobs" => "--cancel-jobs", "waitSeconds" => "--wait", "durationMs" => "--ms", "timeoutSeconds" => "--timeout",
-            "maxWidth" => "--width", "reply" => "--match",
+            "maxWidth" => "--width", "reply" => "--match", "perCharMs" => "--per-char-ms",
             var field => "--" + field
         });
 

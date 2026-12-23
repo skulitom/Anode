@@ -303,7 +303,7 @@ Every `lease` action needs an agent ID; `renew` and `release` also need the toke
 | `anode move <x> <y>` | *Lease.* Move the seat's pointer. |
 | `anode scroll [notches]` | *Lease.* Scroll the wheel; negative is down, default -3. Waits for the screen to settle (up to about 2.5 s), then prints `screen`, `screenWaitMs` and a summary as JSON. |
 | `anode key <chord>` | *Lease.* Press one key or chord, such as `ctrl+shift+esc`. A chord with PageUp, PageDown, Home or End waits for the screen to settle, as `scroll` does, and prints the same JSON. |
-| `anode type <text>` | *Lease.* Type literal text into the focused control. |
+| `anode type [--per-char-ms N] <text>` | *Lease.* Type literal text into the focused control. `--per-char-ms` (0-1000, default 15), in releases after 0.11.5, sets the milliseconds between characters; it goes before the text, and everything after it is typed. |
 
 ### Virtual controller
 
