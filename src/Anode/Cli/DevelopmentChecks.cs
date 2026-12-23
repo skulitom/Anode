@@ -413,7 +413,8 @@ internal static class DevelopmentChecks
         var full = await DesktopWait.RunAsync(new JsonObject { ["windowId"] = "w_1", ["name"] = "Next", ["waitMs"] = 0 }, (_, _) => Task.FromResult(Page()), default);
         Require(full.Obj("result")!["elements"]!.AsArray().Count == 203 && full.Obj("result")!["omittedElements"] is null, "a wait without reply no longer returned the whole window");
 
-        args["waitMs"] = 100;
+        // The wait's own limit is far off, so on a busy PC it can't pass before the cancellation is noticed.
+        args["waitMs"] = 30000;
         using var cancel = new CancellationTokenSource(30);
         try { await DesktopWait.RunAsync(args, async (_, token) => { await Task.Delay(10000, token); return Observation(true); }, cancel.Token); throw new InvalidOperationException("wait ignored cancellation"); }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }

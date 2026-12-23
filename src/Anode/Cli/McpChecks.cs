@@ -988,8 +988,11 @@ internal static class McpChecks
             do { reply = await output.Next(); } while (reply.Int("id") != 2);
             Require(reply.Obj("result")?.Bool("isError") != true, "stop could not reach a busy daemon");
             Require(!release.Task.IsCompleted, "stop waited for the blocked daemon handler");
-            var recovered = await backend.CallAsync("seat_show", new JsonObject(), CancellationToken.None);
-            Require(recovered.Bool("isError") != true, "MCP did not reconnect after its previous request was cancelled");
+            // Sent through the session, as an agent's calls are: it waits for the cancelled call to end, and only then connects again.
+            input.Send(Request(3, "tools/call", Tool("seat_show", new JsonObject())));
+            do { reply = await output.Next(); } while (reply.Int("id") != 3);
+            var recovered = reply.Obj("result")!;
+            Require(recovered.Bool("isError") != true, "MCP did not reconnect after its previous request was cancelled: " + Text(recovered));
         }
         finally
         {
