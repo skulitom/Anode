@@ -13,6 +13,9 @@ internal static class DesktopWorker
     /// <summary>How long a worker keeps asking a daemon that doesn't answer: under the 30 seconds it has to start, so that its own error gets through.</summary>
     internal static readonly TimeSpan VerifyLimit = TimeSpan.FromSeconds(25);
 
+    /// <summary>Set when something a request started still runs, held up by an app. The worker then ends with that request.</summary>
+    internal static volatile bool HeldUp;
+
     public static int Run() => Run(() => Seat.SeatHost.VerifyCurrentSession(VerifyLimit), Execute);
 
     internal static int Run(Action verify, Func<JsonObject, JsonObject> execute)
@@ -45,6 +48,7 @@ internal static class DesktopWorker
             try { reply = JsonLine.Ok(execute(message?.Obj("request") ?? throw new ArgumentException("Invalid worker request."))); }
             catch (Exception ex) { reply = JsonLine.Fail(ex.Message); }
             reply["id"] = id;
+            if (HeldUp) reply["last"] = true;
             output.WriteLine(reply.ToJsonString());
         }
         return 0;

@@ -38,6 +38,7 @@ internal static class WindowAccess
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint source, uint target, bool attach);
     [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr window);
     [DllImport("user32.dll")] private static extern bool PeekMessage(out System.Windows.Interop.MSG message, IntPtr window, uint min, uint max, uint remove);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
@@ -324,6 +325,75 @@ internal static class WindowAccess
             if (targetAttached) AttachThreadInput(current, targetThread, false);
             if (attached) AttachThreadInput(current, thread, false);
         }
+    }
+
+    /// <summary>
+    /// How long a Windows dialog has been in front before one of its buttons is pressed. On CI machines the security warning
+    /// ignored 84 of 93 presses after one second, and none of 63 after one and a half or two.
+    /// </summary>
+    private const int DialogSettleMs = 1500;
+
+    /// <summary>How long an app gets to take the focus on its button before the button is pressed without it.</summary>
+    private const int ButtonFocusMs = 2000;
+
+    private static (IntPtr Window, long At) _seenInFront;
+
+    /// <summary>Remembers when an observation found its window in front, so that a press soon after knows how long it has been there.</summary>
+    internal static void NoteFront(IntPtr window) =>
+        _seenInFront = Win.GetForegroundWindow() == window ? (window, Environment.TickCount64) : default;
+
+    /// <summary>
+    /// Gets a Win32 button ready to be pressed the way a click does: its window in front, the keyboard focus on the button.
+    /// .NET's UI Automation client presses a button without the focus only after making the button itself the foreground
+    /// window, which leaves its dialog inactive. Windows' "Open File - Security Warning" then ignores its Run button, and
+    /// real clicks on it too. It also ignores Run for about a second after it comes to the front.
+    /// </summary>
+    /// <returns>The Windows dialog the button is in, or zero.</returns>
+    internal static IntPtr PrepareButton(IntPtr button)
+    {
+        const uint root = 2; // GA_ROOT
+        if (button == IntPtr.Zero || ClassName(button) != "Button") return IntPtr.Zero;
+        var window = Win.GetAncestor(button, root);
+        if (window == IntPtr.Zero || window == button || !Win.IsWindowVisible(window)) return IntPtr.Zero;
+        Identify(window); // refuses one outside the seat
+        var dialog = ClassName(window) == "#32770" ? window : IntPtr.Zero;
+        if (IsIconic(window)) return dialog; // a minimized window takes no focus
+        long inFront = Win.GetForegroundWindow() == window && _seenInFront.Window == window ? Environment.TickCount64 - _seenInFront.At : 0;
+        // On a thread of its own, which takes the joined input queue with it. SetFocus also waits for the app, which can be
+        // showing a message box because a field lost the focus.
+        var focus = Task.Factory.StartNew(() =>
+        {
+            FocusVerifiedWindow(window);
+            if (Win.GetForegroundWindow() == window) WithForegroundInput(window, () => SetFocus(button));
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        try { focus.WaitAsync(TimeSpan.FromMilliseconds(ButtonFocusMs)).GetAwaiter().GetResult(); }
+        catch (TimeoutException)
+        {
+            DesktopWorker.HeldUp = true; // or that thread could move the focus during a later request
+            return dialog;
+        }
+        // When Windows refuses to bring the window forward, the press goes ahead as it did before.
+        if (dialog != IntPtr.Zero && inFront < DialogSettleMs && Win.GetForegroundWindow() == window) Thread.Sleep(DialogSettleMs);
+        return dialog;
+    }
+
+    /// <summary>Whether a dialog is still open after <paramref name="milliseconds"/>; returns as soon as it has closed.</summary>
+    internal static bool StaysOpen(IntPtr dialog, int milliseconds)
+    {
+        var watch = Stopwatch.StartNew();
+        while (IsWindow(dialog) && Win.IsWindowVisible(dialog))
+        {
+            if (watch.ElapsedMilliseconds >= milliseconds) return true;
+            Thread.Sleep(20);
+        }
+        return false;
+    }
+
+    private static string ClassName(IntPtr window)
+    {
+        var name = new StringBuilder(256);
+        GetClassName(window, name, name.Capacity);
+        return name.ToString();
     }
 
     private static bool WaitForForeground(IntPtr handle, int milliseconds)

@@ -123,6 +123,12 @@ live check) in CI and on any PC.
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one fix for Windows' "Open File - Security Warning" (Compass B-019): before `invoke`, `toggle` or `select` on a Win32
+  button, `WindowAccess.PrepareButton` brings its window to the front and puts the focus on the button, and gives
+  a dialog that has just come to the front 1.5 seconds. Without it, .NET's UI Automation client makes the button
+  itself the foreground window, and the inactive warning ignores Run. `invoke` also reports a dialog that is still open
+  half a second later. The check "desktop dialog buttons" presses Run in the real warning on CI's hosted runner
+  (`anode selftest --dialogs`);
 - one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
   (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
   quick checks cover it; the live check types at the default pace;
@@ -280,6 +286,9 @@ release does not include it. Not run yet.
   in-process window; real Chrome, Edge and Electron windows were observed on a hidden desktop in the
   developer's own session, through the kept worker's loop but without a daemon, a seat host or a lease.
   The live check runs it in Chrome, in `test-chrome-form.ps1`, and not in Edge or Electron.
+- The dialog button fix was run in real Windows dialogs on CI's hosted runner, **not in a live seat**: there is no quick
+  check, because the dialogs take the focus of the desktop they open on. It covers buttons of the window class
+  `Button`; other toolkits' buttons are pressed as before.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need
@@ -298,8 +307,7 @@ release does not include it. Not run yet.
   gamepad, Android, the foreground pointer phases and the Claude Desktop bundle test are not part
   of the live check.
 - Known issues: a long web page can use an observation's limits up, so the browser's address bar and
-  tabs may be missing from it; `invoke` on Windows' Open File security dialog reports success without
-  running anything.
+  tabs may be missing from it.
 
 ## 0.11.5 release validation
 

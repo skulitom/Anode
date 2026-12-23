@@ -49,6 +49,7 @@ internal static class WorkerChecks
             if (options.Value("record") is { } record) File.AppendAllText(record, $"{value} {Environment.ProcessId}\n");
             if (value == "hang") Thread.Sleep(Timeout.Infinite);
             if (value == "end") Environment.Exit(3);
+            if (value == "held up") DesktopWorker.HeldUp = true;
             if (value == "fail") throw new InvalidOperationException("The stand-in refused this request.");
             return new JsonObject
             {
@@ -249,7 +250,7 @@ internal static class WorkerChecks
     {
         await Task.WhenAll(Kept(), Idle(), IdleBehindWindowAction(), Refused()).WaitAsync(Room);
         return "one verified worker serves request after request on an MTA thread in physical pixels, a window action has its own, and an idle, "
-            + "used-up or old-display worker is replaced";
+            + "used-up, old-display or held-up worker is replaced";
 
         static async Task Kept()
         {
@@ -276,6 +277,8 @@ internal static class WorkerChecks
             display = Display with { Scale = 150 };
             Require(await Ask(client, "windows", "six") != next, "a worker from before a display change answered");
             await Ended(old, "after a display change");
+            int held = await Ask(client, "element", "held up");
+            Require(await Ask(client, "windows", "seven") != held, "a worker that an app still held up answered again");
         }
 
         static async Task Idle()
