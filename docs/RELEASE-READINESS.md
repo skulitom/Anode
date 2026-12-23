@@ -125,6 +125,9 @@ live check) in CI and on any PC.
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
+  (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
+  quick checks cover it; the live check types at the default pace;
 - one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
   B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
   over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
@@ -293,7 +296,7 @@ release does not include it. Not run yet.
   of the live check.
 - Known issues: a long web page can use an observation's limits up, so the browser's address bar and
   tabs may be missing from it; `invoke` on Windows' Open File security dialog reports success without
-  running anything; `anode type` has no pace option.
+  running anything.
 
 ## 0.11.5 release validation
 
