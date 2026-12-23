@@ -219,9 +219,8 @@ live check) in CI and on any PC.
   Compass B-067), #128 (this record, and the README's comparison row names Anode 0.11.5), #135
   (`docs/SHARING-A-SEAT.md` and its Chinese twin: several agent sessions on one seat, what ends a
   lease, screenshots as files and the smallest display, linked from both READMEs and
-  `docs/MULTI-AGENT.md`; Compass B-071 to B-073). Both pages say `seat_screenshot` writes no file
-  "in Anode 0.11.5 and earlier" and link `CHANGELOG.md#unreleased` for `saveAs`: the release commit
-  changes that sentence in both, or the anchor points at the wrong section. #136
+  `docs/MULTI-AGENT.md`; Compass B-071 to B-073). #169 says in both that `saveAs` came with
+  0.11.6. #136
   (`docs/PRIVACY.md`, winget's PrivacyUrl: the installer's GitHub API lookup, the help links that
   open a docs page in the browser, seat audio recordings and the `screenshots` folder `saveAs`
   fills; Compass B-075), #137 (winget in the READMEs, `docs/INSTALL.md`, the PATH notes and
@@ -242,9 +241,8 @@ live check) in CI and on any PC.
   giving install.ps1's folder as everyone's; Compass B-078).
 
 No tools or commands were added; the tool count stays 41. `seat_screenshot` gains one optional
-argument, `saveAs`, and `seat_wait` one, `reply`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
-process, with the runtime checked against Microsoft's latest 10.0 patch again) comes with the
-release, on the owner's word.
+argument, `saveAs`, and `seat_wait` one, `reply`. The commit that adds this sentence sets the version (#169, steps 1 to 4
+of the release process) and updates the pages that said `saveAs` was not released yet.
 
 ### Live validation
 
@@ -254,14 +252,13 @@ release does not include it. Not run yet.
 
 ### Build and package validation
 
-- `scripts\build.ps1 -QuickTest` on `main` at `f6346f8`, this record's base: **123 quick
-  self-tests** passed (122 at 0.11.5; #125 adds "process kill after exit"), and the documentation
-  check passed (44 documents against 41 tools). The candidate repeats both once the version is set.
-- To repeat on the candidate, as at 0.11.5: `scripts\release-check.ps1 -DryRun` and
-  `scripts\test-release-check.ps1`; the release workflow's own package steps (`build.ps1 -QuickTest
-  -Package -Mcpb`, `registry-entry.ps1`, `test-distribution.ps1 -Release`); Windows CI (build,
-  packaging, quick suite, installation, distribution and documentation checks, the environment
-  self-test on a GitHub-hosted Windows runner, and the Linux MCP host job).
+- The release workflow's own package steps (`build.ps1 -QuickTest -Package -Mcpb`, `registry-entry.ps1`,
+  `test-distribution.ps1 -Release`) passed on the commit that sets the version: **136 quick self-tests** (122 at
+  0.11.5), the documentation check (46 documents against 41 tools) and the distribution checks. `anode version` reports
+  0.11.6, and the published `anode.exe` carries the 10.0.16 runtime.
+- `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed (no Anode or seat started).
+- Windows CI on the candidate repeats the build, packaging, quick suite, installation, distribution and documentation
+  checks, and runs the environment self-test on a GitHub-hosted Windows runner and the Linux MCP host job.
 
 ### Coverage limits and known issues
 
