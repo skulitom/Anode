@@ -74,7 +74,7 @@ function Wait-Control([string]$AutomationId, [hashtable]$More = @{}) {
     $wait = @{ windowId = $windowId; automationId = $AutomationId; waitMs = 10000 }
     foreach ($key in $More.Keys) { $wait[$key] = $More[$key] }
     $found = Call-Tool 'seat_wait' $wait
-    Assert-That $found.Data.matched "seat_wait did not find $AutomationId$(if ($More.text) { " reading '$($More.text)'" }) within 10 s."
+    Assert-That $found.Data.matched "seat_wait did not find $AutomationId$(if ($More.textContains) { " reading '$($More.textContains)'" }) within 10 s."
     return $found
 }
 function Use-Control($Observation, [string]$AutomationId, [string]$Action, [hashtable]$More = @{}) {
@@ -151,7 +151,7 @@ try {
     Assert-That (@($short.Data.elements).Count -eq 1 -and $short.Data.omittedElements -gt 0 -and $short.Text.Length -lt $whole.Text.Length) `
         "seat_wait with reply match returned $(@($short.Data.elements).Count) control(s) in $($short.Text.Length) characters; the whole window took $($whole.Text.Length)."
     $null = Use-Control $short 'ApplyNote' 'invoke'
-    $null = Wait-Control 'Result' @{ text = 'Applied: Initial draft'; reply = 'match' }
+    $null = Wait-Control 'Result' @{ textContains = 'Applied: Initial draft'; reply = 'match' }
     $checks.Add('a short wait returned one control, and pressing it worked')
 
     # 4. The CLI's typing pace. 18 characters 100 ms apart take 1.7 s; at the usual 15 ms, a quarter of a second.
@@ -165,7 +165,7 @@ try {
         $watch = [Diagnostics.Stopwatch]::StartNew()
         $null = Call-Anode @('type', '--per-char-ms', '100', $typed)
         $seconds = $watch.Elapsed.TotalSeconds
-        $null = Wait-Control 'DraftNote' @{ text = $typed; reply = 'match' }
+        $null = Wait-Control 'DraftNote' @{ textContains = $typed; reply = 'match' }
         Assert-That ($seconds -ge 1.7) "anode type --per-char-ms 100 typed 18 characters in $([Math]::Round($seconds, 2)) s, faster than asked."
         $checks.Add('anode type kept the pace it was given')
     }
