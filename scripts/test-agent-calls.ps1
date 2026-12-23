@@ -87,12 +87,13 @@ function Use-Control($Observation, [string]$AutomationId, [string]$Action, [hash
 
 $status = Call-Anode @('status', '--json')
 Assert-That ($status.state -eq 'ready' -and $status.session -ne $status.parentSession) 'An existing verified seat is required.'
+Assert-That $status.seat.pid 'The seat did not name its process.'
 Assert-That ($env:ANODE_AGENT_ID -and $env:ANODE_LEASE_TOKEN) 'Take the desktop lease first, and set ANODE_AGENT_ID and ANODE_LEASE_TOKEN.'
-# The caller supplies an existing lease; never acquire/start a seat from this opt-in test.
+# The caller supplies the first lease, so this opt-in test never starts a seat. It takes a new one only in check 1.
 $null = Call-Anode @('lease', 'renew', '--ttl', '600')
 
 $fixture = $null
-$dialogId = $null
+$prompted = $false
 $savedPath = $null
 try {
     $start = New-Object Diagnostics.ProcessStartInfo
@@ -109,14 +110,19 @@ try {
 
     # 1. A lease that ended during a pause. The next call takes the free desktop again and runs, once.
     $null = Call-Tool 'seat_lease' @{ action = 'acquire' }
+    $line = @((Call-Anode @('lease', 'status')).waiting | Where-Object { $_ } | ForEach-Object { if ($_.agentName) { $_.agentName } else { $_.agentId } })
+    Assert-That ($line.Count -eq 0) "Another agent is waiting for the desktop and would get it during this check: $($line -join ', '). Run this again when it has finished."
     $null = Call-Tool 'seat_lease' @{ action = 'renew'; ttlSeconds = 10 }
     $ran = Join-Path $OutputDirectory "ran-$stamp.txt"
     $counter = Join-Path $OutputDirectory "count-$stamp.cmd"
-    [IO.File]::WriteAllText($counter, "@echo ran>>`"$ran`"`r`n")
+    # %~dp0 is the batch file's own folder: cmd would misread a path with letters outside its code page.
+    [IO.File]::WriteAllText($counter, "@echo ran>>`"%~dp0ran-$stamp.txt`"`r`n")
     Start-Sleep -Seconds 12
     $lease = Call-Anode @('lease', 'status')
     Assert-That (-not $lease.ownerAgentId) "The lease was meant to end after 10 s, but $($lease.ownerAgentId) holds the desktop."
     $run = Call-Tool 'seat_run' @{ path = $counter }
+    # The new lease lasts 10 s too, less than the waits below. Acquiring works whether or not it has ended by now.
+    $null = Call-Tool 'seat_lease' @{ action = 'acquire'; ttlSeconds = 600 }
     Assert-That ($run.Text -match 'took a new one') "A call after the lease ended did not say that Anode took a new lease: $($run.Text)"
     Assert-That (Wait-Until { Test-Path -LiteralPath $ran }) 'The program started after the lease ended did not run.'
     Start-Sleep -Seconds 2
@@ -124,11 +130,11 @@ try {
     Assert-That ($times -eq 1) "The program started after the lease ended ran $times times, not once."
     $checks.Add('a call after the lease ended took a new one and ran once')
     # The CLI commands below need the new lease's token; the same agent ID gets it back.
-    $null = Call-Tool 'seat_lease' @{ action = 'renew'; ttlSeconds = 600 }
-    $env:ANODE_LEASE_TOKEN = (Call-Anode @('lease', 'acquire')).leaseToken
+    $env:ANODE_LEASE_TOKEN = (Call-Anode @('lease', 'acquire', '--ttl', '600')).leaseToken
 
     # 2. A screenshot saved as a file. SHA-256 through .NET: Get-FileHash can be missing under a PowerShell 7 parent.
     $shot = Call-Tool 'seat_screenshot' @{ saveAs = "anode-live-check-$stamp.png"; maxWidth = 640 }
+    if ($shot.Text -match "Saved to (.+?anode-live-check-$stamp\.png)") { $savedPath = $Matches[1] } # deleted at the end, also after a failure
     Assert-That ($shot.Text -match 'Saved to (.+) \((\d+) bytes, SHA-256 ([0-9a-f]{64})\)') "seat_screenshot did not say where it saved the file: $($shot.Text)"
     $savedPath, $savedBytes, $savedHash = $Matches[1], [int]$Matches[2], $Matches[3]
     $bytes = [IO.File]::ReadAllBytes($savedPath)
@@ -140,6 +146,7 @@ try {
 
     # 3. seat_wait with reply "match" returns only the control, which can be acted on.
     $launched = (Call-Tool 'seat_run' @{ path = $Anode; args = @('__desktop-fixture') }).Data
+    Assert-That $launched.pid "seat_run did not name the fixture's process: $($launched | ConvertTo-Json -Compress)"
     Assert-That ($launched.session -eq $status.session) 'The fixture started in the wrong session.'
     $fixture = Get-Process -Id ([int]$launched.pid)
     $null = $fixture.Handle # keeps the process ID from being used again
@@ -162,11 +169,11 @@ try {
         $null = Call-Tool 'seat_window' @{ windowId = $windowId; action = 'focus' }
         $null = Use-Control (Wait-Control 'DraftNote') 'DraftNote' 'set_value' @{ value = '' }
         $null = Use-Control (Wait-Control 'DraftNote') 'DraftNote' 'focus'
-        $watch = [Diagnostics.Stopwatch]::StartNew()
-        $null = Call-Anode @('type', '--per-char-ms', '100', $typed)
-        $seconds = $watch.Elapsed.TotalSeconds
+        $typing = Call-Anode @('type', '--per-char-ms', '100', $typed)
         $null = Wait-Control 'DraftNote' @{ textContains = $typed; reply = 'match' }
-        Assert-That ($seconds -ge 1.7) "anode type --per-char-ms 100 typed 18 characters in $([Math]::Round($seconds, 2)) s, faster than asked."
+        # Anode's own time, without the start of anode.exe, which can hide a pace that is too fast.
+        Assert-That ($typing.typed -eq 18 -and $typing.perCharMs -eq 100 -and $typing.elapsedMs -ge 1700) `
+            "anode type --per-char-ms 100 did not type 18 characters 100 ms apart: $($typing | ConvertTo-Json -Compress)"
         $checks.Add('anode type kept the pace it was given')
     }
 
@@ -180,37 +187,46 @@ try {
     # 6. Run in Windows' "Open File - Security Warning", which a file marked as downloaded shows.
     $opened = Join-Path $OutputDirectory "opened-$stamp.txt"
     $downloaded = Join-Path $OutputDirectory "downloaded-$stamp.cmd"
-    [IO.File]::WriteAllText($downloaded, "@echo ran> `"$opened`"`r`n")
+    [IO.File]::WriteAllText($downloaded, "@echo ran> `"%~dp0opened-$stamp.txt`"`r`n")
     Set-Content -LiteralPath $downloaded -Stream 'Zone.Identifier' -Value "[ZoneTransfer]`r`nZoneId=3"
-    $before = @(Get-Windows | ForEach-Object { $_.windowId })
+    # The seat host starts the program, so the warning is its window. No other program's dialog is ever touched.
+    $before = @(Get-Windows @{ pid = [int]$status.seat.pid } | ForEach-Object { $_.windowId })
+    $findWarning = { @(Get-Windows @{ pid = [int]$status.seat.pid } | Where-Object { $_.className -eq '#32770' -and $_.windowId -notin $before })[0] }
+    $prompted = $true
     $null = Call-Tool 'seat_run' @{ path = $downloaded }
-    $warning = Wait-Until { @(Get-Windows | Where-Object { $_.className -eq '#32770' -and $_.windowId -notin $before })[0] }
+    $warning = Wait-Until $findWarning
     if (-not $warning -and (Test-Path -LiteralPath $opened)) { $warnings.Add('Windows opened a file marked as downloaded without its security warning, so Run was not tested') }
     else {
         Assert-That $warning "Windows' security warning for a downloaded file did not appear."
-        $dialogId = $warning.windowId
-        $seen = Call-Tool 'seat_observe' @{ windowId = $dialogId; includeScreenshot = $false }
-        # Run comes before Cancel, and both are named in Windows' language.
-        $button = @($seen.Data.elements | Where-Object { $_.className -eq 'Button' -and $_.actions -contains 'invoke' })[0]
-        Assert-That $button "The security warning '$($warning.title)' listed no button."
+        # A new dialog can list its controls late. Run comes before Cancel, and both are named in Windows' language.
+        $seen = Wait-Until {
+            $look = Call-Tool 'seat_observe' @{ windowId = $warning.windowId; includeScreenshot = $false }
+            $first = @($look.Data.elements | Where-Object { $_.className -eq 'Button' -and $_.actions -contains 'invoke' })[0]
+            if ($first) { [pscustomobject]@{ Data = $look.Data; Button = $first } }
+        } 5
+        Assert-That $seen "The security warning '$($warning.title)' listed no button."
+        $button = $seen.Button
         $pressed = Call-Tool 'seat_element' @{ snapshotId = $seen.Data.snapshotId; elementId = $button.id; action = 'invoke' }
         Assert-That (Wait-Until { Test-Path -LiteralPath $opened }) "Pressing '$($button.name)' in '$($warning.title)' did not start the program: $($pressed.Text)"
-        Assert-That (-not $pressed.Data.dialogOpen) "The program started, but the reply said the dialog was still open: $($pressed.Text)"
-        $dialogId = $null
+        if ($pressed.Data.dialogOpen) { $warnings.Add('Run started the program, but its dialog took more than half a second to close') }
         $checks.Add("Run in Windows' security warning started the program")
     }
+    $prompted = $false
 
     foreach ($warning in $warnings) { Write-Warning $warning }
     [pscustomobject]@{ passed = $true; session = $status.session; checks = $checks.ToArray(); warnings = $warnings.ToArray() } |
         ConvertTo-Json -Depth 4 | Tee-Object -FilePath (Join-Path $OutputDirectory 'result.json')
 } finally {
-    if ($dialogId) { try { $null = Call-Tool 'seat_window' @{ windowId = $dialogId; action = 'close' } } catch { Write-Warning "The security warning may still be open in the seat: $_" } }
-    if ($fixture) { if (-not $fixture.HasExited) { $fixture.Kill() }; $fixture.Dispose() }
-    if ($savedPath -and (Test-Path -LiteralPath $savedPath)) { Remove-Item -LiteralPath $savedPath -Force }
+    # Each step on its own: one that fails must not skip the rest or hide the error that ended the test.
+    if ($prompted) {
+        try { $left = & $findWarning; if ($left) { $null = Call-Tool 'seat_window' @{ windowId = $left.windowId; action = 'close' } } }
+        catch { Write-Warning "Windows' security warning may still be open in the seat: $_" }
+    }
+    if ($fixture) { try { if (-not $fixture.HasExited) { $fixture.Kill() }; $fixture.Dispose() } catch { Write-Warning "The test window may still be open in the seat: $_" } }
+    if ($savedPath) { try { if (Test-Path -LiteralPath $savedPath) { Remove-Item -LiteralPath $savedPath -Force } } catch { Write-Warning "The screenshot $savedPath was not deleted: $_" } }
     if ($server) {
         # With a fixed agent ID the lease outlives the server, so the caller can go on with it.
-        $server.StandardInput.Close()
-        if (-not $server.WaitForExit(5000)) { $server.Kill() }
-        $server.Dispose()
+        try { $server.StandardInput.Close(); if (-not $server.WaitForExit(5000)) { $server.Kill() }; $server.Dispose() }
+        catch { Write-Warning "The MCP server this test started may still be running: $_" }
     }
 }
