@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`anode type --per-char-ms N` sets the pace.** The CLI always typed 15 ms apart, and an option after
+  `type` was typed as text, so a program that loses characters at that pace could only be typed into
+  through `seat_type` (Compass B-022). The option (0 to 1000) goes before the text; everything after it is
+  still typed. Text that itself begins with `--per-char-ms` or `--perCharMs` is now read as the option.
 - **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows the tabs,
   toolbars and bookmarks used the observation's limits up before its page, the first call often had
   no page at all, and the page's controls sat below the default depth (Compass B-014). Their page is
