@@ -133,7 +133,7 @@ live check) in CI and on any PC.
   (`anode selftest --dialogs`);
 - one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
   (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
-  quick checks cover it; the live check types at the default pace;
+  quick checks cover it, and the live check times it in `test-agent-calls.ps1`;
 - one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
   B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
   over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
@@ -183,7 +183,11 @@ live check) in CI and on any PC.
   Dependabot #155);
 - packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
   [release process](../CONTRIBUTING.md#release-process));
-- tests: #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
+- live check: a sixth check, `scripts/test-agent-calls.ps1`, uses the installed Anode as an agent does, over its own
+  `anode mcp` (#168; the table above lists what it does). All of `release-check.ps1` but the display check passed on CI's
+  hosted runner before it was merged, with the real seat host on that machine's own desktop behind a stand-in daemon;
+- tests: #164 ("MCP busy daemon" and "UI condition waits" could fail on a busy PC with nothing wrong; the message of its
+  commit `7f89ca6` names a change to Anode itself that it does not contain). #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
   judging one batch's median, which failed on a busy PC with the timer working; Compass B-066). It
   adds no check and removes none. #129: the same check fails when the high-resolution timer can't be
   created on a Windows that has it (build 17134, Windows 10 1803, or later), where it used to skip its
@@ -285,8 +289,8 @@ release does not include it. Not run yet.
   in-process window; real Chrome, Edge and Electron windows were observed on a hidden desktop in the
   developer's own session, through the kept worker's loop but without a daemon, a seat host or a lease.
   The live check runs it in Chrome, in `test-chrome-form.ps1`, and not in Edge or Electron.
-- The dialog button fix was run in real Windows dialogs on CI's hosted runner, **not in a live seat**: there is no quick
-  check, because the dialogs take the focus of the desktop they open on. It covers buttons of the window class
+- The dialog button fix has no quick check, because the dialogs take the focus of the desktop they open on. It was run in
+  real Windows dialogs on CI's hosted runner, and the live check presses Run in the real warning in the seat. It covers buttons of the window class
   `Button`; other toolkits' buttons are pressed as before.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills one program of its own and asks again once it has gone.

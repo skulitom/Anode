@@ -117,8 +117,8 @@ may be missing from it: press Ctrl+L with `seat_key` to reach it.
 **Validation.** The quick checks, the documentation check and Windows CI (build, packaging,
 installation, distribution, and the environment self-test on a GitHub-hosted Windows runner) passed
 on the release commit. The owner's live check, `scripts\release-check.ps1` (native controls, Chrome
-forms, real input, File Explorer and display changes on Windows 11), runs on the release commit
-before it is tagged; its summary and coverage limits are in the
+forms, real input, File Explorer, an agent's MCP calls and display changes on Windows 11), runs on the
+release commit before it is tagged; its summary and coverage limits are in the
 [validation record](https://github.com/skulitom/Anode/blob/main/docs/RELEASE-READINESS.md#0116-release-validation).
 See the [changelog](https://github.com/skulitom/Anode/blob/main/CHANGELOG.md) for every change.
 
