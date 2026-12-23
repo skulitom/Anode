@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows the tabs,
+  toolbars and bookmarks used the observation's limits up before its page, the first call often had
+  no page at all, and the page's controls sat below the default depth (Compass B-014). Their page is
+  now read first, `maxDepth` counts from the page, and a window without one yet gets up to a second
+  to list it, so `seat_observe`, `anode inspect` and `seat_wait` find a page's fields and buttons with
+  the default limits. The browser's own controls follow, as far as the limits allow. Other windows
+  keep their order.
+- **Observations read more controls in their four seconds.** For every control, Anode looked up its
+  process in a list of all processes on the PC, 20 to 50 ms each time. It now asks Windows about that
+  one process: on a PC with 875 of them, a Chrome window's 63 controls took 0.7 seconds instead of 2.3.
+  A control outside the seat is still refused.
 - **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
   account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
   seat and signs TeamViewer out until the seat stops, and Raycast, when it opens at sign-in, starts in

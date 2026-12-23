@@ -93,6 +93,17 @@ names what ran out: the app's accessibility provider (observations only), the ap
 action, the window list, the reading of what the seat can do (`seat_capabilities`), or Anode's own worker, which gets 30 seconds to start and ten
 to take a request. A PC whose CPU is near its limit can cause each of them.
 
+In a Chrome, Edge or Electron window the web page comes first, right below the window,
+and the browser's own tabs, toolbars and bookmarks follow. `maxDepth` counts from the page
+there, so the default reaches eight levels into it. Docked DevTools is a page too, and shares
+the limits with the page it inspects. Chrome adds a page to its tree only once something asks,
+so a window with no page yet, or an empty one, is given up to a second to list it; give `seat_wait`
+2,000 ms or more there, since a shorter wait can end before the window is read. A long page
+can use all the limits up: the result is then `truncated`, and the address bar may be missing
+from it. Raise `maxElements`, or press Ctrl+L with `seat_key` to reach the address bar.
+In 0.11.5 and earlier the browser's own controls come first: observe such a window twice, with
+`maxDepth` 16.
+
 The screenshot covers the seat desktop, not just the selected window. Bounds and
 click coordinates use the original screen dimensions, regardless of image scaling.
 Window handles and UI Automation runtime references stay private to the host.
