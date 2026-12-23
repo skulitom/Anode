@@ -101,6 +101,10 @@
   closed it, `anode ps kill <pid>` and `seat_kill_process` failed and the seat host logged an error.
   They now answer that it had already exited (`"alreadyExited": true`), and nothing is logged as
   an error. A process outside the seat is still refused.
+- **.NET 10.0.16.** Release builds include Microsoft's security updates of the .NET 10 runtime of
+  [10 November](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.15/10.0.15.md) and
+  [8 December](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.16/10.0.16.md) (10.0.16, from
+  10.0.14). No change in Anode's behaviour.
 - **Dependencies.** Seat audio uses NAudio.Wasapi 3.4.0 (was 3.3.0), with NAudio.Core 3.4.0. `anode
   setup`'s Remote Desktop service handling uses System.ServiceProcess.ServiceController 11.0.1 (was
   10.0.14). It brings System.Diagnostics.EventLog 11.0.1, which replaces the .NET runtime's own copy;
