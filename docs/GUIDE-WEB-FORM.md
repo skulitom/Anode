@@ -66,13 +66,15 @@ has no address bar):
 {"tool": "seat_lease", "arguments": {"action": "release"}}
 ```
 
-- **Observe twice at first.** Chrome turns its accessibility tree on when something first asks, so the
-  first observation of a new window may have no page in it. For a window you start yourself,
-  `--force-renderer-accessibility` asks Chrome to build the tree from the start, as Anode's own
-  browser test does. Page controls sit deep in the tree, so pass `maxDepth` 16.
-- **A full browser window.** In a window with tabs and toolbars, such as the one `seat_browser`
-  opens, the browser's own controls can use up the observation's element budget before the page's
-  appear. Raise `maxElements`, or work from `seat_screenshot` and `seat_click`.
+- **Observe twice at first, in 0.11.5 and earlier.** Chrome turns its accessibility tree on when
+  something first asks, so there the first observation of a new window may have no page in it. For a
+  window you start yourself, `--force-renderer-accessibility` asks Chrome to build the tree from the
+  start. Page controls sit deep in the tree, so pass `maxDepth` 16. Later releases wait for the page
+  and list its controls first, so one observation with the default limits is enough
+  ([changelog](../CHANGELOG.md#unreleased)); its element IDs differ from the recording's.
+- **A full browser window, in 0.11.5 and earlier.** In a window with tabs and toolbars, such as the one
+  `seat_browser` opens, the browser's own controls can use up the observation's element budget before
+  the page's appear. Raise `maxElements`, or work from `seat_screenshot` and `seat_click`.
 - **Fields by name.** Text fields appear as `Edit` with the field's label as their name and its HTML
   `id` as `automationId`; checkboxes offer `toggle`, buttons `invoke`. `seat_wait` returns a fresh
   observation when it matches, so its snapshot can be used for the next action. That observation is
