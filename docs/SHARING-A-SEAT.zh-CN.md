@@ -84,7 +84,7 @@ try {
 
 ## 把截图保存为文件
 
-在 Anode 0.11.5 及更早版本中，通过 MCP 调用的 `seat_screenshot` 会在工具结果中返回图片，不写入任何文件（可以保存文件的 `saveAs` 参数尚未发布，见[更新日志](../CHANGELOG.md#unreleased)）。如果需要把截图存成文件（例如留作测试记录），请使用命令行工具：
+如果需要把截图存成文件（例如留作测试记录），请给 `seat_screenshot` 传入 `saveAs`（一个新的文件名）：从 Anode 0.11.6 起（见[更新日志](../CHANGELOG.md)），图片还会保存到 Anode 的 `screenshots` 文件夹，结果中会给出文件路径和 SHA-256。在 0.11.5 及更早版本中，`seat_screenshot` 不写入任何文件。命令行工具在所有版本中都可以保存截图：
 
 - `anode shot [file] [--width N] [--jpeg]` 截取 seat 的屏幕并保存为文件，然后输出文件路径和图片尺寸。不加 `--width` 时是 seat 的完整尺寸。不给文件名时，它会在当前文件夹写入 `anode-<date>-<time>.png`（加 `--jpeg` 时为 `.jpg`）。
 - `anode display <width>x<height> --shot <file>` 更改显示设置，并保存更改后完整尺寸的截图。如果截图失败，显示设置的更改仍然有效，命令也仍以退出码 0 结束，所以请检查文件是否存在。
