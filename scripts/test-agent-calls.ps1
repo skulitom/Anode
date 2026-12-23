@@ -59,13 +59,14 @@ function Send-Mcp([string]$Method, $Params, [switch]$Notification) {
     if ($reply.error) { throw "MCP $Method failed: $($reply.error.message)" }
     return $reply.result
 }
-# Text: every text block. Data: the structured result, or the JSON of a text block when there is none.
+# Text: every text block. Data: the structured result, or the JSON a text block begins with when there is none (Anode
+# may add a note after it).
 function Call-Tool([string]$Name, [hashtable]$Arguments = @{}) {
     $result = Send-Mcp 'tools/call' @{ name = $Name; arguments = $Arguments }
     $blocks = @($result.content | Where-Object { $_.type -eq 'text' } | ForEach-Object { $_.text })
     if ($result.isError) { throw "$Name failed: $($blocks -join ' ')" }
     $data = $result.structuredContent
-    if ($null -eq $data) { foreach ($block in $blocks) { if ($block.TrimStart().StartsWith('{')) { $data = $block | ConvertFrom-Json; break } } }
+    if ($null -eq $data) { foreach ($block in $blocks) { if ($block.TrimStart().StartsWith('{')) { $data = $block.Substring(0, $block.LastIndexOf('}') + 1) | ConvertFrom-Json; break } } }
     return [pscustomobject]@{ Text = ($blocks -join "`n"); Data = $data }
 }
 function Get-Windows([hashtable]$Filter = @{}) { @((Call-Tool 'seat_windows' $Filter).Data.windows | Where-Object { $_ }) }
