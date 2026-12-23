@@ -242,8 +242,9 @@ try {
         Check ($previous.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $previous[0].FullName 'summary.json'))) "[this process] a second run on the commit keeps the first run's evidence beside it"
     }
 
-    # The lease around agent-calls, with stand-ins for Anode: a token that works afterwards whether or not the check
-    # passed, and nothing that could start an Anode the owner has stopped.
+    # The lease around agent-calls, with stand-ins for Anode: a token that works afterwards for 10 minutes whether or not
+    # the check passed, and nothing that could start an Anode the owner has stopped. As in DesktopLease, acquiring a
+    # lease that is still held leaves its lifetime alone.
     $functions = [Management.Automation.Language.Parser]::ParseFile($releaseCheck, [ref]$null, [ref]$null).FindAll({ param($node)
         $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Get-FirstText', 'Invoke-AnodeJson', 'Enter-Lease', 'Restore-Lease', 'Invoke-Check') }, $true)
     $leaseTest = Join-Path $workspace 'lease-test.ps1'
@@ -253,27 +254,36 @@ $invariant = [Globalization.CultureInfo]::InvariantCulture; $commitDirectory = $
 $calls = New-Object Collections.Generic.List[string]
 function Reply($Code, $Output, $Problem) { [pscustomobject]@{ ExitCode = $Code; Output = $Output; Errors = @($Problem | Where-Object { $_ }) } }
 function Invoke-Anode([string[]]$Arguments, $Log) {
-    $calls.Add($Arguments[0])
-    if ($Arguments[0] -eq 'status') { return Reply 0 "{ `"state`": `"$seatState`" }" }
-    if ($taken) { Reply 1 '' 'Desktop in use by another agent.' } else { Reply 0 '{ "leaseToken": "new" }' }
+    $action = if ($Arguments[0] -eq 'lease') { $Arguments[1] } else { $Arguments[0] }
+    $calls.Add($action)
+    if ($action -eq 'status') { return Reply 0 "{ `"state`": `"$seatState`" }" }
+    if ($taken) { return Reply 1 '' 'Desktop in use by another agent.' }
+    if ($action -eq 'renew') {
+        if ($env:ANODE_LEASE_TOKEN -cne 'new' -or $script:left -le 0) { return Reply 1 '' 'The lease is absent or expired.' }
+        $script:left = [int]$Arguments[3]
+    } elseif ($script:left -le 0) { $script:left = [int]$Arguments[3] }
+    Reply 0 '{ "leaseToken": "new" }'
+    if ($ending) { $script:left = 0; $script:ending = $false }
 }
 function Invoke-ScriptCheck($Check, $Arguments) { if ($broken) { throw 'the check failed' }; '6 checks' }
-foreach ($case in @('agent-calls ready free passes', 'agent-calls ready free breaks', 'agent-calls ready taken passes', 'agent-calls ready taken breaks',
+foreach ($case in @('agent-calls ready free passes', 'agent-calls ready held passes', 'agent-calls ready ending passes', 'agent-calls ready held breaks', 'agent-calls ready taken passes', 'agent-calls ready taken breaks',
     'agent-calls stopped free breaks', 'agent-calls stopped free passes', 'development ready free breaks')) {
     $name, $seatState, $desk, $result = $case -split ' '
-    $taken = $desk -eq 'taken'; $broken = $result -eq 'breaks'; $exitCode = 0; $leaseLost = $false; $calls.Clear(); $env:ANODE_LEASE_TOKEN = 'old'
+    $taken = $desk -eq 'taken'; $ending = $desk -eq 'ending'; $left = if ($desk -in 'held', 'ending') { 2 } else { 0 }; $broken = $result -eq 'breaks'; $exitCode = 0; $leaseLost = $false; $calls.Clear(); $env:ANODE_LEASE_TOKEN = 'old'
     $check = [ordered]@{ name = $name; status = 'pending'; startedAt = $null; seconds = $null; detail = $null; log = $null }
     Invoke-Check $check @() 6>$null
-    "${case}: $($check.status), $env:ANODE_LEASE_TOKEN token, lost $leaseLost, asked $($calls -join '+'), $($check.detail)"
+    "${case}: $($check.status), $env:ANODE_LEASE_TOKEN token for $left s, lost $leaseLost, asked $($calls -join '+'), $($check.detail)"
 }
 '@, (New-Object Text.UTF8Encoding $true))
-    $expected = @('agent-calls ready free passes: passed, new token, lost False, asked status+lease, 6 checks',
-        'agent-calls ready free breaks: failed, new token, lost False, asked status+lease, the check failed',
-        'agent-calls ready taken passes: failed, old token, lost True, asked status+lease, could not take the desktop again: Desktop in use by another agent.',
-        'agent-calls ready taken breaks: failed, old token, lost True, asked status+lease, the check failed',
-        'agent-calls stopped free breaks: failed, old token, lost True, asked status, the check failed',
-        'agent-calls stopped free passes: failed, old token, lost True, asked status, could not take the desktop again: the seat is no longer ready (state stopped)',
-        'development ready free breaks: failed, old token, lost False, asked , the check failed')
+    $expected = @('agent-calls ready free passes: passed, new token for 600 s, lost False, asked status+acquire+renew, 6 checks',
+        'agent-calls ready held passes: passed, new token for 600 s, lost False, asked status+acquire+renew, 6 checks',
+        'agent-calls ready ending passes: passed, new token for 600 s, lost False, asked status+acquire+renew+acquire+renew, 6 checks',
+        'agent-calls ready held breaks: failed, new token for 600 s, lost False, asked status+acquire+renew, the check failed',
+        'agent-calls ready taken passes: failed, old token for 0 s, lost True, asked status+acquire, could not take the desktop again: Desktop in use by another agent.',
+        'agent-calls ready taken breaks: failed, old token for 0 s, lost True, asked status+acquire, the check failed',
+        'agent-calls stopped free breaks: failed, old token for 0 s, lost True, asked status, the check failed',
+        'agent-calls stopped free passes: failed, old token for 0 s, lost True, asked status, could not take the desktop again: the seat is no longer ready (state stopped)',
+        'development ready free breaks: failed, old token for 0 s, lost False, asked , the check failed')
     foreach ($shell in $shells) {
         $lines = @((Invoke-Native $shell.Path @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $leaseTest)).Text -split "`r?`n" | Where-Object { $_ })
         for ($i = 0; $i -lt $expected.Count; $i++) { Check ($lines[$i] -ceq $expected[$i]) "[$($shell.Label)] lease after $($expected[$i])" "got: $($lines[$i])" }
