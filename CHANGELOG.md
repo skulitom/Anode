@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Run in Windows' "Open File - Security Warning" starts the program.** `seat_element` with `invoke` reported
+  success there while nothing ran, and later clicks on Run did nothing either (Compass B-019). .NET's UI
+  Automation client had made the button itself the foreground window, which left its dialog inactive, and
+  the warning ignores Run then, and for about a second after it comes to the front. Before `invoke`, `toggle` or
+  `select`, Anode now brings a Win32 button's window to the front unless it is minimized, puts the focus on the
+  button, and gives a dialog that has just come to the front 1.5 seconds, then checks that the button is still the same.
+- **`invoke` says when the dialog is still open.** After pressing a button in a Windows dialog, the result has
+  `dialogOpen: true` and a note if the dialog hasn't closed within half a second, so a press that
+  had no effect no longer looks like one that worked.
 - **`anode type --per-char-ms N` sets the pace.** The CLI always typed 15 ms apart, and an option after
   `type` was typed as text, so a program that loses characters at that pace could only be typed into
   through `seat_type` (Compass B-022). The option (0 to 1000) goes before the text; everything after it is

@@ -342,7 +342,7 @@ These need the [ViGEm bus driver](TROUBLESHOOTING.md#the-vigem-bus-driver-did-no
 | Command | What it does |
 | --- | --- |
 | `anode selftest --quick` (alias `self-test`) | Anode's own checks on private pipes; no seat, capture or input. |
-| `anode selftest [--no-gamepad] [--no-scheduler]` | Also captures your current desktop, runs a Task Scheduler check and attaches a machine-wide virtual gamepad; with HidHide installed it also plugs in a pad jailed to an unused session and checks that your desktop cannot open it. `--no-scheduler` skips the capture and Task Scheduler checks; `--no-gamepad` skips the gamepad. |
+| `anode selftest [--no-gamepad] [--no-scheduler] [--dialogs]` | Also captures your current desktop, runs a Task Scheduler check and attaches a machine-wide virtual gamepad; with HidHide installed it also plugs in a pad jailed to an unused session and checks that your desktop cannot open it. `--no-scheduler` skips the capture and Task Scheduler checks; `--no-gamepad` skips the gamepad. `--dialogs`, in releases after 0.11.5, also presses buttons in Windows dialogs that open on your desktop and take the focus for a few seconds. |
 | `anode version` | Print `anode x.y.z`. |
 | `anode help [command]` | Print all commands, or one. |
 
@@ -467,5 +467,5 @@ If a running Anode or MCP client uses `dist\anode.exe`, publish elsewhere with
 `-Configuration Debug` builds the dev channel, which cannot reach the installed Anode; see
 [a separate dev Anode](DEVELOPMENT-TESTING.md#a-separate-dev-anode).
 CI builds on `windows-latest` and runs the quick self-test on every push and pull request. A second
-job builds the dev channel and runs `anode selftest --no-gamepad` on the runner's own desktop, which adds
-screen capture, screen geometry and the Task Scheduler hand-off; it starts no seat.
+job builds the dev channel and runs `anode selftest --no-gamepad --dialogs` on the runner's own desktop, which adds
+screen capture, screen geometry, the Task Scheduler hand-off and real Windows dialogs; it starts no seat.

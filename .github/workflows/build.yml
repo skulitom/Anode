@@ -134,8 +134,8 @@ jobs:
         run: ./scripts/mcp-answers.ps1 -Command docker -Arguments @('run', '-i', '--rm', '--network', 'none', '--read-only', 'anode-mcp') -Reference artifacts/mcp-answers-windows.jsonl -ExpectRefusal
 
   # The hosted runner's job runs in its signed-in console session, with Explorer and a desktop, so the
-  # self-test's environment checks work there: screen capture, screen geometry and the Task Scheduler
-  # hand-off that daemon launches depend on. A separate job keeps the build job's time. It needs no
+  # self-test's environment checks work there: screen capture, screen geometry, the Task Scheduler
+  # hand-off that daemon launches depend on, and pressing buttons in real Windows dialogs (--dialogs). A separate job keeps the build job's time. It needs no
   # setup and starts no seat: Windows can't sign a seat in on a hosted runner. The Debug build is the
   # dev channel, with its own pipes and logs.
   environment-selftest:
@@ -160,5 +160,5 @@ jobs:
           $anode = 'src/Anode/bin/Debug/net10.0-windows/win-x64/anode.exe'
           & $anode version | Out-Host
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $anode selftest --no-gamepad | Out-Host
+          & $anode selftest --no-gamepad --dialogs | Out-Host
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

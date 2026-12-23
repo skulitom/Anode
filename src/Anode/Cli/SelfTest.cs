@@ -51,6 +51,7 @@ internal static class SelfTest
         bool quick = options.Flag("quick");
         bool includeGamepad = !quick && !options.Flag("no-gamepad");
         bool includeEnvironment = !quick && !options.Flag("no-scheduler");
+        bool includeDialogs = !quick && options.Flag("dialogs");
         var results = new List<(string Name, bool Ok, string Detail)>();
 
         Check(results, "key names and chords", InputChecks.KeyChords);
@@ -157,6 +158,7 @@ internal static class SelfTest
         Check(results, "desktop ignored set_value", DesktopChecks.IgnoredValues);
         Check(results, "desktop repeated elements", DesktopChecks.RepeatedElements);
         Check(results, "desktop web page first", DesktopChecks.WebPageFirst);
+        if (includeDialogs) Check(results, "desktop dialog buttons", DesktopChecks.DialogButtons);
         Check(results, "execution output", DevelopmentChecks.Output);
         Check(results, "execution jobs", () => DevelopmentChecks.Jobs().GetAwaiter().GetResult());
         Check(results, "execution job tail", () => DevelopmentChecks.JobTail().GetAwaiter().GetResult());

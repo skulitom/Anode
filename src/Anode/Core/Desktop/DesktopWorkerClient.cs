@@ -65,7 +65,8 @@ internal sealed class DesktopWorkerClient : IDisposable
         {
             ObjectDisposedException.ThrowIf(_stopping.IsCancellationRequested, this);
             // A window action joins the input queues of the seat's foreground thread. Its process ends with it, so nothing
-            // of that, nor of the foreground rights Windows gives a process, is left for a later request.
+            // of that, nor of the foreground rights Windows gives a process, is left for a later request. Pressing a Win32
+            // button joins them too, but on a thread that ends (WindowAccess.PrepareButton).
             if (request.Str("op") == "window")
             {
                 using var once = await Task.Run(() => StartAsync(cancel), cancel).ConfigureAwait(false);
@@ -202,7 +203,7 @@ internal sealed class DesktopWorkerClient : IDisposable
                 if (taken.Int("taken") != id) throw new IOException("The worker took another request.");
                 var reply = await InTime(ReadAsync(), limits.Work, limits.Time, Late(request, limits.Work), cancel).ConfigureAwait(false);
                 if (reply.Int("id") != id) throw new IOException("The worker answered another request.");
-                _inTurn = true;
+                _inTurn = reply.Bool("last") != true;
                 return DesktopWorker.ParseResult(reply);
             }
             catch (IOException)

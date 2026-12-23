@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Windows.Automation;
 using System.Windows.Automation.Provider;
@@ -583,5 +584,114 @@ internal static class DesktopChecks
             Expect(Look(7, 8), "Bookmarks,View,Bookmark 0,Bookmark 1,Bookmark 2,Bookmark 3", true, "a window that isn't a browser's");
             return "a browser window's pages come before its toolbars, with depth counted from the page, also when the page appears late; other windows keep their order";
         });
+    }
+
+    /// <summary>
+    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a message
+    /// box. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
+    /// </summary>
+    public static string DialogButtons()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"anode-dialog-check-{Environment.ProcessId}");
+        string file = Path.Combine(folder, "downloaded.cmd"), marker = Path.Combine(folder, "ran.txt"), caption = "Anode dialog check " + Environment.ProcessId;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(file, "@echo ran> \"%~dp0ran.txt\"\r\n");
+        File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
+        Process? opener = null, fixture = null;
+        // Whatever hangs, closing the dialogs' processes ends it, and the check then fails.
+        using var limit = new System.Threading.Timer(_ => { foreach (var process in new[] { opener, fixture }) try { process?.Kill(); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } },
+            null, 90_000, Timeout.Infinite);
+        try
+        {
+            // Another process opens the file, as File Explorer or a seat host does, so the dialog isn't this process's own.
+            var warning = OpenWarning();
+            fixture = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, new[] { "__dialog-fixture", caption }) { UseShellExecute = false })!;
+            var box = Opened(window => window.Str("className") == "#32770" && window.Str("title") == caption, "the message box");
+            WindowAccess.Act(box, "focus", new JsonObject());
+            Require(!Front(warning), "the message box did not come in front of the security warning");
+            // Behind another window, the warning has to come forward and stay there a moment before it takes the press.
+            Runs(warning, "behind another window");
+
+            // Help leaves a message box open, and OK closes it.
+            var help = Press(box, 1);
+            Require(Front(box) && help.Bool("dialogOpen") == true && help.Str("note")!.Contains("still open", StringComparison.Ordinal),
+                "a button that left its dialog open was reported as " + help.ToJsonString());
+            var ok = Press(box);
+            Require(ok["dialogOpen"] is null, "a button that closed its dialog was reported as " + ok.ToJsonString());
+            var plain = Opened(window => window.Str("className") != "#32770" && window.Str("title") == caption, "the window with a checkbox");
+
+            warning = OpenWarning();
+            WindowAccess.Act(warning, "focus", new JsonObject());
+            Require(!Front(plain), "the security warning did not come in front of the window with a checkbox");
+            Press(plain, action: "toggle");
+            string? state = Control(plain, 0).Str("toggleState");
+            Require(Front(plain) && state == "On", $"a checkbox pressed behind another window left its window {(Front(plain) ? "in front" : "inactive")} and the box {state}");
+
+            // It ignores a press this soon after coming to the front, so the press has to wait.
+            WindowAccess.Act(warning, "focus", new JsonObject());
+            Runs(warning, "as soon as it was in front");
+
+            // An agent that takes its time: the dialog has been in front since it was observed, with the focus on another button.
+            warning = OpenWarning();
+            WindowAccess.Act(warning, "focus", new JsonObject());
+            var run = Control(warning, 0);
+            Thread.Sleep(2000);
+            Runs(warning, "two seconds after it was observed", run);
+            return "Run in Windows' Open File security warning starts the program, behind another window, just brought to the front and in front for a while; a checkbox behind another window is pressed, and a dialog left open is reported";
+        }
+        finally
+        {
+            Close();
+            if (fixture is { HasExited: false }) fixture.Kill();
+            fixture?.Dispose();
+            try { Directory.Delete(folder, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left in the temporary folder */ }
+        }
+
+        WindowTarget OpenWarning()
+        {
+            Close();
+            File.Delete(marker);
+            var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+            foreach (string argument in new[] { "-NoProfile", "-Command", $"Start-Process -FilePath '{file.Replace("'", "''")}'" }) start.ArgumentList.Add(argument);
+            opener = Process.Start(start)!;
+            return Opened(window => window.Str("className") == "#32770" && window.Int("pid") == opener.Id, "Windows' Open File security warning");
+        }
+        void Close()
+        {
+            using var process = opener;
+            opener = null;
+            if (process is { HasExited: false }) process.Kill();
+        }
+        static bool Front(WindowTarget window) => WindowAccess.Describe(window).Bool("foreground") == true;
+        static WindowTarget Opened(Func<JsonObject, bool> wanted, string what)
+        {
+            for (var watch = Stopwatch.StartNew(); watch.ElapsedMilliseconds < 20000; Thread.Sleep(100))
+                if (WindowAccess.List().OfType<JsonObject>().FirstOrDefault(wanted) is { } found)
+                    return WindowTarget.FromJson(found.Obj("target")!);
+            throw new InvalidOperationException(what + " did not open");
+        }
+        static JsonObject Press(WindowTarget window, int button = 0, string action = "invoke") =>
+            AccessibilityReader.Act(window, Control(window, button), new JsonObject { ["action"] = action });
+        // By place, not name: Run comes before Cancel and OK before Help, and all are named in Windows' language.
+        static JsonObject Control(WindowTarget window, int button)
+        {
+            string seen = "nothing";
+            // A dialog that has just opened can take a moment to list its controls.
+            for (var watch = Stopwatch.StartNew(); watch.ElapsedMilliseconds < 5000; Thread.Sleep(100))
+            {
+                var controls = AccessibilityReader.Observe(window, new JsonObject())["elements"]!.AsArray().OfType<JsonObject>().ToArray();
+                seen = string.Join(", ", controls.Select(control => $"{control.Str("role")} \"{control.Str("name")}\" ({control.Str("className")})"));
+                if (controls.Where(control => control.Str("className") == "Button").ElementAtOrDefault(button) is { } found) return found;
+            }
+            throw new InvalidOperationException($"the window did not list button {button + 1}, only {seen}");
+        }
+        void Runs(WindowTarget window, string where, JsonObject? observed = null)
+        {
+            var pressed = observed is null ? Press(window) : AccessibilityReader.Act(window, observed, new JsonObject { ["action"] = "invoke" });
+            for (var watch = Stopwatch.StartNew(); !File.Exists(marker) && watch.ElapsedMilliseconds < 5000;) Thread.Sleep(50);
+            Require(File.Exists(marker) && pressed["dialogOpen"] is null, $"Run, pressed {where}, answered {pressed.ToJsonString()} and the program "
+                + (File.Exists(marker) ? "ran" : "did not run"));
+        }
     }
 }

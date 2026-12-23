@@ -72,6 +72,8 @@ internal static partial class Cli
                 return Core.Processes.ExecutionWorker.Run();
             case "__desktop-fixture":
                 return DesktopFixture.Run();
+            case "__dialog-fixture":
+                return DesktopFixture.RunDialog(rest);
             case "__steam-ready":
                 return Core.Steam.SteamReadiness.Probe();
             case "__viewer-preview":
@@ -883,10 +885,11 @@ internal static partial class Cli
             "--no-capture skips the test capture. Needs no lease. A ready report does not prove that an application received input.",
             ("anode capabilities [--json] [--no-capture]", "report seat capture and known input blockers")),
 
-        Row("Diagnose", "selftest self-test", "quick no-gamepad no-scheduler", 0,
-            "--no-scheduler skips the desktop capture and scheduled-task checks; --no-gamepad skips the gamepad.",
+        Row("Diagnose", "selftest self-test", "quick no-gamepad no-scheduler dialogs", 0,
+            "--no-scheduler skips the desktop capture and scheduled-task checks; --no-gamepad skips the gamepad. --dialogs adds a "
+            + "check that opens Windows dialogs on this desktop and takes the focus for a few seconds.",
             ("anode selftest --quick", "check Anode itself; no seat, capture or input"),
-            ("anode selftest [--no-gamepad] [--no-scheduler]",
+            ("anode selftest [--no-gamepad] [--no-scheduler] [--dialogs]",
                 "the full suite also captures this desktop, runs a scheduled task, attaches a machine-wide virtual gamepad "
                 + "and, with HidHide, checks that a jailed one is hidden from this desktop")),
         Row("Diagnose", "status", "json", 0,

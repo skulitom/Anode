@@ -41,6 +41,10 @@ file; the README now comes in Chinese too. There are still 41 tools.
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
+- **Run in Windows' "Open File - Security Warning" works.** Windows shows that dialog for a downloaded
+  program. `invoke` on its Run button reported success, but nothing ran, and later clicks on it did
+  nothing either. It now starts the program. When a Windows dialog is still open after `invoke`, the
+  result says so.
 - **`anode type` can type slower.** `anode type --per-char-ms 40 "text"` sets the milliseconds between
   characters, for a program that loses some at the usual 15. The option goes before the text, and
   everything after it is typed.
@@ -108,9 +112,7 @@ file; the README now comes in Chinese too. There are still 41 tools.
   dates for 0.11.3 to 0.11.5 now match the days those releases were published.
 
 **Known issues.** A long web page can use an observation's limits up, so the browser's address bar
-may be missing from it: press Ctrl+L with `seat_key` to reach it. On Windows' "Open File - Security
-Warning" dialog, `invoke` reports success without running anything: focus the dialog with
-`seat_window`, then click. A fix is planned for a later release.
+may be missing from it: press Ctrl+L with `seat_key` to reach it.
 
 **Validation.** The quick checks, the documentation check and Windows CI (build, packaging,
 installation, distribution, and the environment self-test on a GitHub-hosted Windows runner) passed

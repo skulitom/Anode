@@ -70,6 +70,11 @@ and select the option, or click it. A field that takes the text and clears itsel
 such as a tag field, fails the same way although it took the text, so inspect
 before you retry. A control that reformats the value succeeds, and its result's
 `value` is what the control now reads.
+Pressing a button in a standard Windows dialog brings the dialog to the front first. If it is still open half a
+second after `invoke`, the result has `dialogOpen: true`: that is normal for a button such as Help, but if the
+button should have closed it, the press may have had no effect. In 0.11.5 and earlier, `invoke` on Run in
+Windows' "Open File - Security Warning" reports success without running anything: use `seat_window` with
+`focus` on the dialog, wait a second, then click Run.
 Successful action submission is not proof that an application completed its work;
 inspect again to confirm the result, including possible modal dialogs.
 
