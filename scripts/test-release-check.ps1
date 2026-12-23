@@ -21,7 +21,7 @@ $releaseCheck = Join-Path $PSScriptRoot 'release-check.ps1'
 $testRoot = Join-Path $root 'artifacts\release-check-test'
 $workspace = Join-Path $testRoot ([Guid]::NewGuid().ToString('N'))
 $missingAnode = Join-Path $workspace 'missing\anode.exe'
-$checkNames = @('desktop', 'chrome-form', 'development', 'explorer', 'display')
+$checkNames = @('desktop', 'chrome-form', 'development', 'explorer', 'agent-calls', 'display')
 $environmentNames = @('ANODE_AGENT_ID', 'ANODE_LEASE_TOKEN', 'ANODE_CHANNEL')
 $failures = New-Object Collections.Generic.List[string]
 $pool = $null
@@ -108,7 +108,7 @@ function Test-Common([string]$Label, $Run, [int]$ExitCode) {
     if (-not $summary) { Fail "$Label wrote no summary.json in $($Run.Directory)"; return $false }
     Check ($summary.tool -eq 'anode-release-check' -and $summary.schemaVersion -eq 1 -and $summary.dryRun -eq $true -and
         $summary.exitCode -eq $ExitCode -and $summary.passed -eq ($ExitCode -eq 0)) "$Label summary: dry run, exit code $ExitCode, passed $($ExitCode -eq 0)"
-    Check ((@($summary.checks | ForEach-Object { $_.name }) -join ',') -eq ($checkNames -join ',')) "$Label summary lists the five checks in order"
+    Check ((@($summary.checks | ForEach-Object { $_.name }) -join ',') -eq ($checkNames -join ',')) "$Label summary lists the six checks in order"
     Check ($summary.commit -eq $commit -and $summary.version -eq $version -and $null -eq $summary.anodeVersion -and $null -eq $summary.anodeCommit -and
         $null -eq $summary.seatVersion -and $null -eq $summary.seat) "$Label summary names HEAD and the csproj version, and no Anode version, build commit or seat"
     Check ($Run.Json -match '"startedAt":\s*"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z"' -and $Run.Json -match '"finishedAt":\s*"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z"') `
@@ -161,7 +161,7 @@ try {
         $run = Receive-Child "$($shell.Label)-default"
         if (Test-Common "$label default" $run 0) {
             $summary = $run.Summary
-            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'passed')) -and
+            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'passed', 'passed')) -and
                 @($summary.checks | Where-Object { $_.detail -ne 'dry run: not executed' }).Count -eq 0) "$label default: every check is a passed stub" (Get-Statuses $summary)
             Check ($summary.tagCommand -ceq "git tag v$version $commit") "$label default: tagCommand tags v$version at the full commit" "$($summary.tagCommand)"
             Check ($summary.lease.acquired -eq $true -and $summary.lease.released -eq $true) "$label default: lease acquired and released"
@@ -173,20 +173,21 @@ try {
             Check ($log.Contains("ANODE_AGENT_ID=release-check-$version") -and $log.Contains('ANODE_LEASE_TOKEN set') -and $log.Contains('ANODE_CHANNEL=(not set)')) `
                 "$label default: checks see the agent id and lease token, and no channel"
             Check ((Read-Log $summary 'explorer').Contains('anode run explorer.exe C:\Windows')) "$label default: explorer stub logs its commands"
+            Check ((Read-Log $summary 'agent-calls').Contains('test-agent-calls.ps1')) "$label default: agent-calls stub logs its script"
             Check (-not (Test-Path -LiteralPath $missingAnode)) "$label default: the nonexistent -Anode was never created or started"
         }
 
         $run = Receive-Child "$($shell.Label)-skip-display"
         if (Test-Common "$label -SkipDisplay" $run 0) {
             $display = Get-Check $run.Summary 'display'
-            Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'skipped')) -and $display.detail -eq '-SkipDisplay' -and $null -eq $display.log) `
+            Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'passed', 'passed', 'skipped')) -and $display.detail -eq '-SkipDisplay' -and $null -eq $display.log) `
                 "$label -SkipDisplay: display skipped with reason -SkipDisplay; still passed" (Get-Statuses $run.Summary)
         }
 
         $run = Receive-Child "$($shell.Label)-fail-development"
         if (Test-Common "$label -DryRunFailAt development" $run 1) {
             $summary = $run.Summary
-            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'failed', 'skipped', 'skipped'))) "$label -DryRunFailAt development: stops at development" (Get-Statuses $summary)
+            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('passed', 'passed', 'failed', 'skipped', 'skipped', 'skipped'))) "$label -DryRunFailAt development: stops at development" (Get-Statuses $summary)
             Check ((Get-Check $summary 'development').detail -eq 'dry run: failed on request' -and
                 @($summary.checks | Where-Object { $_.status -eq 'skipped' -and $_.detail -ne 'not run: an earlier check failed' }).Count -eq 0) "$label -DryRunFailAt development: failure and skip reasons"
             Check ($summary.lease.acquired -eq $true -and $summary.lease.released -eq $true -and $null -eq $summary.tagCommand) "$label -DryRunFailAt development: lease released, no tag"
@@ -196,15 +197,15 @@ try {
         $run = Receive-Child "$($shell.Label)-fail-lease"
         if (Test-Common "$label -DryRunFailAt lease" $run 2) {
             $summary = $run.Summary
-            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('skipped', 'skipped', 'skipped', 'skipped', 'skipped'))) "$label -DryRunFailAt lease: every check skipped" (Get-Statuses $summary)
+            Check ((Get-Statuses $summary) -eq (Expect-Statuses @('skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped'))) "$label -DryRunFailAt lease: every check skipped" (Get-Statuses $summary)
             Check ($summary.lease.acquired -eq $false -and $summary.lease.released -eq $false -and $null -eq $summary.tagCommand -and $summary.error -match 'could not take the desktop') `
                 "$label -DryRunFailAt lease: lease not acquired, reason recorded, no tag" "$($summary.error)"
         }
 
         $run = Receive-Child "$($shell.Label)-fail-desktop"
         if (Test-Common "$label -DryRunFailAt desktop" $run 1) {
-            Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('failed', 'skipped', 'skipped', 'skipped', 'skipped')) -and $run.Summary.lease.released -eq $true) `
-                "$label -DryRunFailAt desktop: the four later checks skipped, lease released" (Get-Statuses $run.Summary)
+            Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('failed', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped')) -and $run.Summary.lease.released -eq $true) `
+                "$label -DryRunFailAt desktop: the five later checks skipped, lease released" (Get-Statuses $run.Summary)
         }
 
         foreach ($refused in $refusals) {
@@ -235,7 +236,7 @@ try {
     $run = Invoke-InProcess 'in-process' @{ DryRun = $true; Anode = $missingAnode; DryRunFailAt = 'explorer' }
     Check (@($environmentNames | Where-Object { Test-Path -LiteralPath "Env:$_" }).Count -eq 0) '[this process] unset ANODE_* variables stay unset after a failed run'
     if (Test-Common '[this process] -DryRunFailAt explorer' $run 1) {
-        Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'failed', 'skipped')) -and $run.Summary.lease.released -eq $true) `
+        Check ((Get-Statuses $run.Summary) -eq (Expect-Statuses @('passed', 'passed', 'passed', 'failed', 'skipped', 'skipped')) -and $run.Summary.lease.released -eq $true) `
             '[this process] -DryRunFailAt explorer: stops at explorer, lease released' (Get-Statuses $run.Summary)
         $previous = @(Get-ChildItem -LiteralPath $run.Output -Directory | Where-Object { $_.Name -like "$commit-*" })
         Check ($previous.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $previous[0].FullName 'summary.json'))) "[this process] a second run on the commit keeps the first run's evidence beside it"
