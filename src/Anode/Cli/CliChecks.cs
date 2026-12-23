@@ -194,7 +194,7 @@ internal static class CliChecks
             new[] { "steam", @"--exe=C:\Games\x.exe", "220" }, new[] { "gamepad" }, new[] { "pad", "attach", "--slot", "1" },
             new[] { "gamepad", "stick", "left", "0.5", "-0.25" }, new[] { "gamepad", "tap", "a", "--ms", "80" },
             new[] { "gamepad", "tap", "lt" }, new[] { "gamepad", "hold", "dpadup" }, new[] { "pad", "release", "A", "--slot", "2" },
-            new[] { "type", new string('a', 3000) },
+            new[] { "type", new string('a', 3000) }, new[] { "type", "--per-char-ms", "30", "hi" }, new[] { "type", "--perCharMs=0", new string('a', 3002) },
             new[] { "windows", "--query", "--help", "--json" }, new[] { "inspect", "--json", "w_1", "--max-depth", "20", "--offscreen" },
             new[] { "window", "w_1", "move", "--x", "-10", "--y=0", "--width", "800", "--height", "600" },
             new[] { "element", "s", "e", "set_value", "--value", "--help" }, new[] { "shot", "out.png", "--width", "1000", "--jpeg" },
@@ -233,7 +233,9 @@ internal static class CliChecks
             new[] { "gamepad", "stick", "left", "x", "0" }, new[] { "gamepad", "stick", "up", "0", "0" }, new[] { "gamepad", "stick", "left", "2", "0" },
             new[] { "gamepad", "tap" }, new[] { "gamepad", "attach", "--slot", "9" }, new[] { "gamepad", "attach", "--ms", "80" },
             // B-046: refused from the arguments, so a stopped Anode can't hide these behind "Anode is not running".
-            new[] { "type", new string('a', 3002) }, new[] { "steam", "220", "--exe=" }, new[] { "steam", "220", "--exe", new string('x', 1025) },
+            new[] { "type", new string('a', 3002) }, new[] { "type", "--per-char-ms", "30" }, new[] { "type", "--per-char-ms", "slow", "hi" },
+            new[] { "type", "--per-char-ms" }, new[] { "type", "--per-char-ms", "-1", "hi" }, new[] { "type", "--per-char-ms", "1001", "hi" },
+            new[] { "type", "--per-char-ms=30", new string('a', 1502) }, new[] { "steam", "220", "--exe=" }, new[] { "steam", "220", "--exe", new string('x', 1025) },
             new[] { "gamepad", "tap", "jump" }, new[] { "gamepad", "hold", "lt" }, new[] { "pad", "release", "jump" },
             new[] { "gamepad", "tap", "a", "--ms", "70000" },
             new[] { "inspect", "w", "--max-depth" }, new[] { "inspect", "w", "extra" }, new[] { "windows", "--pid", "abc" },
@@ -314,12 +316,31 @@ internal static class CliChecks
                 && !message.Contains("Seconds") && !message.Contains("maxWidth"),
                 $"'{string.Join(' ', line)}' named a flag the CLI doesn't have: {message ?? "accepted"}");
         }
-        // A too-long type names the pace the CLI uses, not an MCP argument it lacks.
-        string? typing = null;
-        try { Cli.CheckArguments("type", new[] { new string('a', 3002) }); }
-        catch (UsageException ex) { typing = ex.Message; }
-        Require(typing?.Contains("3001 characters at the CLI's 15 ms per character", StringComparison.Ordinal) == true && !typing.Contains("perCharMs"),
-            "a refused type named perCharMs or the wrong limit: " + typing);
+        // A refused type names the CLI's own option or its default pace, not the MCP argument.
+        static string? Typing(params string[] args)
+        {
+            try { Cli.CheckArguments("type", args); return null; }
+            catch (UsageException ex) { return ex.Message; }
+        }
+        foreach (var (typing, says) in new[]
+        {
+            (Typing(new string('a', 3002)), "3001 characters at the CLI's default pace, 15 ("),
+            (Typing("--perCharMs", "30", new string('a', 1502)), "1501 characters at --per-char-ms 30 "),
+            (Typing("--per-char-ms", "1001", "hi"), "--per-char-ms must be at most 1000"),
+            (Typing("--per-char-ms", "hi"), "--per-char-ms needs a whole number")
+        })
+            Require(typing?.Contains(says, StringComparison.Ordinal) == true && !typing.Contains("perCharMs"), $"a refused type didn't say '{says}': {typing ?? "accepted"}");
+        // Only a pace in first place is an option; every other word is typed as it is.
+        foreach (var (line, text, pace) in new (string[], string, int?)[]
+        {
+            (new[] { "--per-char-ms", "30", "hello", "--per-char-ms", "5" }, "hello --per-char-ms 5", 30), (new[] { "--PerCharMs=0", "hi" }, "hi", 0),
+            (new[] { "hello", "--per-char-ms", "30" }, "hello --per-char-ms 30", null), (new[] { "--per-char-ms 30" }, "--per-char-ms 30", null),
+            (new[] { "--literal", "text" }, "--literal text", null), (new[] { "--", "hi" }, "-- hi", null)
+        })
+        {
+            var request = Cli.TypeRequest(line);
+            Require(request.Str("text") == text && request.Int("perCharMs") == pace, $"'type {string.Join(' ', line)}' would send {request.ToJsonString()}");
+        }
         // A request that skipped those checks is still refused before sending, in the CLI's words; no pipe is touched.
         var tap = new JsonObject { ["agentId"] = "test-agent", ["leaseToken"] = "test-token", ["button"] = "a", ["ms"] = 70000 };
         string? tapError = Cli.RequestAsync(null!, "gamepad.tap", tap).GetAwaiter().GetResult().Str("error");

@@ -45,6 +45,9 @@ file; the README now comes in Chinese too. There are still 41 tools.
   program. `invoke` on its Run button reported success, but nothing ran, and later clicks on it did
   nothing either. It now starts the program. When a Windows dialog is still open after `invoke`, the
   result says so.
+- **`anode type` can type slower.** `anode type --per-char-ms 40 "text"` sets the milliseconds between
+  characters, for a program that loses some at the usual 15. The option goes before the text, and
+  everything after it is typed.
 - **`anode.log` no longer grows without limit.** At 10 MB the log becomes `anode.1.log`, replacing the one
   before it, so the two together stay near 20 MB. Copy the older one first if you need to keep its lines.
   A log that is already longer when you update is renamed whole, so the space it takes comes back only
@@ -109,8 +112,7 @@ file; the README now comes in Chinese too. There are still 41 tools.
   dates for 0.11.3 to 0.11.5 now match the days those releases were published.
 
 **Known issues.** A long web page can use an observation's limits up, so the browser's address bar
-may be missing from it: press Ctrl+L with `seat_key` to reach it. `anode type` has no option for a slower pace; use
-`seat_type` with a larger `perCharMs`. Fixes are planned for a later release.
+may be missing from it: press Ctrl+L with `seat_key` to reach it.
 
 **Validation.** The quick checks, the documentation check and Windows CI (build, packaging,
 installation, distribution, and the environment self-test on a GitHub-hosted Windows runner) passed

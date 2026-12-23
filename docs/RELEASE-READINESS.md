@@ -129,6 +129,9 @@ live check) in CI and on any PC.
   itself the foreground window, and the inactive warning ignores Run. `invoke` also reports a dialog that is still open
   half a second later. The check "desktop dialog buttons" presses Run in the real warning on CI's hosted runner
   (`anode selftest --dialogs`);
+- one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
+  (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
+  quick checks cover it; the live check types at the default pace;
 - one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
   B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
   over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
@@ -298,7 +301,7 @@ release does not include it. Not run yet.
   gamepad, Android, the foreground pointer phases and the Claude Desktop bundle test are not part
   of the live check.
 - Known issues: a long web page can use an observation's limits up, so the browser's address bar and
-  tabs may be missing from it; `anode type` has no pace option.
+  tabs may be missing from it.
 
 ## 0.11.5 release validation
 
