@@ -113,6 +113,10 @@ live check) in CI and on any PC.
   sends the refused call once more. The seat host checks the lease before it starts an action, so
   that call never ran; no other failure is resent. Its quick check, "MCP expired lease", covers the
   single run, held input, a desktop another agent took, and a late release;
+- one fix for the MCP server: a call that waited behind a cancelled one found their connection closed and failed, though
+  nothing had been sent (16 of 1,000 tries on a PC with its CPU near its limit). It now goes out once on a new
+  connection. Quick check "MCP cancelled connection". "UI condition waits" no longer depends on two short timers
+  ending in order on a busy PC;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
 - one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.Identify` asks Windows for

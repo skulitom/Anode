@@ -237,6 +237,7 @@ internal static class SelfTest
         Check(results, "MCP stop and cancellation", () => McpChecks.StopAndCancellation().GetAwaiter().GetResult());
         Check(results, "MCP disconnect", () => McpChecks.Disconnect().GetAwaiter().GetResult());
         Check(results, "MCP busy daemon", () => McpChecks.BusyDaemon().GetAwaiter().GetResult());
+        Check(results, "MCP cancelled connection", () => McpChecks.CancelledConnection().GetAwaiter().GetResult());
         Check(results, "MCP command ordering", () => McpChecks.OrderedCommands().GetAwaiter().GetResult());
         Check(results, "seat identity guard", () =>
         {

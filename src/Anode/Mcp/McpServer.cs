@@ -258,13 +258,13 @@ internal sealed class McpServer : IDisposable
         // may already have sent the next keys.
         if (_lookPending && Tools.ActsOnScreen(op)) return TextResult(LookFirst, isError: true);
 
-        var response = leaseAction == "acquire"
+        (client, var response) = leaseAction == "acquire"
             ? await AcquireInLineAsync(client, payload, arguments.Int("waitSeconds") ?? DefaultWaitSeconds, cancel).ConfigureAwait(false)
-            : await client.RequestAsync(op, payload, timeout, cancel).ConfigureAwait(false);
+            : await SendAsync(client, op, payload, timeout, cancel).ConfigureAwait(false);
 
         // The agent paused past its lease's lifetime. The seat checks the lease before it starts an action, so this one
         // did not run: take a free desktop again, as for an agent without a lease, and send it once more. No other
-        // failure is resent, since its action may have happened.
+        // failure the seat reports is resent, since its action may have happened.
         if (leaseGated && !takesLease && response.Bool("ok") != true && response.Str("errorCode") == "lease_expired")
         {
             DropLease();
@@ -272,7 +272,7 @@ internal sealed class McpServer : IDisposable
             if (Tools.ActsOnScreen(op)) return TextResult(LookFirst, isError: true);
             takesLease = true;
             note = RetookLease;
-            response = await client.RequestAsync(op, Payload(), timeout, cancel).ConfigureAwait(false);
+            (client, response) = await SendAsync(client, op, Payload(), timeout, cancel).ConfigureAwait(false);
         }
 
         if (response.Bool("ok") != true)
@@ -393,7 +393,7 @@ internal sealed class McpServer : IDisposable
         request["startSeat"] = false;
         // An agent that asked for a longer lifetime still works at that pace after its lease ran out.
         if (_leaseSeconds is { } seconds) request["ttlSeconds"] = seconds;
-        var response = await client.RequestAsync("lease", request, 30_000, cancel).ConfigureAwait(false);
+        (client, var response) = await SendAsync(client, "lease", request, 30_000, cancel).ConfigureAwait(false);
         if (response.Bool("ok") == true && response.Obj("result")?.Str("leaseToken") is { } token)
         {
             _leaseToken = token;
@@ -412,7 +412,7 @@ internal sealed class McpServer : IDisposable
     /// this agent's place in line; a place is dropped soon after the asking stops, so the desktop is
     /// never handed to an agent that gave up or went away.
     /// </summary>
-    private static async Task<JsonObject> AcquireInLineAsync(JsonPipeClient client, JsonObject payload, int waitSeconds, CancellationToken cancel)
+    private async Task<(JsonPipeClient Client, JsonObject Response)> AcquireInLineAsync(JsonPipeClient client, JsonObject payload, int waitSeconds, CancellationToken cancel)
     {
         var waited = Stopwatch.StartNew();
         while (true)
@@ -420,10 +420,23 @@ internal sealed class McpServer : IDisposable
             int left = waitSeconds - (int)waited.Elapsed.TotalSeconds;
             payload["waitSeconds"] = Math.Max(0, left);
             // Acquisition may start the seat first.
-            var response = await client.RequestAsync("lease", payload, 180_000, cancel).ConfigureAwait(false);
-            if (response.Bool("ok") == true || response.Str("errorCode") != "seat_busy" || left <= 0 || !client.IsConnected) return response;
+            (client, var response) = await SendAsync(client, "lease", payload, 180_000, cancel).ConfigureAwait(false);
+            if (response.Bool("ok") == true || response.Str("errorCode") != "seat_busy" || left <= 0 || !client.IsConnected) return (client, response);
             await Task.Delay(1000, cancel).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// Sends one request. Calls share a connection, and cancelling one that is on the wire closes it, sometimes after a
+    /// later call has picked it up. That call was never sent, so it goes out once on a new connection. A request that
+    /// was sent is never repeated. Returns the connection to go on with.
+    /// </summary>
+    private async Task<(JsonPipeClient Client, JsonObject Response)> SendAsync(JsonPipeClient client, string op, JsonObject payload, int timeoutMs, CancellationToken cancel)
+    {
+        var response = await client.RequestAsync(op, payload, timeoutMs, cancel).ConfigureAwait(false);
+        if (response.Str("errorCode") != JsonPipeClient.NotConnected
+            || await DaemonAsync(mayStart: false, cancel).ConfigureAwait(false) is not { } fresh) return (client, response);
+        return (fresh, await fresh.RequestAsync(op, payload, timeoutMs, cancel).ConfigureAwait(false));
     }
 
     private static JsonObject WithNote(JsonObject toolResult, string? note)

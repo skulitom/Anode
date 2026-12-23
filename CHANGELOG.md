@@ -34,6 +34,10 @@
   for, runs the call once and says that it took a new lease. Pointer, keyboard and gamepad input
   still waits until the agent looks at the desktop, and a desktop another agent has taken stays
   theirs. Releasing a lease that had already ended now succeeds.
+- **A call sent right after a cancelled one no longer fails.** Cancelling a call closes the MCP server's
+  connection to Anode, and a call already waiting behind it failed with "connection is closed; reconnect
+  before sending another request", most often on a busy PC. It had not been sent, so it now goes out once on a
+  new connection. The cancelled call is never repeated.
 - **`seat_wait` can return just the control it waited for.** A match returned every control in the
   window, often more than 20,000 characters for a browser window. With `reply: "match"` (CLI:
   `anode wait --match`) it returns only the matching controls, at most 20, with a `snapshotId` to
