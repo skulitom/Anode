@@ -115,6 +115,11 @@ live check) in CI and on any PC.
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
+- one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
+  B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
+  over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
+  failure (Compass B-054: once on CI in October, once on this PC on 22 December, seven of eight writers at once). Quick checks "log size limit" and "log
+  diagnostics";
 - one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.Identify` asks Windows for
   the session of the window's process (`ProcessIdToSessionId`) instead of `Process.SessionId`, which lists every process on
   the PC on each call; the session check itself is unchanged. The window list of the PC this was built on (33
@@ -254,6 +259,8 @@ release does not include it. Not run yet.
 - The seat host's question to the daemon and the one-host rule are covered on private pipes, a private mutex and stand-in
   processes. A live seat shows only that a host still starts and serves: it doesn't make the daemon silent or start a second
   host. A host of 0.11.5 or earlier that a daemon kept (`--keep`) across the update doesn't take the mutex.
+- The log's limit and shared writing are covered on temporary files. While an Anode before 0.11.6 still runs beside this one,
+  or another program keeps the log open for itself, a line can still wait up to a second, and the rename waits for a later line.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
   exited, absent and live ones. The live check kills no process in the seat.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need
@@ -271,7 +278,7 @@ release does not include it. Not run yet.
   of the live check.
 - Known issues: a Chrome window's first observation can omit the page (observe again with
   `maxDepth` 16); `invoke` on Windows' Open File security dialog reports success without running
-  anything; `anode type` has no pace option; `anode.log` is not rotated.
+  anything; `anode type` has no pace option.
 
 ## 0.11.5 release validation
 

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using Microsoft.Win32.SafeHandles;
 
 namespace Anode.Core.Util;
@@ -155,8 +156,7 @@ internal static class Log
     private static string? _diverted;
 
     /// <summary>
-    /// How long a line waits for other writers to finish theirs. Every role shares the file, and eight writers on a
-    /// slow machine outlasted the 100 ms this used to be. Once a write has failed, later lines wait only
+    /// How long a line waits for a program that keeps the log for itself. Once a write has failed, later lines wait only
     /// <see cref="FailingShareWait"/> until one succeeds, so a log another program keeps locked costs one long wait,
     /// then the old 100 ms a line, not a second a line.
     /// </summary>
@@ -225,26 +225,67 @@ internal static class Log
             try { Console.Error.WriteLine(error); } catch { }
     }
 
-    internal static void Append(string path, string line, TimeSpan wait)
+    /// <summary>A log this long is renamed to <see cref="OlderPath"/>, replacing the one before it, so the two stay near 20 MB.</summary>
+    internal const long MaxBytes = 10 * 1024 * 1024;
+
+    /// <summary>Where the lines before the current log's are: <c>anode.1.log</c> beside <c>anode.log</c>.</summary>
+    internal static string OlderPath(string path) => Path.ChangeExtension(path, ".1" + Path.GetExtension(path));
+
+    internal static void Append(string path, string line, TimeSpan wait, long maxBytes = MaxBytes)
     {
-        // Every role opens the same file. Retry sharing violations at open time,
-        // before writing any bytes, so a collision neither loses nor repeats a line.
-        // A random pause keeps writers that collided from colliding again in step.
+        byte[] bytes = new UTF8Encoding(false).GetBytes(line + System.Environment.NewLine);
         long deadline = System.Environment.TickCount64 + (long)wait.TotalMilliseconds;
-        FileStream file;
+        FileStream file = Open(path, deadline);
+        try
+        {
+            if (file.Length >= maxBytes)
+            {
+                file.Dispose();
+                StartNewFile(path, maxBytes);
+                file = Open(path, deadline);
+            }
+            // One write for the whole line, which Windows puts at the end of the file whatever others append meanwhile.
+            file.Write(bytes);
+        }
+        finally { file.Dispose(); }
+    }
+
+    /// <summary>
+    /// Opens the log only to append, beside every other role that has it open: a role that is slow over its line
+    /// keeps no other waiting. Another program, or an Anode before 0.11.6, can still hold it for itself, so a
+    /// sharing violation is retried here, before any byte is written, and a retry neither loses nor repeats a line.
+    /// </summary>
+    internal static FileStream Open(string path, long deadline)
+    {
+        const FileShare everyone = FileShare.ReadWrite | FileShare.Delete;
         while (true)
         {
             try
             {
-                file = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
-                break;
+                // Append access without write access is what makes Windows add each write at the end.
+                return OperatingSystem.IsWindows()
+                    ? new FileInfo(path).Create(FileMode.OpenOrCreate, FileSystemRights.AppendData | FileSystemRights.Synchronize, everyone, 1, FileOptions.None, null)
+                    : new FileStream(path, FileMode.Append, FileAccess.Write, everyone, 1);
             }
             catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33 && System.Environment.TickCount64 < deadline)
             {
                 Thread.Sleep(Random.Shared.Next(5, 21));
             }
         }
-        using (file)
-        using (var writer = new StreamWriter(file, new UTF8Encoding(false))) writer.WriteLine(line);
+    }
+
+    /// <summary>
+    /// Renames a full log. One role does it at a time and looks at the length again first, or a second one would
+    /// replace the full log with the new, nearly empty one. When it can't be done now (another program has a log
+    /// open), the lines go on in the full log and the next one tries again.
+    /// </summary>
+    internal static void StartNewFile(string path, long maxBytes)
+    {
+        try
+        {
+            using var turn = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            if (new FileInfo(path) is { Exists: true } log && log.Length >= maxBytes) File.Move(path, OlderPath(path), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

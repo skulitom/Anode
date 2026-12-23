@@ -1085,6 +1085,9 @@ internal static class DiagnosticsChecks
             finally { await release; }
             Require((await File.ReadAllTextAsync(busy)).Contains("after the other writer"),
                 $"a line gave up while another writer held the log for 300 ms: {Log.LastWriteError}");
+            // Another role that is slow over its own line keeps no one waiting, however long it takes.
+            using (Log.Open(busy, 0)) Log.Append(busy, "beside a slow writer", TimeSpan.Zero);
+            Require((await File.ReadAllTextAsync(busy)).Contains("beside a slow writer"), "a line written beside a slow writer was lost");
             var writers = Enumerable.Range(0, 8).Select(i => RunProbe(directory, $"writer-{i}")).ToArray();
             var results = await Task.WhenAll(writers);
             Require(results.All(r => r.Code == 0), "concurrent log writers failed: " + string.Join("; ", results
@@ -1092,7 +1095,49 @@ internal static class DiagnosticsChecks
             var lines = await File.ReadAllLinesAsync(log);
             foreach (int i in Enumerable.Range(0, 8))
                 Require(lines.Count(line => line.EndsWith($"writer-{i}")) == 1, "a concurrent log line was lost or duplicated");
-            return "explicit paths, a line outlasting another writer's 300 ms hold, concurrent subprocess writers, and visible write failures verified";
+            return "explicit paths, a line outlasting another program's 300 ms hold, writers that don't wait for each other, concurrent subprocess writers, and visible write failures verified";
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    /// <summary>A full log is renamed once, however many writers meet it, and no line is lost, repeated or cut.</summary>
+    public static async Task<string> LogSizeLimit()
+    {
+        const int writers = 8, each = 200;
+        string directory = Path.Combine(Path.GetTempPath(), "anode-selftest-log-size-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string log = Path.Combine(directory, "anode.log"), older = Path.Combine(directory, "anode.1.log");
+            await File.WriteAllTextAsync(older, "the log before last");
+            // Every line is 40 bytes, so the limit is met once, three quarters of the way through.
+            string Line(int writer, int n) => $"writer {writer} line {n:000} ".PadRight(38, '.');
+            const long limit = writers * each * 40 * 3 / 4;
+            await Task.WhenAll(Enumerable.Range(0, writers).Select(writer => Task.Run(() =>
+            {
+                for (int n = 0; n < each; n++) Log.Append(log, Line(writer, n), TimeSpan.FromSeconds(5), limit);
+            })));
+            long full = new FileInfo(older).Length;
+            Require(full >= limit && full <= limit + writers * 40, $"the full log was renamed at {full} bytes, not at {limit}");
+            var lines = File.ReadAllLines(older).Concat(File.ReadAllLines(log)).ToList();
+            var expected = Enumerable.Range(0, writers).SelectMany(writer => Enumerable.Range(0, each).Select(n => Line(writer, n)));
+            Require(lines.Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)),
+                $"{lines.Count} lines remain of {writers * each}, or some are cut or repeated");
+            Require(!File.Exists(log + ".lock"), "the rename left its lock file behind");
+
+            // A writer that met the full log but gets its turn after the rename leaves the new log where it is.
+            Log.StartNewFile(log, limit);
+            Require(new FileInfo(older).Length == full, "a late writer replaced the full log with the new one");
+
+            // A log that can't be renamed keeps its lines and stays in use, and the next line after that renames it.
+            using (new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                Log.Append(log, "while a viewer has it open", TimeSpan.Zero, maxBytes: 1);
+            Require(File.ReadAllText(log).Contains("while a viewer has it open") && new FileInfo(older).Length == full,
+                "a log that could not be renamed lost a line");
+            Log.Append(log, "after the viewer closed", TimeSpan.Zero, maxBytes: 1);
+            Require(File.ReadAllLines(log) is ["after the viewer closed"] && File.ReadAllText(older).Contains("while a viewer has it open"),
+                "the log was not renamed once it could be");
+            return $"{writers} writers met a full log: it was renamed once, with all {writers * each} lines kept whole; a log held open is renamed later";
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
