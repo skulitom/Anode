@@ -194,13 +194,20 @@ function Invoke-ScriptCheck($Check, [string[]]$Arguments) {
     }
 }
 
-# Takes the desktop lease, or gets the token of the one this agent ID already holds; the reason when it can't.
+# Takes the desktop lease for 10 minutes, or goes on with the one this agent ID already holds; the reason when it can't.
+# Acquiring a lease still held returns its token and leaves its lifetime alone, so it is renewed as well. One that ends
+# between the two is taken once more.
 function Enter-Lease {
-    $acquired = Invoke-Anode @('lease', 'acquire', '--ttl', '600')
-    $token = $null
-    if ($acquired.ExitCode -eq 0) { try { $token = ($acquired.Output | ConvertFrom-Json).leaseToken } catch { $token = $null } }
-    if (-not $token) { return Get-FirstText (@($acquired.Errors) + $acquired.Output + "exit $($acquired.ExitCode)") }
-    $env:ANODE_LEASE_TOKEN = $token
+    foreach ($attempt in 1, 2) {
+        $answer = Invoke-Anode @('lease', 'acquire', '--ttl', '600')
+        $token = $null
+        if ($answer.ExitCode -eq 0) { try { $token = ($answer.Output | ConvertFrom-Json).leaseToken } catch { $token = $null } }
+        if (-not $token) { break }
+        $env:ANODE_LEASE_TOKEN = $token
+        $answer = Invoke-Anode @('lease', 'renew', '--ttl', '600')
+        if ($answer.ExitCode -eq 0) { return }
+    }
+    Get-FirstText (@($answer.Errors) + $answer.Output + "exit $($answer.ExitCode)")
 }
 # The agent-calls check lets the lease end, and its MCP server takes a new one, so the token held here is out of date
 # afterwards. Taking a lease would start an Anode or a seat that was stopped meanwhile; status never starts anything.
