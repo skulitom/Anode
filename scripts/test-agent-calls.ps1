@@ -85,7 +85,9 @@ function Use-Control($Observation, [string]$AutomationId, [string]$Action, [hash
     return Call-Tool 'seat_element' $use
 }
 
-$status = Call-Anode @('status', '--json')
+# A busy PC can answer without the seat's part, so ask again for a few seconds.
+$status = $null
+$null = Wait-Until { $script:status = Call-Anode @('status', '--json'); $status.state -ne 'ready' -or $status.seat.pid } 5
 Assert-That ($status.state -eq 'ready' -and $status.session -ne $status.parentSession) 'An existing verified seat is required.'
 Assert-That $status.seat.pid 'The seat did not name its process.'
 Assert-That ($env:ANODE_AGENT_ID -and $env:ANODE_LEASE_TOKEN) 'Take the desktop lease first, and set ANODE_AGENT_ID and ANODE_LEASE_TOKEN.'
@@ -121,8 +123,10 @@ try {
     $lease = Call-Anode @('lease', 'status')
     Assert-That (-not $lease.ownerAgentId) "The lease was meant to end after 10 s, but $($lease.ownerAgentId) holds the desktop."
     $run = Call-Tool 'seat_run' @{ path = $counter }
-    # The new lease lasts 10 s too, less than the waits below. Acquiring works whether or not it has ended by now.
-    $null = Call-Tool 'seat_lease' @{ action = 'acquire'; ttlSeconds = 600 }
+    # The new lease lasts 10 s too, less than the waits below. Acquiring takes it again if it has ended by now, but
+    # leaves the lifetime of one still held alone; renewing sets it.
+    $null = Call-Tool 'seat_lease' @{ action = 'acquire' }
+    $null = Call-Tool 'seat_lease' @{ action = 'renew'; ttlSeconds = 600 }
     Assert-That ($run.Text -match 'took a new one') "A call after the lease ended did not say that Anode took a new lease: $($run.Text)"
     Assert-That (Wait-Until { Test-Path -LiteralPath $ran }) 'The program started after the lease ended did not run.'
     Start-Sleep -Seconds 2
@@ -130,7 +134,7 @@ try {
     Assert-That ($times -eq 1) "The program started after the lease ended ran $times times, not once."
     $checks.Add('a call after the lease ended took a new one and ran once')
     # The CLI commands below need the new lease's token; the same agent ID gets it back.
-    $env:ANODE_LEASE_TOKEN = (Call-Anode @('lease', 'acquire', '--ttl', '600')).leaseToken
+    $env:ANODE_LEASE_TOKEN = (Call-Anode @('lease', 'acquire')).leaseToken
 
     # 2. A screenshot saved as a file. SHA-256 through .NET: Get-FileHash can be missing under a PowerShell 7 parent.
     $shot = Call-Tool 'seat_screenshot' @{ saveAs = "anode-live-check-$stamp.png"; maxWidth = 640 }
@@ -219,7 +223,7 @@ try {
 } finally {
     # Each step on its own: one that fails must not skip the rest or hide the error that ended the test.
     if ($prompted) {
-        try { $left = & $findWarning; if ($left) { $null = Call-Tool 'seat_window' @{ windowId = $left.windowId; action = 'close' } } }
+        try { $left = Wait-Until $findWarning 3; if ($left) { $null = Call-Tool 'seat_window' @{ windowId = $left.windowId; action = 'close' } } }
         catch { Write-Warning "Windows' security warning may still be open in the seat: $_" }
     }
     if ($fixture) { try { if (-not $fixture.HasExited) { $fixture.Kill() }; $fixture.Dispose() } catch { Write-Warning "The test window may still be open in the seat: $_" } }
