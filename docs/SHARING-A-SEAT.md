@@ -153,9 +153,10 @@ try {
 
 ## Keep a screenshot as a file
 
-In Anode 0.11.5 and earlier, `seat_screenshot` over MCP returns the picture in the tool result and
-writes no file (its `saveAs` argument, which saves one, is not released yet: see the
-[changelog](../CHANGELOG.md#unreleased)). To keep a file, for example as a test record, use the CLI:
+To keep a picture, for example as a test record, pass `saveAs` (a new file name) to `seat_screenshot`: from
+Anode 0.11.6 ([changelog](../CHANGELOG.md)) the picture is also saved in Anode's `screenshots` folder, and the
+reply names the file and its SHA-256. In 0.11.5 and earlier `seat_screenshot` writes no file. The CLI saves one in
+every version:
 
 - `anode shot [file] [--width N] [--jpeg]` saves the seat's screen and prints the path and the
   picture's size. Without `--width` it is the seat's full size. Without a file name it writes
