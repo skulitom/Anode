@@ -8,8 +8,8 @@ the user's own documents in the seat, so test with the disposable fixtures below
 
 > **Before you start:** hold a [desktop lease](MULTI-AGENT.md); each desktop command extends it.
 > CLI examples need `ANODE_AGENT_ID` and `ANODE_LEASE_TOKEN`; MCP supplies both after `seat_lease`
-> acquisition. Opt-in live scripts renew an existing lease but never acquire one. Release after
-> cleanup.
+> acquisition. Opt-in live scripts renew an existing lease but never acquire one, except
+> `test-agent-calls.ps1`, which lets it end and takes a new one. Release after cleanup.
 
 ## Choose the right interface
 
@@ -101,13 +101,16 @@ powershell -ExecutionPolicy Bypass -File scripts\test-chrome-form.ps1
 powershell -ExecutionPolicy Bypass -File scripts\test-development.ps1 -InstallBrowserTools
 powershell -ExecutionPolicy Bypass -File scripts\test-development.ps1 -VerifyInput
 powershell -ExecutionPolicy Bypass -File scripts\test-pointer-isolation.ps1 -PlacePointer
+powershell -ExecutionPolicy Bypass -File scripts\test-agent-calls.ps1
+$env:ANODE_LEASE_TOKEN = (anode lease acquire | Out-String | ConvertFrom-Json).leaseToken
 anode lease release | Out-Host
 ```
 
 The scripts default to `dist\anode.exe`; pass `-Anode <path>` to test another build. They renew
-the lease they inherit through the environment and never acquire one or start a seat themselves.
-For a release candidate, `scripts\release-check.ps1` runs the desktop, Chrome form and development
-checks in one command, with a File Explorer and a display check (not the pointer-isolation check),
+the lease they inherit through the environment and never start a seat themselves. Only the agent calls check
+lets the lease end and takes a new one, so get its token again afterwards, as above.
+For a release candidate, `scripts\release-check.ps1` runs the desktop, Chrome form, development and agent
+calls checks in one command, with a File Explorer and a display check (not the pointer-isolation check),
 and writes a summary naming the commit
 ([the owner's live check](RELEASE-READINESS.md#the-next-release-the-owners-live-check)); its `-DryRun`
 is tested by `scripts\test-release-check.ps1`.
@@ -117,7 +120,11 @@ values, delayed control states, password omission, stale references and report g
 The Chrome form check opens a local page in Chrome on temporary profiles, in an ordinary window with a
 bookmarks bar and in an app window. It checks that the first observation of each, with the default
 limits, lists the page's fields and button, then `set_value` on a text field and a drop-down list, and
-an observation while the list is open; its result is under `artifacts/chrome-form-test`. The development fixture checks command cwd/environment/streams/exit codes, starts a localhost server
+an observation while the list is open; its result is under `artifacts/chrome-form-test`.
+The agent calls check starts its own `anode mcp` and checks a call after the lease ended (it runs once), a
+`seat_wait` that returns only its match, a screenshot saved as a file, the pace of `anode type`, closing a program
+twice and Run in Windows' "Open File - Security Warning"; its result is under `artifacts/agent-calls-test`.
+The development fixture checks command cwd/environment/streams/exit codes, starts a localhost server
 and headed Chrome inside the seat, verifies both process sessions, exercises form/HTTP behavior and
 mobile layout, and saves browser plus seat screenshots. Its browser context uses a separate temporary
 profile, without copying the user's browser accounts. Output is under `output/playwright/development`;

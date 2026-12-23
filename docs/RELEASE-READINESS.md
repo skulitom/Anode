@@ -64,9 +64,11 @@ under `artifacts` (a download).
    | `test-chrome-form.ps1`: the page's controls in the first observation of a Chrome window, a form's text field and drop-down list | it reports `"passed": true`; a warning is recorded, not a failure |
    | `test-development.ps1 -InstallBrowserTools -VerifyInput`: command jobs, headed Chrome, real mouse, key and text input | it reports `"passed": true` |
    | File Explorer: `inspect` on a new Explorer window, which it then closes | the window lists its controls |
+   | `test-agent-calls.ps1`: a lease that ends during a pause and is taken again, a short `seat_wait`, a saved screenshot, the pace of `anode type`, a program closed twice, and Run in Windows' "Open File - Security Warning" | it reports `"passed": true`; a warning is recorded, not a failure |
    | `test-display.ps1`: four display sizes and scales, then the startup display again | it reports `"passed": true` |
 
-   It releases the lease even when a check fails. `-SkipDisplay` leaves the display check out. To
+   Leave the seat to it: another agent that takes the desktop while the lease is meant to have ended makes
+   the fifth check fail. It releases the lease even when a check fails. `-SkipDisplay` leaves the display check out. To
    check a build without installing it, run it as the dev channel after quitting the main Anode
    (**Quit Anode** in its tray menu; **Stop the seat** is not enough):
    `-Anode artifacts\pkg-build\anode.exe -Channel dev`
@@ -131,7 +133,7 @@ live check) in CI and on any PC.
   (`anode selftest --dialogs`);
 - one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
   (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
-  quick checks cover it; the live check types at the default pace;
+  quick checks cover it, and the live check times it in `test-agent-calls.ps1`;
 - one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
   B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
   over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
@@ -185,7 +187,11 @@ live check) in CI and on any PC.
   Dependabot #155);
 - packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
   [release process](../CONTRIBUTING.md#release-process));
-- tests: #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
+- live check: a sixth check, `scripts/test-agent-calls.ps1`, uses the installed Anode as an agent does, over its own
+  `anode mcp` (#168; the table above lists what it does). All of `release-check.ps1` but the display check passed on CI's
+  hosted runner before it was merged, with the real seat host on that machine's own desktop behind a stand-in daemon;
+- tests: #164 ("MCP busy daemon" and "UI condition waits" could fail on a busy PC with nothing wrong; the message of its
+  commit `7f89ca6` names a change to Anode itself that it does not contain). #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
   judging one batch's median, which failed on a busy PC with the timer working; Compass B-066). It
   adds no check and removes none. #129: the same check fails when the high-resolution timer can't be
   created on a Windows that has it (build 17134, Windows 10 1803, or later), where it used to skip its
@@ -268,10 +274,11 @@ release does not include it. Not run yet.
   `anode.com` first (stdio passes through; an Electron client hides its window); naming `anode.exe`
   in `mcp.json` and the plugin manifests is a later change, since the Linux host's file is `anode`.
 - `seat_screenshot`'s `saveAs` is covered by its quick check against a stand-in daemon and a
-  temporary folder (the file's bytes and SHA-256, 22 refused names, a reply without an image); the
-  live check takes no screenshot with `saveAs`.
+  temporary folder (the file's bytes and SHA-256, 22 refused names, a reply without an image). The
+  live check saves one and compares the file with the reply.
 - The retaken lease and `seat_wait`'s `reply: "match"` are covered by quick checks against stand-ins for
-  the seat; the live check neither lets a lease run out nor passes `reply`.
+  the seat, and in the live check by `test-agent-calls.ps1`, which lets a lease run out, starts a program with
+  the next call and counts its runs. It tests no held input and no desktop that another agent took.
 - The kept desktop worker is covered by quick checks on stand-ins: no check runs the real worker's window list or
   UI Automation twice in one worker process inside a seat. The live check does, in `test-desktop.ps1`,
   `test-chrome-form.ps1` and the File Explorer check; it makes no app hang, loads no CPU and compares no
@@ -286,11 +293,11 @@ release does not include it. Not run yet.
   in-process window; real Chrome, Edge and Electron windows were observed on a hidden desktop in the
   developer's own session, through the kept worker's loop but without a daemon, a seat host or a lease.
   The live check runs it in Chrome, in `test-chrome-form.ps1`, and not in Edge or Electron.
-- The dialog button fix was run in real Windows dialogs on CI's hosted runner, **not in a live seat**: there is no quick
-  check, because the dialogs take the focus of the desktop they open on. It covers buttons of the window class
+- The dialog button fix has no quick check, because the dialogs take the focus of the desktop they open on. It was run in
+  real Windows dialogs on CI's hosted runner, and the live check presses Run in the real warning in the seat. It covers buttons of the window class
   `Button`; other toolkits' buttons are pressed as before.
 - The `ps kill` fix is covered by its quick check, which starts children of its own and kills
-  exited, absent and live ones. The live check kills no process in the seat.
+  exited, absent and live ones. The live check kills one program of its own and asks again once it has gone.
 - ServiceController 11.0.1 runs only in `anode setup`'s Remote Desktop service steps, which need
   administrator rights and are not part of the live check. EventLog 11.0.1 is read only when a seat
   fails to connect (the RDP client's event 226); the quick checks cover how a failure is described

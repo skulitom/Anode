@@ -6,7 +6,8 @@ Runs the release's live check on the checked-out candidate as one command and wr
 For the owner, once per release, on a real seat that is free for testing. Checks the checkout and the Anode under
 test, takes the desktop lease (which may start the daemon and a hidden seat), then runs these checks in order and stops
 at the first failure: test-desktop.ps1, test-chrome-form.ps1, test-development.ps1 -InstallBrowserTools -VerifyInput,
-inspect on an owned File Explorer window, and test-display.ps1, which changes the seat's display (-SkipDisplay skips it).
+inspect on an owned File Explorer window, test-agent-calls.ps1, which lets the lease end once and takes it again, and
+test-display.ps1, which changes the seat's display (-SkipDisplay skips it).
 The first development run installs Playwright under artifacts (network). The lease is released and ANODE_AGENT_ID,
 ANODE_LEASE_TOKEN and ANODE_CHANNEL are restored even when a step fails.
 Evidence goes to <OutputDirectory>\<commit>: summary.json, summary.txt (also printed; paste it into the release record)
@@ -29,7 +30,7 @@ param(
     [string]$DryRunFailAt
 )
 $ErrorActionPreference = 'Stop'
-$checkNames = @('desktop', 'chrome-form', 'development', 'explorer', 'display')
+$checkNames = @('desktop', 'chrome-form', 'development', 'explorer', 'agent-calls', 'display')
 function Stop-Usage([string]$Message) { [Console]::Error.WriteLine("release-check: $Message"); exit 2 }
 if ($PSBoundParameters.ContainsKey('DryRunFailAt')) {
     if (-not $DryRun) { Stop-Usage '-DryRunFailAt works only with -DryRun.' }
@@ -66,6 +67,7 @@ $summary = [ordered]@{
 $exitCode = 0
 $skipReason = 'not run: a precondition failed'
 $checksStarted = $false
+$leaseLost = $false
 $completed = $false
 $shallow = $false
 $version = $null
@@ -184,8 +186,30 @@ function Invoke-ScriptCheck($Check, [string[]]$Arguments) {
             if ($result.inputWarning) { $text += "; warning: $($result.inputWarning)" }
             $text
         }
+        'agent-calls' {
+            $warnings = @($result.warnings | Where-Object { $_ })
+            "$(@($result.checks).Count) checks" + $(if ($warnings.Count) { "; warning: $($warnings -join '; ')" })
+        }
         'display' { "$(@($result.displays).Count) displays, reset to $($result.startup)" }
     }
+}
+
+# Takes the desktop lease, or gets the token of the one this agent ID already holds; the reason when it can't.
+function Enter-Lease {
+    $acquired = Invoke-Anode @('lease', 'acquire', '--ttl', '600')
+    $token = $null
+    if ($acquired.ExitCode -eq 0) { try { $token = ($acquired.Output | ConvertFrom-Json).leaseToken } catch { $token = $null } }
+    if (-not $token) { return Get-FirstText (@($acquired.Errors) + $acquired.Output + "exit $($acquired.ExitCode)") }
+    $env:ANODE_LEASE_TOKEN = $token
+}
+# The agent-calls check lets the lease end, and its MCP server takes a new one, so the token held here is out of date
+# afterwards. Taking a lease would start an Anode or a seat that was stopped meanwhile; status never starts anything.
+function Restore-Lease {
+    $state = 'unknown'
+    try { $state = [string](Invoke-AnodeJson @('status', '--json')).state } catch { }
+    $reason = if ($state -eq 'ready') { Enter-Lease } else { "the seat is no longer ready (state $state)" }
+    $script:leaseLost = [bool]$reason
+    $reason
 }
 
 # File Explorer's inspect, which failed in 0.11.1. Only the window this check opened is closed: every window open
@@ -247,7 +271,9 @@ function Invoke-Check($Check, [string[]]$Arguments) {
         } elseif ($Check.name -eq 'explorer') {
             $detail = Invoke-ExplorerCheck $Check
         } else {
-            $detail = Invoke-ScriptCheck $Check $Arguments
+            try { $detail = Invoke-ScriptCheck $Check $Arguments }
+            finally { $refused = if ($Check.name -eq 'agent-calls') { Restore-Lease } }
+            if ($refused) { throw "could not take the desktop again: $refused" }
         }
         $Check.status = 'passed'
         $Check.detail = [string]$detail
@@ -382,11 +408,7 @@ try {
         $env:ANODE_LEASE_TOKEN = 'dry-run'
         $summary.lease.acquired = $true
     } else {
-        $acquired = Invoke-Anode @('lease', 'acquire', '--ttl', '600')
-        $token = $null
-        if ($acquired.ExitCode -eq 0) { try { $token = ($acquired.Output | ConvertFrom-Json).leaseToken } catch { $token = $null } }
-        if (-not $token) { Stop-Run "could not take the desktop: $(Get-FirstText (@($acquired.Errors) + $acquired.Output + "exit $($acquired.ExitCode)"))" }
-        $env:ANODE_LEASE_TOKEN = $token
+        if ($refused = Enter-Lease) { Stop-Run "could not take the desktop: $refused" }
         $summary.lease.acquired = $true
         $skipReason = 'not run: the seat was not ready'
         $reported = Invoke-Anode @('status', '--json')
@@ -413,7 +435,7 @@ try {
     # The checks, in order; the first failure skips the rest.
     $checksStarted = $true
     $skipReason = 'not run: an earlier check failed'
-    $scripts = @{ 'desktop' = 'test-desktop.ps1'; 'chrome-form' = 'test-chrome-form.ps1'; 'development' = 'test-development.ps1'; 'display' = 'test-display.ps1' }
+    $scripts = @{ 'desktop' = 'test-desktop.ps1'; 'chrome-form' = 'test-chrome-form.ps1'; 'development' = 'test-development.ps1'; 'agent-calls' = 'test-agent-calls.ps1'; 'display' = 'test-display.ps1' }
     foreach ($check in $checks) {
         if ($exitCode -ne 0) { break }
         if ($check.name -eq 'display' -and $SkipDisplay) { $check.status = 'skipped'; $check.detail = '-SkipDisplay'; continue }
@@ -433,6 +455,7 @@ try {
 } finally {
     if ($summary.lease.acquired) {
         if ($DryRun) { $summary.lease.released = $true }
+        elseif ($leaseLost) { $notes.Add('The desktop was not taken again after agent-calls, so there was no lease to release. If that check still held one, it ends within 10 minutes.') }
         else {
             try {
                 $released = Invoke-Anode @('lease', 'release')
