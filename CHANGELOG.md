@@ -40,6 +40,8 @@
   act on them, and cuts a long page text around the match. Without `reply` nothing changes.
 - **`anode.log` no longer grows without limit.** At 10 MB the log becomes `anode.1.log`, replacing the one
   before it, so the two together stay near 20 MB. Copy the older one first if you need to keep its lines.
+  A log that is already longer when you update is renamed whole, so the space it takes comes back only
+  after the next 10 MB.
 - **A slow writer no longer costs other log lines.** Each part of Anode locked the shared log while it wrote, so
   when one stalled, the others gave up after a second and lost their line. They now write side by side.
 - **Listing windows is many times faster.** For each window, Anode asked .NET three times which Windows

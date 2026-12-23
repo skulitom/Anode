@@ -225,7 +225,8 @@ internal static class Log
             try { Console.Error.WriteLine(error); } catch { }
     }
 
-    /// <summary>A log this long is renamed to <see cref="OlderPath"/>, replacing the one before it, so the two stay near 20 MB.</summary>
+    /// <summary>A log this long is renamed to <see cref="OlderPath"/>, replacing the one before it, so the two stay near 20 MB
+    /// (a log from before 0.11.6 is renamed whole, whatever its length).</summary>
     internal const long MaxBytes = 10 * 1024 * 1024;
 
     /// <summary>Where the lines before the current log's are: <c>anode.1.log</c> beside <c>anode.log</c>.</summary>
@@ -240,9 +241,15 @@ internal static class Log
         {
             if (file.Length >= maxBytes)
             {
-                file.Dispose();
                 StartNewFile(path, maxBytes);
-                file = Open(path, deadline);
+                // Keep the full log open until the new one is: if a program takes that one for itself, the line still has a place.
+                try
+                {
+                    var next = Open(path, deadline);
+                    file.Dispose();
+                    file = next;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
             // One write for the whole line, which Windows puts at the end of the file whatever others append meanwhile.
             file.Write(bytes);

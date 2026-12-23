@@ -1118,7 +1118,8 @@ internal static class DiagnosticsChecks
                 for (int n = 0; n < each; n++) Log.Append(log, Line(writer, n), TimeSpan.FromSeconds(5), limit);
             })));
             long full = new FileInfo(older).Length;
-            Require(full >= limit && full <= limit + writers * 40, $"the full log was renamed at {full} bytes, not at {limit}");
+            // While one writer renames it, the others go on in the full log, so how far past the limit it ends is up to the scheduler.
+            Require(full >= limit, $"the log was renamed at {full} bytes, before the limit of {limit}");
             var lines = File.ReadAllLines(older).Concat(File.ReadAllLines(log)).ToList();
             var expected = Enumerable.Range(0, writers).SelectMany(writer => Enumerable.Range(0, each).Select(n => Line(writer, n)));
             Require(lines.Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal)),
@@ -1128,6 +1129,12 @@ internal static class DiagnosticsChecks
             // A writer that met the full log but gets its turn after the rename leaves the new log where it is.
             Log.StartNewFile(log, limit);
             Require(new FileInfo(older).Length == full, "a late writer replaced the full log with the new one");
+
+            // Only one writer renames at a time; the others go on in the full log without waiting for it.
+            using (new FileStream(log + ".lock", FileMode.Create, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
+                Log.Append(log, "while another writer renames", TimeSpan.Zero, maxBytes: 1);
+            Require(File.ReadAllText(log).Contains("while another writer renames") && new FileInfo(older).Length == full,
+                "a writer renamed the log during another's turn, or lost its line");
 
             // A log that can't be renamed keeps its lines and stays in use, and the next line after that renames it.
             using (new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))

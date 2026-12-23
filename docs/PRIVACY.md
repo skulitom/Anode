@@ -82,8 +82,9 @@ inspection reports are written to disk only when you ask for a file, for example
 ## Retention and removal
 
 Anode never uploads its log. In releases after 0.11.5, a log that reaches 10 MB becomes `anode.1.log`,
-replacing the one before it, so the two together stay near 20 MB and older lines are gone; up to 0.11.5 the
-log grows until you delete it. Saved screenshots stay until you delete them. Each emulator log is replaced the next time an emulator starts with the same
+replacing the one before it, so the two together stay near 20 MB and older lines are gone. Up to 0.11.5 the
+log grows until you delete it, and the update renames such a log whole: delete `anode.1.log` if you don't
+want to keep it. Saved screenshots stay until you delete them. Each emulator log is replaced the next time an emulator starts with the same
 serial. Command-job output is discarded when the seat host exits or its bounded history evicts the
 job. The seat profiles stay, signed in, between seats and after Anode is removed, until you delete
 them. To sign a site out, open the profile with `anode browser --sign-in <the site's address>` (add
