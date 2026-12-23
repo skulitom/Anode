@@ -168,6 +168,10 @@ live check) in CI and on any PC.
   `Get-FileHash` missing (Compass B-082). The Windows PowerShell 5.1 connector child builds its own
   module path instead of inheriting `PSModulePath`; `scripts/test-install.ps1` does the same for
   its connector checks. The existing "CLI argument checks" quick check covers the child start;
+- the self-contained runtime, from .NET 10.0.14 to **10.0.16**, with Microsoft's security updates of 10 November and
+  8 December 2026, its latest 10.0 patch (checked against
+  [Microsoft's release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json)
+  on 23 December 2026);
 - dependencies: #124 (System.ServiceProcess.ServiceController 10.0.14 to 11.0.0 for `anode
   setup`'s Remote Desktop service handling, from Dependabot #106; it brings
   System.Diagnostics.EventLog in place of the runtime's own copy), then both to **11.0.1** (from
@@ -227,7 +231,7 @@ live check) in CI and on any PC.
 
 No tools or commands were added; the tool count stays 41. `seat_screenshot` gains one optional
 argument, `saveAs`, and `seat_wait` one, `reply`. The version is not set yet: the commit that sets 0.11.6 (steps 1 to 4 of the release
-process, with the runtime checked against Microsoft's latest 10.0 patch first) comes with the
+process, with the runtime checked against Microsoft's latest 10.0 patch again) comes with the
 release, on the owner's word.
 
 ### Live validation
@@ -282,6 +286,8 @@ release does not include it. Not run yet.
   administrator rights and are not part of the live check. EventLog 11.0.1 is read only when a seat
   fails to connect (the RDP client's event 226); the quick checks cover how a failure is described
   from given event data, not the read itself, and the live check does not make a seat fail.
+- The runtime update changes no Anode code. The quick checks and the environment self-test run on the 10.0.16 runtime; the
+  live check repeats the seat paths on it.
 - NAudio 3.4.0 is covered by the quick checks' WAV clips and the audio protocol with an injected
   renderer. Its `WasapiPlayer.Dispose()` now waits for the playback thread after a clip ends on its
   own; real seat audio (`seat_audio_listen`, `seat_audio_play`) is not part of the live check.
