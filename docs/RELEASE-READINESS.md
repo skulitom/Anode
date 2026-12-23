@@ -92,12 +92,12 @@ live check) in CI and on any PC.
 **Scope:** everything merged since 0.11.5 (the tag `v0.11.5` is on `9580cf5`):
 - one feature: `seat_screenshot` takes an optional `saveAs` file name and saves the returned image
   as a new file in Anode's `screenshots` folder, naming the file's full path and SHA-256 in the
-  reply (Compass B-072, from an outside user's written gap, LEDGER C-222). The MCP server writes the
+  reply (#132, Compass B-072, from an outside user's written gap, LEDGER C-222). The MCP server writes the
   file; `saveAs` never reaches the daemon, so a 0.11.5 daemon still answers. Its quick check, "MCP
   screenshot saved as a file", runs on a stand-in daemon;
 - a second fix: at a PowerShell or cmd prompt, `anode --version` and other short commands printed
   nothing and set no exit code (a GUI program gets no handles in a real console, and shells don't wait
-  for one; Compass B-074, met by a winget moderator). The package adds `anode.com`, a console
+  for one; #133, Compass B-074, met by a winget moderator). The package adds `anode.com`, a console
   launcher built by `build.ps1` with the .NET Framework's C# compiler, which runs `anode.exe` with an
   `ANODE_CONSOLE_PARENT` marker and waits; `anode.exe` writes to that console only a stream it got no
   handle for (so `2>NUL` and `1>NUL` keep working), and clears the marker before any role starts. Quick check "CLI console launcher" (the
@@ -105,7 +105,7 @@ live check) in CI and on any PC.
   pipes), and, by hand in a pseudoconsole, pwsh 7, Windows PowerShell 5.1 and cmd;
 - one fix: in Chrome, Edge and Electron windows, `seat_observe`, `anode inspect` and `seat_wait` read
   the web page before the browser's own controls, count `maxDepth` from the page, and give a window
-  without a page up to a second to list one (Compass B-014, open since 4 October). Every observation
+  without a page up to a second to list one (#163, Compass B-014, open since 4 October). Every observation
   also checks each control's session the way the window list now does (`WindowAccess.InSeat`, below)
   instead of through .NET's process list, which had cost 20 to 50 ms a control and most of the four
   seconds; a control outside the seat is still refused. Its quick check, "desktop web page first",
@@ -120,31 +120,31 @@ live check) in CI and on any PC.
   seat. Its quick check is "desktop app conflicts"; it was not run with either app installed;
 - one fix from agents' transcripts: the MCP server retakes a free desktop when its agent's lease ended
   during a pause (`lease_expired`, the most common failure in two months of this PC's MCP calls) and
-  sends the refused call once more. The seat host checks the lease before it starts an action, so
+  sends the refused call once more (#157). The seat host checks the lease before it starts an action, so
   that call never ran; no other failure is resent. Its quick check, "MCP expired lease", covers the
   single run, held input, a desktop another agent took, and a late release;
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
-  controls (Compass B-034). The "UI condition waits" quick check covers it;
-- one fix for Windows' "Open File - Security Warning" (Compass B-019): before `invoke`, `toggle` or `select` on a Win32
+  controls (#157, Compass B-034). The "UI condition waits" quick check covers it;
+- one fix for Windows' "Open File - Security Warning" (#166, Compass B-019): before `invoke`, `toggle` or `select` on a Win32
   button, `WindowAccess.PrepareButton` brings its window to the front and puts the focus on the button, and gives
   a dialog that has just come to the front 1.5 seconds. Without it, .NET's UI Automation client makes the button
   itself the foreground window, and the inactive warning ignores Run. `invoke` also reports a dialog that is still open
   half a second later. The check "desktop dialog buttons" presses Run in the real warning on CI's hosted runner
   (`anode selftest --dialogs`);
 - one CLI option: `anode type --per-char-ms N`, before the text, sets the pace that `seat_type` takes as `perCharMs`
-  (Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
+  (#165, Compass B-022). Everything after it is typed, as before. The "CLI argument checks" and "CLI help and messages"
   quick checks cover it, and the live check times it in `test-agent-calls.ps1`;
-- one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (Compass
+- one limit and one fix for `anode.log`: at 10 MB it is renamed to `anode.1.log`, replacing the one before it (#162, Compass
   B-011), and every role now opens it to append beside the others instead of keeping them out, so a role that stalls
   over its line no longer costs the others theirs. That is the likely cause of the "log diagnostics" quick check's rare
   failure (Compass B-054: once on CI in October, once on this PC on 22 December, seven of eight writers at once). Quick checks "log size limit" and "log
   diagnostics";
-- one speed fix for the same report as the next item (issue #158, Compass B-086): `WindowAccess.InSeat` asks Windows for
+- one speed fix for the same report as the next item (#159, from issue #158, Compass B-086): `WindowAccess.InSeat` asks Windows for
   the session of the window's process (`ProcessIdToSessionId`) instead of `Process.SessionId`, which lists every process on
   the PC on each call; the session check itself is unchanged. The window list of the PC this was built on (33
   windows, about 770 processes) went from 1.9 s to 5 ms, medians of 7 in three interleaved runs. This was the larger
   part of a `seat_windows` call there. Quick check "desktop window identity cost";
-- one change for a busy PC (issue #158, Compass B-086): the seat host keeps one desktop worker process for the
+- one change for a busy PC (#159, from issue #158, Compass B-086): the seat host keeps one desktop worker process for the
   window list, capabilities, observations and control actions instead of starting one per call, with limits of
   their own for its start (30 s), for taking a request (10 s) and for the work (10 s), and errors that name the
   one that ran out. Window actions keep a worker per call. A start of `anode.exe` took 110 ms (median of 30) on
@@ -156,8 +156,8 @@ live check) in CI and on any PC.
   without a lease, so the seat host now stops it before its caller gives up and answers `timed_out`, as it does the
   operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
-  30 seconds; it used to give the seat up after one. Quick check "startup first ping";
-- one fix for the same report, found by reading the code: a seat host, or a desktop worker, that gets no answer to
+  30 seconds (#160); it used to give the seat up after one. Quick check "startup first ping";
+- one fix for the same report, found by reading the code (#160): a seat host, or a desktop worker, that gets no answer to
   `seat.identity` asks again, for 60 and 25 seconds in all; it took silence for a refusal and ended. Any answer still
   stands, a missing or different session included, and other callers ask once. Silence has an error and a log line of its
   own, and so has a question that fails in any other way, such as access refused by an Anode that runs as administrator; that
@@ -173,10 +173,10 @@ live check) in CI and on any PC.
   quick check "one seat per session" is renamed "one seat per PC" and asserts the new words, as
   the help check does; no check added or removed;
 - one fix: `anode configure` from PowerShell 7 no longer fails installing the agent skill with
-  `Get-FileHash` missing (Compass B-082). The Windows PowerShell 5.1 connector child builds its own
+  `Get-FileHash` missing (#147, Compass B-082). The Windows PowerShell 5.1 connector child builds its own
   module path instead of inheriting `PSModulePath`; `scripts/test-install.ps1` does the same for
   its connector checks. The existing "CLI argument checks" quick check covers the child start;
-- the self-contained runtime, from .NET 10.0.14 to **10.0.16**, with Microsoft's security updates of 10 November and
+- the self-contained runtime, from .NET 10.0.14 to **10.0.16** (#167), with Microsoft's security updates of 10 November and
   8 December 2026, its latest 10.0 patch (checked against
   [Microsoft's release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json)
   on 23 December 2026);
@@ -184,7 +184,7 @@ live check) in CI and on any PC.
   setup`'s Remote Desktop service handling, from Dependabot #106; it brings
   System.Diagnostics.EventLog in place of the runtime's own copy), then both to **11.0.1** (from
   Dependabot #148) and NAudio.Wasapi 3.3.0 to **3.4.0** for seat audio, with NAudio.Core 3.4.0 (from
-  Dependabot #155);
+  Dependabot #155; both in #156);
 - packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
   [release process](../CONTRIBUTING.md#release-process));
 - live check: a sixth check, `scripts/test-agent-calls.ps1`, uses the installed Anode as an agent does, over its own
@@ -238,7 +238,8 @@ live check) in CI and on any PC.
   `anode` must be on PATH; Compass B-068) and #149 (`docs/INSTALL.md` says where winget installs
   Anode by default and how to print the `anode.exe` path, and `docs/CONNECTING-AGENTS.md`'s Claude
   Desktop steps say which path a winget user enters, with section 0 and the Cursor section no longer
-  giving install.ps1's folder as everyone's; Compass B-078).
+  giving install.ps1's folder as everyone's; Compass B-078), and #154 (`docs/CONNECTING-AGENTS.md` and the README
+  cover Orca, and Computer Use and Skydive on Windows).
 
 No tools or commands were added; the tool count stays 41. `seat_screenshot` gains one optional
 argument, `saveAs`, and `seat_wait` one, `reply`. The commit that adds this sentence sets the version (#169, steps 1 to 4
