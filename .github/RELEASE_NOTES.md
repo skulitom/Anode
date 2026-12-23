@@ -3,6 +3,11 @@
 This patch fixes several bugs, updates two dependencies, and lets `seat_screenshot` save its picture to a
 file; the README now comes in Chinese too. There are still 41 tools.
 
+- **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows, the tabs and
+  toolbars used the observation up before its page, and the first call often had no page at all. The
+  page now comes first, `maxDepth` counts from it, and a page that isn't there yet gets up to a second
+  to appear, so agents find a page's fields and buttons with the default limits. Observations of every
+  window are also faster, most of all on a PC with many programs running.
 - **`anode configure` works from a PowerShell 7 terminal.** Typed in PowerShell 7 (`pwsh`), it
   registered the MCP server, then stopped with "Get-FileHash is not recognized" while installing
   the agent skill: it exited with an error, and with both Codex and Claude Code installed, Claude
@@ -99,10 +104,10 @@ file; the README now comes in Chinese too. There are still 41 tools.
   enables none of those tools) and the opt-out and gate policies released since. The changelog's
   dates for 0.11.3 to 0.11.5 now match the days those releases were published.
 
-**Known issues.** A Chrome window's first observation can come back without the page, and the
-page's controls sit deeper than the default `maxDepth` of 8: observe again with `maxDepth` 16. On
-Windows' "Open File - Security Warning" dialog, `invoke` reports success without running anything:
-focus the dialog with `seat_window`, then click. `anode type` has no option for a slower pace; use
+**Known issues.** A long web page can use an observation's limits up, so the browser's address bar
+may be missing from it: press Ctrl+L with `seat_key` to reach it. On Windows' "Open File - Security
+Warning" dialog, `invoke` reports success without running anything: focus the dialog with
+`seat_window`, then click. `anode type` has no option for a slower pace; use
 `seat_type` with a larger `perCharMs`. Fixes are planned for a later release.
 
 **Validation.** The quick checks, the documentation check and Windows CI (build, packaging,

@@ -966,7 +966,7 @@ internal static partial class Cli
             "It prints a snapshotId and element IDs for `anode element`; they expire after 90 seconds. "
             + "--html writes a report and --image the screenshot.",
             ("anode inspect <windowId> [--html FILE] [--image FILE] [--json]", "read a window's accessible controls without focusing it"),
-            ("", "Limits: --max-elements 1-500 (default 200), --max-depth 0-20 (default 8), --max-text 0-20000 characters "
+            ("", "Limits: --max-elements 1-500 (default 200), --max-depth 0-20 (default 8; in a web page, counted from the page), --max-text 0-20000 characters "
                 + "(default 6000). --offscreen adds controls outside the visible area.")),
         Row("Work in the seat", "window", "x# y# width# height# json", 2,
             "raise tries to bring the window forward without keyboard focus; if Windows keeps it behind another window, raised: false and coveredBy.windowId identify the cover; use focus to bring it forward. close may leave an unsaved-changes dialog; inspect again.",
