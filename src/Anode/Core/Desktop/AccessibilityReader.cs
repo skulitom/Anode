@@ -131,14 +131,17 @@ internal static class AccessibilityReader
             var seen = new HashSet<string>();
             var queue = new Queue<(AutomationElement Element, int[] Path)>();
             queue.Enqueue((root, Array.Empty<int>()));
-            // Half the walk's time at most, so that a slow window still leaves some to describe what was found.
-            while (queue.Count > 0 && watch.ElapsedMilliseconds < 2000)
+            // Half the walk's time at most, so that a slow window still leaves some to describe what was found. A long row
+            // of slow controls counts too: without that, it could outlast the worker's own limit and lose the whole answer.
+            bool TimeLeft() => watch.ElapsedMilliseconds < 2000;
+            while (queue.Count > 0 && TimeLeft())
             {
                 var current = queue.Dequeue();
                 try
                 {
                     foreach (var child in Children(current.Element, cache))
                     {
+                        if (!TimeLeft()) break;
                         if (child.Key is null || !seen.Add(child.Key)) continue;
                         int[] path = current.Path.Append(child.Index).ToArray();
                         if (child.Element.Cached.ControlType != ControlType.Document) { queue.Enqueue((child.Element, path)); continue; }
