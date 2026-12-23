@@ -327,8 +327,11 @@ internal static class WindowAccess
         }
     }
 
-    /// <summary>How long a Windows dialog has been in front before one of its buttons is pressed.</summary>
-    private const int DialogSettleMs = 1000;
+    /// <summary>
+    /// How long a Windows dialog has been in front before one of its buttons is pressed. On CI machines the security warning
+    /// ignored 84 of 93 presses after one second, and none of 63 after one and a half or two.
+    /// </summary>
+    private const int DialogSettleMs = 1500;
 
     /// <summary>How long an app gets to take the focus on its button before the button is pressed without it.</summary>
     private const int ButtonFocusMs = 2000;
@@ -343,7 +346,7 @@ internal static class WindowAccess
     /// Gets a Win32 button ready to be pressed the way a click does: its window in front, the keyboard focus on the button.
     /// .NET's UI Automation client presses a button without the focus only after making the button itself the foreground
     /// window, which leaves its dialog inactive. Windows' "Open File - Security Warning" then ignores its Run button, and
-    /// real clicks on it too. It also ignores Run for about half a second after it comes to the front.
+    /// real clicks on it too. It also ignores Run for about a second after it comes to the front.
     /// </summary>
     /// <returns>The Windows dialog the button is in, or zero.</returns>
     internal static IntPtr PrepareButton(IntPtr button)
@@ -364,9 +367,13 @@ internal static class WindowAccess
             if (Win.GetForegroundWindow() == window) WithForegroundInput(window, () => SetFocus(button));
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try { focus.WaitAsync(TimeSpan.FromMilliseconds(ButtonFocusMs)).GetAwaiter().GetResult(); }
-        catch (TimeoutException) { return dialog; }
+        catch (TimeoutException)
+        {
+            DesktopWorker.HeldUp = true; // or that thread could move the focus during a later request
+            return dialog;
+        }
         // When Windows refuses to bring the window forward, the press goes ahead as it did before.
-        if (dialog != IntPtr.Zero && inFront < DialogSettleMs && Win.GetForegroundWindow() == window) Thread.Sleep((int)(DialogSettleMs - inFront));
+        if (dialog != IntPtr.Zero && inFront < DialogSettleMs && Win.GetForegroundWindow() == window) Thread.Sleep(DialogSettleMs);
         return dialog;
     }
 

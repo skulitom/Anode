@@ -124,8 +124,8 @@ live check) in CI and on any PC.
 - one optional argument: `seat_wait`'s `reply: "match"` (`anode wait --match`) returns only the matching
   controls (Compass B-034). The "UI condition waits" quick check covers it;
 - one fix for Windows' "Open File - Security Warning" (Compass B-019): before `invoke`, `toggle` or `select` on a Win32
-  button, `WindowAccess.PrepareButton` brings its window to the front and puts the focus on the button, and waits
-  until a dialog has been in front for a second. Without it, .NET's UI Automation client makes the button
+  button, `WindowAccess.PrepareButton` brings its window to the front and puts the focus on the button, and gives
+  a dialog that has just come to the front 1.5 seconds. Without it, .NET's UI Automation client makes the button
   itself the foreground window, and the inactive warning ignores Run. `invoke` also reports a dialog that is still open
   half a second later. The check "desktop dialog buttons" presses Run in the real warning on CI's hosted runner
   (`anode selftest --dialogs`);

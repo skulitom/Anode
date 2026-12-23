@@ -587,8 +587,8 @@ internal static class DesktopChecks
     }
 
     /// <summary>
-    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a task
-    /// dialog. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
+    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a message
+    /// box. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
     /// </summary>
     public static string DialogButtons()
     {
@@ -630,7 +630,14 @@ internal static class DesktopChecks
             // It ignores a press this soon after coming to the front, so the press has to wait.
             WindowAccess.Act(warning, "focus", new JsonObject());
             Runs(warning, "as soon as it was in front");
-            return "Run in Windows' Open File security warning starts the program, behind another window and just brought to the front; a checkbox behind another window is pressed, and a dialog left open is reported";
+
+            // An agent that takes its time: the dialog has been in front since it was observed, with the focus on another button.
+            warning = OpenWarning();
+            WindowAccess.Act(warning, "focus", new JsonObject());
+            var run = Control(warning, 0);
+            Thread.Sleep(2000);
+            Runs(warning, "two seconds after it was observed", run);
+            return "Run in Windows' Open File security warning starts the program, behind another window, just brought to the front and in front for a while; a checkbox behind another window is pressed, and a dialog left open is reported";
         }
         finally
         {
@@ -679,9 +686,9 @@ internal static class DesktopChecks
             }
             throw new InvalidOperationException($"the window did not list button {button + 1}, only {seen}");
         }
-        void Runs(WindowTarget window, string where)
+        void Runs(WindowTarget window, string where, JsonObject? observed = null)
         {
-            var pressed = Press(window);
+            var pressed = observed is null ? Press(window) : AccessibilityReader.Act(window, observed, new JsonObject { ["action"] = "invoke" });
             for (var watch = Stopwatch.StartNew(); !File.Exists(marker) && watch.ElapsedMilliseconds < 5000;) Thread.Sleep(50);
             Require(File.Exists(marker) && pressed["dialogOpen"] is null, $"Run, pressed {where}, answered {pressed.ToJsonString()} and the program "
                 + (File.Exists(marker) ? "ran" : "did not run"));

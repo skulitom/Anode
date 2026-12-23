@@ -203,7 +203,7 @@ internal sealed class DesktopWorkerClient : IDisposable
                 if (taken.Int("taken") != id) throw new IOException("The worker took another request.");
                 var reply = await InTime(ReadAsync(), limits.Work, limits.Time, Late(request, limits.Work), cancel).ConfigureAwait(false);
                 if (reply.Int("id") != id) throw new IOException("The worker answered another request.");
-                _inTurn = true;
+                _inTurn = reply.Bool("last") != true;
                 return DesktopWorker.ParseResult(reply);
             }
             catch (IOException)

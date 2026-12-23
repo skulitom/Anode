@@ -212,7 +212,7 @@ worker with the host. Starting a worker (30 seconds), its taking the request (te
 work (ten) have limits of their own, so a busy PC isn't reported as an app that doesn't
 answer. Window actions, which join the foreground thread's input queue, get a worker of
 their own, so none of that is left for a later request; pressing a Win32 button joins it on
-a thread that then ends. The host retains
+a thread that then ends, or that ends with its worker when an app holds it up. The host retains
 bounded, expiring references; actions verify the window and control identities
 again. Input and inspection serialize through one host gate, while status and Stop
 remain independent. MCP returns readable summaries, structured data and optional
