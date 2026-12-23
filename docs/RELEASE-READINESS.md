@@ -156,7 +156,7 @@ live check) in CI and on any PC.
   without a lease, so the seat host now stops it before its caller gives up and answers `timed_out`, as it does the
   operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
-  30 seconds (#160); it used to give the seat up after one. Quick check "startup first ping";
+  30 seconds (#159); it used to give the seat up after one. Quick check "startup first ping";
 - one fix for the same report, found by reading the code (#160): a seat host, or a desktop worker, that gets no answer to
   `seat.identity` asks again, for 60 and 25 seconds in all; it took silence for a refusal and ended. Any answer still
   stands, a missing or different session included, and other callers ask once. Silence has an error and a log line of its
@@ -165,7 +165,7 @@ live check) in CI and on any PC.
   is still asking has no pipe, so a daemon that gave up on it started a second, and both would have served one pipe
   with separate leases. Quick checks "seat verification" and "one seat host per session";
 - one wording fix: the refusal when another channel's Anode has the seat says that stopping that
-  seat is not enough (Compass B-069);
+  seat is not enough (#157, Compass B-069);
 - one wording fix: when another channel's Anode has the seat, the refusal (`SeatSlot.Taken`) and
   `anode help` say Windows allows one seat per PC at a time, as the docs say since #137; they said
   "one seat per session", narrower than the per-system limit Microsoft documents (#140, Compass B-076).
@@ -188,7 +188,7 @@ live check) in CI and on any PC.
 - packaging: #123 (Scoop, winget and the skill's installer pinned to 0.11.5, step 7 of the
   [release process](../CONTRIBUTING.md#release-process));
 - live check: a sixth check, `scripts/test-agent-calls.ps1`, uses the installed Anode as an agent does, over its own
-  `anode mcp` (#168; the table above lists what it does). All of `release-check.ps1` but the display check passed on CI's
+  `anode mcp` (#168, and #170 for its lease on a slow PC; the table above lists what it does). All of `release-check.ps1` but the display check passed on CI's
   hosted runner before it was merged, with the real seat host on that machine's own desktop behind a stand-in daemon;
 - tests: #164 ("MCP busy daemon" and "UI condition waits" could fail on a busy PC with nothing wrong; the message of its
   commit `7f89ca6` names a change to Anode itself that it does not contain). #126 ("text typing waits" now waits for three 5 ms waits in a row under 10 ms, instead of
@@ -254,7 +254,7 @@ release does not include it. Not run yet.
 ### Build and package validation
 
 - The release workflow's own package steps (`build.ps1 -QuickTest -Package -Mcpb`, `registry-entry.ps1`,
-  `test-distribution.ps1 -Release`) passed on the commit that sets the version: **136 quick self-tests** (122 at
+  `test-distribution.ps1 -Release`) passed on #169's branch, after which only this record and the live check's scripts changed: **136 quick self-tests** (122 at
   0.11.5), the documentation check (46 documents against 41 tools) and the distribution checks. `anode version` reports
   0.11.6, and the published `anode.exe` carries the 10.0.16 runtime.
 - `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed (no Anode or seat started).
