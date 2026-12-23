@@ -1,23 +1,30 @@
+using System.Runtime.InteropServices;
+
 namespace Anode.Cli;
 
 /// <summary>Opt-in live fixture: it refuses to create a window on the parent desktop.</summary>
 internal static class DesktopFixture
 {
     /// <summary>
-    /// A Windows task dialog with a checkbox, a button that leaves it open and one that closes it, for `selftest --dialogs`.
-    /// Unlike the live fixture, it opens on whichever desktop that check runs on.
+    /// A message box whose Help button leaves it open and whose OK button closes it, then a window with a Win32 checkbox, for
+    /// `selftest --dialogs`. Unlike the live fixture, they open on whichever desktop that check runs on.
     /// </summary>
     public static int RunDialog(string[] args)
     {
-        Application.EnableVisualStyles();
-        TaskDialog.ShowDialog(new TaskDialogPage
-        {
-            Caption = args.FirstOrDefault() ?? "Anode dialog test", Text = "Anode is checking dialog buttons.",
-            Verification = new TaskDialogVerificationCheckBox("Remember"),
-            Buttons = { new TaskDialogButton("Stay", allowCloseDialog: false), new TaskDialogButton("Finish") }
-        });
+        const int childVisibleTabStopAutoCheckBox = 0x40000000 | 0x10000000 | 0x00010000 | 0x3;
+        string caption = args.FirstOrDefault() ?? "Anode dialog test";
+        MessageBox.Show("Anode is checking dialog buttons.", caption, MessageBoxButtons.OK, MessageBoxIcon.None,
+            MessageBoxDefaultButton.Button1, 0, displayHelpButton: true);
+        using var form = new Form { Text = caption, Size = new Size(320, 140), StartPosition = FormStartPosition.CenterScreen };
+        // Windows Forms' own checkbox has another window class.
+        form.HandleCreated += (_, _) => CreateWindowEx(0, "BUTTON", "Remember", childVisibleTabStopAutoCheckBox, 24, 24, 200, 30, form.Handle, 0, 0, 0);
+        Application.Run(form);
         return 0;
     }
+
+    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateWindowEx(int exStyle, string className, string text, int style, int x, int y, int width, int height,
+        IntPtr parent, IntPtr menu, IntPtr instance, IntPtr parameter);
 
     public static int Run()
     {
