@@ -586,11 +586,9 @@ internal static class DesktopChecks
         });
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
-
     /// <summary>
-    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a message
-    /// box. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
+    /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a task
+    /// dialog. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
     /// </summary>
     public static string DialogButtons()
     {
@@ -604,27 +602,34 @@ internal static class DesktopChecks
         {
             // Another process opens the file, as File Explorer or a seat host does, so the dialog isn't this process's own.
             var warning = OpenWarning();
-            var thread = new Thread(() => MessageBoxW(IntPtr.Zero, "Anode is checking dialog buttons.", caption, 0x4000)) { IsBackground = true }; // MB_HELP
+            var remember = new TaskDialogVerificationCheckBox("Remember");
+            var page = new TaskDialogPage
+            {
+                Caption = caption, Text = "Anode is checking dialog buttons.", Verification = remember,
+                Buttons = { new TaskDialogButton("Stay", allowCloseDialog: false), new TaskDialogButton("Finish") }
+            };
+            var thread = new Thread(() => TaskDialog.ShowDialog(page)) { IsBackground = true, Name = caption };
+            thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
-            var box = Dialog(window => window.Str("title") == caption, "the message box");
-            WindowAccess.Act(box, "focus", new JsonObject());
-            Require(!Front(warning), "the message box did not come in front of the security warning");
+            var dialog = Dialog(window => window.Str("title") == caption, "the task dialog");
+            WindowAccess.Act(dialog, "focus", new JsonObject());
+            Require(!Front(warning), "the task dialog did not come in front of the security warning");
             // Behind another window, the warning has to come forward and stay there a moment before it takes the press.
             Runs(warning, "behind another window");
 
-            // Help leaves a message box open, and OK closes it.
-            var help = Press(box, 1);
-            Require(help.Bool("dialogOpen") == true && help.Str("note")!.Contains("still open", StringComparison.Ordinal),
-                "a button that left its dialog open was reported as " + help.ToJsonString());
-            var ok = Press(box, 0);
-            Require(ok["dialogOpen"] is null && thread.Join(5000), "a button that closed its dialog was reported as " + ok.ToJsonString());
+            Press(dialog, "Remember", "toggle");
+            Require(Front(dialog) && remember.Checked, $"a checkbox pressed in a dialog left it {(Front(dialog) ? "in front" : "inactive")} and the box {(remember.Checked ? "" : "not ")}checked");
+            var stay = Press(dialog, "Stay");
+            Require(Front(dialog) && stay.Bool("dialogOpen") == true && stay.Str("note")!.Contains("still open", StringComparison.Ordinal),
+                "a button that left its dialog open was reported as " + stay.ToJsonString());
+            var finish = Press(dialog, "Finish");
+            Require(finish["dialogOpen"] is null && thread.Join(5000), "a button that closed its dialog was reported as " + finish.ToJsonString());
 
             warning = OpenWarning();
-            var remember = Controls(warning).First(control => control.Str("role") == "CheckBox");
-            AccessibilityReader.Act(warning, remember, new JsonObject { ["action"] = "toggle" });
-            Require(Front(warning), "a checkbox pressed in the security warning left it inactive");
+            WindowAccess.Act(warning, "focus", new JsonObject());
+            Thread.Sleep(1000); // as an agent that focused the dialog and then looked at it
             Runs(warning, "in front");
-            return "Run in Windows' Open File security warning starts the program, behind another window and in front; a dialog left open is reported";
+            return "Run in Windows' Open File security warning starts the program, behind another window and in front; a dialog's checkbox works, and a dialog left open is reported";
         }
         finally
         {
@@ -656,17 +661,23 @@ internal static class DesktopChecks
                     return WindowTarget.FromJson(found.Obj("target")!);
             throw new InvalidOperationException(what + " did not open");
         }
-        static JsonObject[] Controls(WindowTarget window) =>
-            AccessibilityReader.Observe(window, new JsonObject())["elements"]!.AsArray().OfType<JsonObject>().ToArray();
-        static JsonObject Press(WindowTarget window, int button)
+        // Without a name, the first button: Run comes before Cancel, and both are named in Windows' language.
+        static JsonObject Press(WindowTarget window, string? name = null, string action = "invoke")
         {
-            var buttons = Controls(window).Where(control => control.Str("className") == "Button" && control.Str("role") == "Button").ToArray();
-            Require(buttons.Length > button, $"the dialog listed {buttons.Length} button(s)");
-            return AccessibilityReader.Act(window, buttons[button], new JsonObject { ["action"] = "invoke" });
+            string seen = "nothing";
+            // A dialog that has just opened can take a moment to list its controls.
+            for (var watch = Stopwatch.StartNew(); watch.ElapsedMilliseconds < 5000; Thread.Sleep(100))
+            {
+                var controls = AccessibilityReader.Observe(window, new JsonObject())["elements"]!.AsArray().OfType<JsonObject>().ToArray();
+                seen = string.Join(", ", controls.Select(control => $"{control.Str("role")} \"{control.Str("name")}\" ({control.Str("className")})"));
+                if (controls.FirstOrDefault(control => control.Str("className") == "Button" && (name is null || control.Str("name") == name)) is { } button)
+                    return AccessibilityReader.Act(window, button, new JsonObject { ["action"] = action });
+            }
+            throw new InvalidOperationException($"the dialog did not list {name ?? "a button"}, only {seen}");
         }
         void Runs(WindowTarget window, string where)
         {
-            var pressed = Press(window, 0); // Run comes before Cancel
+            var pressed = Press(window);
             for (var watch = Stopwatch.StartNew(); !File.Exists(marker) && watch.ElapsedMilliseconds < 5000;) Thread.Sleep(50);
             Require(File.Exists(marker) && pressed["dialogOpen"] is null, $"Run, pressed {where}, answered {pressed.ToJsonString()} and the program "
                 + (File.Exists(marker) ? "ran" : "did not run"));
