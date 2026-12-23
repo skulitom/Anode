@@ -4,6 +4,8 @@
 
 > 本文是英文 README 的完整译本，译自 2026 年 12 月 3 日的英文版。两者如有出入，以[英文 README](https://github.com/skulitom/Anode/blob/main/README.md) 为准。除《多个智能体会话共用一个 seat》一页外，文中链接的文档和比较页面都是英文的。
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-skulitom-anode-d83c777e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-skulitom-anode-d83c777e)
+
 **直接操作你的 Windows 桌面的 computer use 智能体可能会接管你的鼠标和键盘；Anode 则给它们一个自己的桌面。** Anode 是一个 Windows MCP 服务器和命令行工具（CLI），用于后台 computer use（让 AI 智能体操作电脑界面）、隔离的图形界面测试和 UI 自动化。Claude Code、Codex 或其他本地（stdio）MCP 客户端会得到一个与你的会话分开的交互式 Windows 会话，它有自己的屏幕、指针和键盘焦点，称为 *seat*。能否看到 seat，在 Anode 本身启动时就已决定：如果是你的智能体通过 MCP 启动 Anode，或者你用 `anode start --hidden` 启动它，seat 就是隐藏的；如果你用 `anode start` 或 `anode up` 启动它，会打开查看器。之后可以用 `anode show` 打开查看器。智能体在 seat 里用 Anode 自己的工具操作原生应用和有头（headed）浏览器并截图，你则继续在自己的会话里工作。Anode 不会改变 Claude 或 Codex 内置的 computer use：智能体改为通过 Anode 的 MCP 工具工作。
 
 **智能体在隐藏的 seat 里工作时，不抢你的鼠标，不抢你当前应用的键盘焦点，你的屏幕上也不会出现截屏边框**：它的点击、按键和截图都发生在 seat 里。
