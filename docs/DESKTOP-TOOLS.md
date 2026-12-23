@@ -74,7 +74,7 @@ Pressing a button in a standard Windows dialog brings the dialog to the front fi
 second after `invoke`, the result has `dialogOpen: true`: that is normal for a button such as Help, but if the
 button should have closed it, the press may have had no effect. In 0.11.5 and earlier, `invoke` on Run in
 Windows' "Open File - Security Warning" reports success without running anything: use `seat_window` with
-`focus` on the dialog, wait a second, then click Run.
+`focus` on the dialog, wait two seconds, then click Run.
 Successful action submission is not proof that an application completed its work;
 inspect again to confirm the result, including possible modal dialogs.
 
