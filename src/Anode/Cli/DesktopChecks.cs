@@ -590,27 +590,21 @@ internal static class DesktopChecks
     /// Presses buttons in real Windows dialogs: "Open File - Security Warning" for a file marked as downloaded, and a task
     /// dialog. It needs a desktop with nobody at it, because the dialogs open there and take the focus.
     /// </summary>
-    public static string DialogButtons()
+    public static string DialogButtons() => Task.Run(PressDialogButtons).WaitAsync(TimeSpan.FromSeconds(90)).GetAwaiter().GetResult();
+
+    private static string PressDialogButtons()
     {
         string folder = Path.Combine(Path.GetTempPath(), $"anode-dialog-check-{Environment.ProcessId}");
         string file = Path.Combine(folder, "downloaded.cmd"), marker = Path.Combine(folder, "ran.txt"), caption = "Anode dialog check " + Environment.ProcessId;
         Directory.CreateDirectory(folder);
         File.WriteAllText(file, "@echo ran> \"%~dp0ran.txt\"\r\n");
         File.WriteAllText(file + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
-        Process? opener = null;
+        Process? opener = null, fixture = null;
         try
         {
             // Another process opens the file, as File Explorer or a seat host does, so the dialog isn't this process's own.
             var warning = OpenWarning();
-            var remember = new TaskDialogVerificationCheckBox("Remember");
-            var page = new TaskDialogPage
-            {
-                Caption = caption, Text = "Anode is checking dialog buttons.", Verification = remember,
-                Buttons = { new TaskDialogButton("Stay", allowCloseDialog: false), new TaskDialogButton("Finish") }
-            };
-            var thread = new Thread(() => TaskDialog.ShowDialog(page)) { IsBackground = true, Name = caption };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
+            fixture = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, new[] { "__dialog-fixture", caption }) { UseShellExecute = false })!;
             var dialog = Dialog(window => window.Str("title") == caption, "the task dialog");
             WindowAccess.Act(dialog, "focus", new JsonObject());
             Require(!Front(warning), "the task dialog did not come in front of the security warning");
@@ -618,12 +612,13 @@ internal static class DesktopChecks
             Runs(warning, "behind another window");
 
             Press(dialog, "Remember", "toggle");
-            Require(Front(dialog) && remember.Checked, $"a checkbox pressed in a dialog left it {(Front(dialog) ? "in front" : "inactive")} and the box {(remember.Checked ? "" : "not ")}checked");
+            string? state = Control(dialog, "Remember").Str("toggleState");
+            Require(Front(dialog) && state == "On", $"a checkbox pressed in a dialog left it {(Front(dialog) ? "in front" : "inactive")} and the box {state}");
             var stay = Press(dialog, "Stay");
             Require(Front(dialog) && stay.Bool("dialogOpen") == true && stay.Str("note")!.Contains("still open", StringComparison.Ordinal),
                 "a button that left its dialog open was reported as " + stay.ToJsonString());
             var finish = Press(dialog, "Finish");
-            Require(finish["dialogOpen"] is null && thread.Join(5000), "a button that closed its dialog was reported as " + finish.ToJsonString());
+            Require(finish["dialogOpen"] is null && fixture.WaitForExit(5000), "a button that closed its dialog was reported as " + finish.ToJsonString());
 
             warning = OpenWarning();
             WindowAccess.Act(warning, "focus", new JsonObject());
@@ -634,6 +629,8 @@ internal static class DesktopChecks
         finally
         {
             Close();
+            if (fixture is { HasExited: false }) fixture.Kill();
+            fixture?.Dispose();
             try { Directory.Delete(folder, recursive: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* left in the temporary folder */ }
         }
@@ -661,8 +658,10 @@ internal static class DesktopChecks
                     return WindowTarget.FromJson(found.Obj("target")!);
             throw new InvalidOperationException(what + " did not open");
         }
+        static JsonObject Press(WindowTarget window, string? name = null, string action = "invoke") =>
+            AccessibilityReader.Act(window, Control(window, name), new JsonObject { ["action"] = action });
         // Without a name, the first button: Run comes before Cancel, and both are named in Windows' language.
-        static JsonObject Press(WindowTarget window, string? name = null, string action = "invoke")
+        static JsonObject Control(WindowTarget window, string? name)
         {
             string seen = "nothing";
             // A dialog that has just opened can take a moment to list its controls.
@@ -671,7 +670,7 @@ internal static class DesktopChecks
                 var controls = AccessibilityReader.Observe(window, new JsonObject())["elements"]!.AsArray().OfType<JsonObject>().ToArray();
                 seen = string.Join(", ", controls.Select(control => $"{control.Str("role")} \"{control.Str("name")}\" ({control.Str("className")})"));
                 if (controls.FirstOrDefault(control => control.Str("className") == "Button" && (name is null || control.Str("name") == name)) is { } button)
-                    return AccessibilityReader.Act(window, button, new JsonObject { ["action"] = action });
+                    return button;
             }
             throw new InvalidOperationException($"the dialog did not list {name ?? "a button"}, only {seen}");
         }

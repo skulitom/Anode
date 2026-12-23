@@ -3,6 +3,22 @@ namespace Anode.Cli;
 /// <summary>Opt-in live fixture: it refuses to create a window on the parent desktop.</summary>
 internal static class DesktopFixture
 {
+    /// <summary>
+    /// A Windows task dialog with a checkbox, a button that leaves it open and one that closes it, for `selftest --dialogs`.
+    /// Unlike the live fixture, it opens on whichever desktop that check runs on.
+    /// </summary>
+    public static int RunDialog(string[] args)
+    {
+        Application.EnableVisualStyles();
+        TaskDialog.ShowDialog(new TaskDialogPage
+        {
+            Caption = args.FirstOrDefault() ?? "Anode dialog test", Text = "Anode is checking dialog buttons.",
+            Verification = new TaskDialogVerificationCheckBox("Remember"),
+            Buttons = { new TaskDialogButton("Stay", allowCloseDialog: false), new TaskDialogButton("Finish") }
+        });
+        return 0;
+    }
+
     public static int Run()
     {
         try { Seat.SeatHost.VerifyCurrentSession(); }

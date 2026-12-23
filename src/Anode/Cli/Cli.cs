@@ -72,6 +72,8 @@ internal static partial class Cli
                 return Core.Processes.ExecutionWorker.Run();
             case "__desktop-fixture":
                 return DesktopFixture.Run();
+            case "__dialog-fixture":
+                return DesktopFixture.RunDialog(rest);
             case "__steam-ready":
                 return Core.Steam.SteamReadiness.Probe();
             case "__viewer-preview":
