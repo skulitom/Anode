@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.6 — 2026-12-27
 
 - **Run in Windows' "Open File - Security Warning" starts the program.** `seat_element` with `invoke` reported
   success there while nothing ran, and later clicks on Run did nothing either (Compass B-019). .NET's UI
