@@ -28,6 +28,8 @@ internal sealed class AnodeDaemon : IDisposable
     private bool _promptForCredentials;
     private bool _seatSignedInWithPassword;
     private int _connectionAttempt;
+    // Protected by _lifecycleGate until the host startup takes ownership after login.
+    private StartupTiming? _viewerTiming;
     private TaskCompletionSource _stateChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Func<uint?> _findChild;
     private readonly Func<string?> _blockingSummary;
@@ -354,13 +356,28 @@ internal sealed class AnodeDaemon : IDisposable
     private async Task BringUpSeatAsync()
     {
         CancellationToken cancel;
-        lock (_lifecycleGate) cancel = _bringUpCancellation.Token;
+        StartupTiming timing;
+        lock (_lifecycleGate)
+        {
+            cancel = _bringUpCancellation.Token;
+            timing = _viewerTiming ?? new StartupTiming(StartupStage.Gate);
+            _viewerTiming = null;
+            timing.Enter(StartupStage.Gate);
+        }
+        string? summary = null;
+        void Fail(string message)
+        {
+            summary = timing.Finish(StartupOutcome.Failed);
+            SetState("error", message);
+        }
+
         bool entered = false;
         try
         {
             await _seatGate.WaitAsync(cancel).ConfigureAwait(false);
             entered = true;
             if (_hostReady && _seat is { IsConnected: true }) return;
+            timing.Enter(StartupStage.Child);
             uint? id = await ChildSession.WaitForIdAsync(TimeSpan.FromSeconds(60), cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             lock (_lifecycleGate)
@@ -368,7 +385,7 @@ internal sealed class AnodeDaemon : IDisposable
                 cancel.ThrowIfCancellationRequested();
                 if (id is null)
                 {
-                    SetState("error", $"Windows connected the viewer but never reported a child session. Run `anode doctor`. See {Links.Troubleshooting}#the-seat-will-not-come-up");
+                    Fail($"Windows connected the viewer but never reported a child session. Run `anode doctor`. See {Links.Troubleshooting}#the-seat-will-not-come-up");
                     return;
                 }
                 _sessionId = id;
@@ -384,18 +401,19 @@ internal sealed class AnodeDaemon : IDisposable
                     Env.ExecutablePath,
                     $"--channel {Env.Channel} __seat-host --state-dir " + DaemonLauncher.Quote(Env.StateDirectory),
                     AppContext.BaseDirectory);
-            }, cancel).ConfigureAwait(false);
+            }, cancel, timing).ConfigureAwait(false);
 
             lock (_lifecycleGate)
             {
                 cancel.ThrowIfCancellationRequested();
                 if (connected is null)
                 {
-                    SetState("error", $"The seat came up but its host never answered. A PC whose CPU is near its limit can cause this. Log: {Env.LogPath}. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered");
+                    Fail($"The seat came up but its host never answered. A PC whose CPU is near its limit can cause this. Log: {Env.LogPath}. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered");
                     return;
                 }
             }
 
+            timing.Enter(StartupStage.Ping);
             (_seat, var pong) = await GreetHostAsync(Env.SeatPipe, connected, TimeSpan.FromSeconds(30), 10_000, cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             lock (_lifecycleGate)
@@ -403,7 +421,7 @@ internal sealed class AnodeDaemon : IDisposable
                 cancel.ThrowIfCancellationRequested();
                 if (pong.Bool("ok") != true)
                 {
-                    SetState("error", _seat is null
+                    Fail(_seat is null
                         ? $"The seat host started but did not answer: {pong.Str("error")}. A PC whose CPU is near its limit can cause this; start the seat again when it is less busy. See {Links.Troubleshooting}#the-seat-came-up-but-its-host-never-answered"
                         : $"The seat host replied with an error: {pong.Str("error")}");
                     return;
@@ -411,7 +429,7 @@ internal sealed class AnodeDaemon : IDisposable
                 if (pong.Obj("result")?.Int("session") != (int)id.Value)
                 {
                     DisposeSeatClient();
-                    SetState("error", "The seat host answered from a different Windows session. Refusing to send input.");
+                    Fail("The seat host answered from a different Windows session. Refusing to send input.");
                     return;
                 }
                 _hostReady = true;
@@ -419,17 +437,18 @@ internal sealed class AnodeDaemon : IDisposable
                 var screen = DisplayMode.FromJson(pong.Obj("result")?.Obj("screen"));
                 // Measured rather than taken from the options: this is what a reset restores.
                 _startDisplay ??= screen;
+                summary = timing.Finish(StartupOutcome.Ready);
                 SetState("ready", $"Seat ready in session {id} at {screen?.ToString() ?? "an unknown size"}. Programs you start here stay out of your way.");
             }
-            Log.Info($"seat ready: session {id}");
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
+            summary = timing.Finish(StartupOutcome.Cancelled);
             if (entered) DisposeSeatClient();
-            Log.Info("seat bring-up cancelled");
         }
         catch (Exception ex)
         {
+            summary = timing.Finish(StartupOutcome.Failed);
             Log.Error("bring-up failed", ex);
             lock (_lifecycleGate)
                 if (!cancel.IsCancellationRequested) SetState("error", $"Bring-up failed: {ex.Message}");
@@ -437,12 +456,14 @@ internal sealed class AnodeDaemon : IDisposable
         finally
         {
             if (entered) _seatGate.Release();
+            if (summary is not null) Log.Info(summary);
         }
     }
 
-    internal static async Task<JsonPipeClient?> ConnectHostAsync(string pipe, Action launch, CancellationToken cancel)
+    internal static async Task<JsonPipeClient?> ConnectHostAsync(string pipe, Action launch, CancellationToken cancel, StartupTiming? timing = null)
     {
         // Keep the reuse window even on first login: Windows can still be preparing the session.
+        timing?.Enter(StartupStage.Probe);
         var existing = await JsonPipeClient.TryConnectAsync(pipe, 500, cancel).ConfigureAwait(false);
         if (cancel.IsCancellationRequested)
         {
@@ -450,7 +471,9 @@ internal sealed class AnodeDaemon : IDisposable
             cancel.ThrowIfCancellationRequested();
         }
         if (existing is not null) return existing;
+        timing?.Enter(StartupStage.Launch);
         launch();
+        timing?.Enter(StartupStage.Pipe);
         return await ConnectSeatWithRetryAsync(pipe, TimeSpan.FromSeconds(90), cancel).ConfigureAwait(false);
     }
 
@@ -1222,8 +1245,17 @@ internal sealed class AnodeDaemon : IDisposable
 
     private void SetState(string state, string message)
     {
+        string? timing = null;
         lock (_lifecycleGate)
         {
+            // A connection can fail or be stopped before Windows ever starts the host.
+            if (_viewerTiming is not null && (state is "error" or "logon-error" or "stopping" || state == "connecting" && _reconnecting))
+            {
+                timing = _viewerTiming.Finish(state is "error" or "logon-error" ? StartupOutcome.Failed : StartupOutcome.Cancelled);
+                _viewerTiming = null;
+            }
+            if (state == "connecting") _viewerTiming ??= new StartupTiming(StartupStage.Connect);
+            if (state == "signing-in") _viewerTiming?.Enter(StartupStage.SignIn);
             if (state is "error" or "logon-error" or "detached") _lastError = message;
             // The detached message says the seat still runs and how to reconnect it, which a stop makes untrue.
             else if (state == "ready" || (state == "stopping" && _state == "detached")) _lastError = string.Empty;
@@ -1232,7 +1264,7 @@ internal sealed class AnodeDaemon : IDisposable
         }
         _window?.SetStatus(message);
         _window?.SetHeadline(state);
-        Log.Info($"[{state}] {message}");
+        Log.Info($"[{state}] {message}" + (timing is null ? "" : " | " + timing));
     }
 
     // Call while holding _lifecycleGate so a waiter cannot miss the transition it just inspected.

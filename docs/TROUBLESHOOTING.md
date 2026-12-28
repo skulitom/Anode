@@ -225,6 +225,11 @@ host came:
 | `seat host could not ask the daemon: UnauthorizedAccessException` | Windows refused the seat access to Anode, usually because Anode was started as administrator. Quit it from its tray menu and start it from an ordinary terminal. Another name in that place: start the seat again, and report the line if it comes back. |
 | `seat host listening on`, but after the error | The host was only late. Start the seat again: it uses this host. |
 
+Look for `startup timing` in the daemon log. It names the outcome and last stage, with milliseconds
+for the viewer connection, Windows sign-in, startup queue, child session lookup, existing host
+probe, Task Scheduler launch, wait for the host pipe and first ping (including retries).
+A dash means Anode skipped that stage or never reached it. A long wait alone doesn't identify the cause.
+
 `the daemon did not answer whether session N is its seat; asking again` and `seat host not started: another one
 already runs` are not failures by themselves: the first host goes on. The usual causes:
 
