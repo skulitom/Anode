@@ -254,19 +254,56 @@ of the release process) and updates the pages that said `saveAs` was not release
 
 ### Live validation
 
-Recorded here on `main` after the owner's `scripts\release-check.ps1` run on the release commit
-(its `summary.txt`). The tag stays on the tested commit, so the copy of this file inside the
-release does not include it. Not run yet.
+The 28 December 2026 live check tested `15da995`. The daemon and seat host both ran
+from the candidate's packaged executable on the dev channel alongside the installed 0.11.5.
+Windows declined automatic sign-in (2055). After manual sign-in the viewer was hidden for the
+complete run. The test acquired and released the desktop lease. No checks were skipped.
+
+On the earlier candidate `dbb7f47`, the viewer changed from visible to hidden during testing and
+the viewer-state assertion stopped the run. With the viewer stable, Chrome 159 sometimes
+returned only browser controls on the first observation. With #173, the packaged worker
+found all four form controls on the first call in 12 fresh Chrome profiles. The first live
+check after sign-in on the final commit still missed the form once (37 browser controls and
+no matching fields). Four diagnostic runs with disposable profiles passed in regular and app
+windows. All six checks then passed together in the run recorded below.
+
+An extra run passed the desktop, Chrome, input and Explorer checks, then stopped before
+the lease-expiry test because two agents were waiting. It did not reach the display check.
+
+The [post-merge Windows job](https://github.com/skulitom/Anode/actions/runs/52337531269)
+initially failed when the security warning remained open behind another window. Rerunning that
+job on the same commit passed all three dialog positions. The live agent-calls test also
+confirmed that Run started the disposable program.
+
+The local ZIP had SHA-256 `44b1f959e1e5e2e860a6122f5f39992ead4f63b784211e5b7e6f341b0c023b05`.
+The [release workflow](https://github.com/skulitom/Anode/actions/runs/52346070136) built the
+[published ZIP](https://github.com/skulitom/Anode/releases/tag/v0.11.6) from the same commit
+with SHA-256 `c6cf7ad2f82b3d38b7f283d6231411359b945569e6c2ec6f55d5d07cc22b5f38`.
+
+```text
+Anode release check: PASSED
+Commit 15da9955ef20d244c6fac1515793b2afa606c025 (the commit that set 0.11.6: no, that is 5a77bea)
+Anode 0.11.6, C:\DEV\Anode-0116-final\artifacts\pkg-build\anode.exe, channel dev, Windows 10.0.26200, seat session 6
+2026-12-28 17:09:39Z to 17:10:53Z
+desktop       passed   10 s   15 checks
+chrome-form   passed   11 s   Chrome 159.0.8154.113, no warnings
+development   passed   13 s   input delivery confirmed
+explorer      passed    1 s   1 controls
+agent-calls   passed   32 s   6 checks
+display       passed    7 s   4 displays, reset to 1280x720 at 100%
+Note: HEAD is not the commit that set 0.11.6 (5a77bea); a tag here releases the commits after it too.
+Tag: git tag v0.11.6 15da9955ef20d244c6fac1515793b2afa606c025  then  git push origin v0.11.6
+```
 
 ### Build and package validation
 
-- The release workflow's own package steps (`build.ps1 -QuickTest -Package -Mcpb`, `registry-entry.ps1`,
-  `test-distribution.ps1 -Release`) passed on #169's branch, after which only this record and the live check's scripts changed: **136 quick self-tests** (122 at
-  0.11.5), the documentation check (46 documents against 41 tools) and the distribution checks. `anode version` reports
-  0.11.6, and the published `anode.exe` carries the 10.0.16 runtime.
-- `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed (no Anode or seat started).
-- Windows CI on the candidate repeats the build, packaging, quick suite, installation, distribution and documentation
-  checks, and runs the environment self-test on a GitHub-hosted Windows runner and the Linux MCP host job.
+- The tested commit includes the startup polling change (#171), sign-in warnings (#172)
+  and Chrome page discovery fix (#173). The packaged and debug quick suites passed all
+  137 checks. The documentation check covered 46 documents and 41 tools. Packaging, registry
+  entry generation, installation and distribution checks passed with the pinned 10.0.16 runtime.
+- `scripts\release-check.ps1 -DryRun` and `scripts\test-release-check.ps1` passed without starting Anode or a seat.
+- Windows CI on the candidate passed the build, packaging, quick suite, installation, distribution and documentation
+  checks, the environment self-test on a GitHub-hosted Windows runner and the Linux MCP host job.
 
 ### Coverage limits and known issues
 
@@ -294,10 +331,10 @@ release does not include it. Not run yet.
   host. A host of 0.11.5 or earlier that a daemon kept (`--keep`) across the update doesn't take the mutex.
 - The log's limit and shared writing are covered on temporary files. While an Anode before 0.11.6 still runs beside this one,
   or another program keeps the log open for itself, a line can still wait up to a second and then be lost, and the rename waits for a later line.
-- The first observation of a browser window has **not been run in a live seat**. Its quick check uses an
-  in-process window; real Chrome, Edge and Electron windows were observed on a hidden desktop in the
-  developer's own session, through the kept worker's loop but without a daemon, a seat host or a lease.
-  The live check runs it in Chrome, in `test-chrome-form.ps1`, and not in Edge or Electron.
+- A new Chrome page can take longer than the two-second discovery budget to appear.
+  If only the browser controls appear, inspect again or wait for a page field before acting.
+  The live seat check used Chrome. Edge and Electron were checked separately on a hidden
+  desktop without the daemon, seat host or lease.
 - The dialog button fix has no quick check, because the dialogs take the focus of the desktop they open on. It was run in
   real Windows dialogs on CI's hosted runner, and the live check presses Run in the real warning in the seat. It covers buttons of the window class
   `Button`; other toolkits' buttons are pressed as before.
