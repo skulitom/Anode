@@ -4,7 +4,7 @@
     Read-only documentation checks: links, GitHub anchors, tool counts and tool names.
 .DESCRIPTION
     Resolves every relative link and #anchor, and every link into github.com/skulitom/Anode (main)
-    or raw.githubusercontent.com/skulitom/Anode/main, in README.md, README.zh-CN.md, CHANGELOG.md,
+    or raw.githubusercontent.com/skulitom/Anode/main, in README.md, README.*.md, CHANGELOG.md,
     CONTRIBUTING.md, AGENTS.md, CLAUDE.md, llms.txt, docs/*.md, examples/**/*.md, packaging/**/*.md, the agent skill
     and the distribution manifests that exist (packaging/mcpb, packaging/winget, server.json, plugin
     and marketplace JSON, glama.json, bucket/anode.json). Tool counts, the PROTOCOL.md tool list and
@@ -173,10 +173,12 @@ function Test-Link([string]$Document, [int]$Line, [string]$Target) {
 }
 
 # Distribution manifests quote documentation URLs, tool names and counts as well.
-$documents = @(@('README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'llms.txt', 'skills\anode-desktop\SKILL.md',
+$documents = @(@('README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'llms.txt', 'skills\anode-desktop\SKILL.md',
     'packaging\mcpb\manifest.json', 'server.json', 'plugin.json', '.claude-plugin\plugin.json', '.claude-plugin\marketplace.json',
     '.codex-plugin\plugin.json', '.agents\plugins\marketplace.json', 'glama.json', 'bucket\anode.json') |
     ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+# The README's translations: README.<language>.md.
+$documents += @(Get-ChildItem -LiteralPath $root -Filter 'README.*.md' -File | ForEach-Object { $_.FullName })
 $documents += @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Filter '*.md' -File | ForEach-Object { $_.FullName })
 foreach ($glob in @('examples\*.md', 'packaging\*.md', 'packaging\winget\*.yaml')) {
     $path = Join-Path $root (Split-Path -Parent $glob)
@@ -192,6 +194,8 @@ $linkPatterns = @(
     '\b(?:href|src)\s*=\s*"([^"]*)"',
     '(?i)\bhttps://(?:github\.com|raw\.githubusercontent\.com)/skulitom/anode\b[^\s<>"''()\[\]`*]*')
 $tools = @(Get-McpToolNames $Anode)
+$toolCountPattern = '\b(?<n>\d+) (?:MCP )?(?:tools|herramientas|ferramentas)\b|(?<n>\d+) ?\u4e2a ?(?:MCP ?)?\u5de5\u5177|' +
+    '(?<n>\d+) ?\u500b\u306e ?(?:MCP ?)?\u30c4\u30fc\u30eb|\ub3c4\uad6c ?(?<n>\d+) ?\uac1c'
 $toolPattern = [regex]'\b(?:seat|anode|steam|gamepad|android)_[a-z]+(?:_[a-z]+)*\b'
 foreach ($path in $documents) {
     $document = Get-RelativeName $path
@@ -208,8 +212,9 @@ foreach ($path in $documents) {
         foreach ($target in $targets) { if ($target) { Test-Link $document ($i + 1) $target } }
         # CHANGELOG keeps historical counts and names.
         if ($document -ne 'CHANGELOG.md') {
-            # README.zh-CN.md writes '<n> \u4e2a MCP \u5de5\u5177'; the escapes keep this file ASCII for Windows PowerShell 5.1.
-            foreach ($match in [regex]::Matches($source.Prose[$i], '\b(?<n>\d+) (?:MCP )?tools\b|(?<n>\d+) ?\u4e2a ?(?:MCP ?)?\u5de5\u5177')) {
+            # The translations say it in English word order (es, pt-BR), as '<n> \u4e2a MCP \u5de5\u5177' (zh-CN), '<n> \u500b\u306e MCP
+            # \u30c4\u30fc\u30eb' (ja) or 'MCP \ub3c4\uad6c <n>\uac1c' (ko); the escapes keep this file ASCII for Windows PowerShell 5.1.
+            foreach ($match in [regex]::Matches($source.Prose[$i], $toolCountPattern)) {
                 if ([int]$match.Groups['n'].Value -ne $tools.Count) { Report $document ($i + 1) "says '$($match.Value)'; tools/list has $($tools.Count)" }
             }
             foreach ($match in $toolPattern.Matches($source.Lines[$i])) {
