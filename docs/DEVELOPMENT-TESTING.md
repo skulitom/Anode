@@ -7,9 +7,10 @@ Apps that restore a session, such as Windows 11 Notepad or a browser on the user
 the user's own documents in the seat, so test with the disposable fixtures below or a separate profile.
 
 > **Before you start:** hold a [desktop lease](MULTI-AGENT.md); each desktop command extends it.
-> CLI examples need `ANODE_AGENT_ID` and `ANODE_LEASE_TOKEN`; MCP supplies both after `seat_lease`
-> acquisition. Opt-in live scripts renew an existing lease but never acquire one, except
-> `test-agent-calls.ps1`, which lets it end and takes a new one. Release after cleanup.
+> CLI examples need `ANODE_AGENT_ID` and `ANODE_LEASE_TOKEN`. MCP supplies both after `seat_lease`
+> acquisition. Most live scripts renew an existing lease. The release check and the
+> [cold start check](#a-busy-dev-seat) take their own. `test-agent-calls.ps1` lets a lease end
+> and takes a new one. Release after cleanup.
 
 ## Choose the right interface
 
@@ -220,6 +221,41 @@ and `claude` then refuses `--channel`.
 
 `--channel dev` also keeps a release build on the dev channel. Remove the entries with
 `claude mcp remove --scope user anode-dev` and `codex mcp remove anode-dev`.
+
+## A busy dev seat
+
+To retest [#158](https://github.com/skulitom/Anode/issues/158) during a busy period, use a hidden,
+ready dev seat free for testing. Pass the exact executable running its host (0.11.6 or later). Set `ANODE_AGENT_ID`
+and `ANODE_LEASE_TOKEN` for your existing **dev** lease. The default run renews it for 120 seconds.
+Release it after the test. The script uses `--channel dev` throughout, leaves the viewer alone
+and never stops a seat.
+
+```powershell
+$exe = 'artifacts\pkg-build\anode.exe'
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-busy-seat.ps1 -Anode $exe
+```
+
+The script launches one disposable fixture and times five rounds of `windows --pid`, `inspect`
+(looking for `DraftNote`) and `capabilities --no-capture`. It checks for waiting agents before
+each round and closes the fixture on exit. If interrupted, the fixture also closes itself after ten
+minutes. Add `-LoadThreads 2` only when the PC can spare the CPU. This runs two lowest-priority
+background threads in the script process for at most 30 seconds, after three baseline rounds.
+The script limits the count to 32 and leaves at least two logical processors free.
+By default it adds no load.
+
+For a **cold start**, use a dedicated test PC or VM with no running Anode or retained seat.
+Add `-ColdStart` to the same command. After checking for desktop app conflicts, the script times one
+lease acquisition, including starting the hidden daemon and signing in. Any requested load starts
+before acquisition, with the same 30-second limit and no baseline. The script releases its own
+lease and leaves the dev seat running. A slow sign-in can outlast the added load.
+
+The JSON report gives UTC times, elapsed milliseconds including CLI startup, and average CPU use
+over each call from Windows `GetSystemTimes`. Exit 0 means each measured desktop operation (and
+the cold acquisition, if selected) succeeded with at least one sample at 66% CPU or above.
+Exit 2 means the run succeeded with insufficient load to draw that conclusion. Exit 1 records
+a failed check. A reuse run covers desktop calls only. To exercise the script without Anode
+or CPU load, replace `-Anode $exe` with `-DryRun`. Add `-ColdStart -DryRunCase windows` to
+check failure reporting and cleanup before a window ID is available. Dry runs use simulated CPU figures.
 
 ## Coverage and limits
 
