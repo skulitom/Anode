@@ -224,6 +224,8 @@ internal static class SelfTest
         Check(results, "startup status polling", () => DiagnosticsChecks.StartupPolling().GetAwaiter().GetResult());
         Check(results, "startup daemon discovery", () => StartupChecks.DaemonDiscovery().GetAwaiter().GetResult());
         Check(results, "startup host connection", () => StartupChecks.HostConnection().GetAwaiter().GetResult());
+        Check(results, "startup launch failure timing", () => StartupChecks.LaunchFailureTiming().GetAwaiter().GetResult());
+        Check(results, "startup cancellation timing", () => StartupChecks.HostCancellationTiming().GetAwaiter().GetResult());
         Check(results, "seat verification", () => SeatHostChecks.Verification().GetAwaiter().GetResult());
         Check(results, "one seat host per session", () => SeatHostChecks.OneHost().GetAwaiter().GetResult());
         Check(results, "startup first ping", () => StartupChecks.FirstPing().GetAwaiter().GetResult());

@@ -3,6 +3,7 @@ using System.IO.Pipes;
 using System.Text.Json.Nodes;
 using Anode.Core.Bridge;
 using Anode.Core.Launch;
+using Anode.Core.Util;
 using Anode.Daemon;
 
 namespace Anode.Cli;
@@ -52,29 +53,134 @@ internal static class StartupChecks
         string freshPipe = Name();
         using var freshServer = new JsonPipeServer(freshPipe, _ => Task.FromResult(JsonLine.Ok()));
         int launches = 0;
-        var fresh = AnodeDaemon.ConnectHostAsync(freshPipe, () => { launches++; freshServer.Start(); }, default);
+        // Elapsed milliseconds at the end of each stage, independent of how quickly the private pipe connects.
+        var timing = new StartupTiming(StartupStage.Connect, new Queue<long>([10, 30, 31, 35, 40, 60, 90, 125]).Dequeue);
+        timing.Enter(StartupStage.SignIn);
+        timing.Enter(StartupStage.Gate);
+        timing.Enter(StartupStage.Child);
+        var fresh = AnodeDaemon.ConnectHostAsync(freshPipe, () => { launches++; freshServer.Start(); }, default, timing);
         using var connected = await fresh.WaitAsync(TimeSpan.FromSeconds(3));
         Require(connected is not null && launches == 1, "new host did not launch and connect exactly once");
+        timing.Enter(StartupStage.Ping);
+        string line = timing.Finish(StartupOutcome.Ready);
+        Require(line == "startup timing outcome=Ready stage=Ping totalMs=125 connectMs=10 signInMs=20 gateMs=1 childMs=4 probeMs=5 launchMs=20 pipeMs=30 pingMs=35",
+            "incorrect timings for a fresh host: " + line);
 
         string retainedPipe = Name();
         using var retainedServer = new JsonPipeServer(retainedPipe, _ => Task.FromResult(JsonLine.Ok()));
+        timing = new StartupTiming(StartupStage.Gate, new Queue<long>([0, 15, 20]).Dequeue);
         var retained = AnodeDaemon.ConnectHostAsync(retainedPipe,
-            () => throw new InvalidOperationException("a retained host was launched twice"), default);
+            () => throw new InvalidOperationException("a retained host was launched twice"), default, timing);
         retainedServer.Start();
         using var reused = await retained.WaitAsync(TimeSpan.FromSeconds(3));
         Require(reused is not null && (await reused.RequestAsync("ping")).Bool("ok") == true,
             "reconnect did not wait for the retained host");
+        timing.Enter(StartupStage.Ping);
+        Require(timing.Finish(StartupOutcome.Ready).EndsWith("probeMs=15 launchMs=- pipeMs=- pingMs=5"), "a reused host showed a launch");
 
         using var cancel = new CancellationTokenSource();
+        timing = new StartupTiming(StartupStage.Gate, new Queue<long>([0, 7]).Dequeue);
         cancel.Cancel();
         try
         {
             using var unexpected = await AnodeDaemon.ConnectHostAsync(Name(),
-                () => throw new InvalidOperationException("cancelled startup launched a host"), cancel.Token);
+                () => throw new InvalidOperationException("cancelled startup launched a host"), cancel.Token, timing);
             throw new InvalidOperationException("host launch ignored cancellation");
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
-        return "missing hosts launch once; retained hosts are reused; cancellation prevents a launch";
+        line = timing.Finish(StartupOutcome.Cancelled);
+        Require(line.Contains("outcome=Cancelled stage=Probe totalMs=7") && line.EndsWith("probeMs=7 launchMs=- pipeMs=- pingMs=-"),
+            "cancelled startup timings: " + line);
+        return "fresh and reused hosts, cancellation before launch and timing of reached stages";
+    }
+
+    public static async Task<string> LaunchFailureTiming()
+    {
+        var timing = new StartupTiming(StartupStage.Child, new Queue<long>([8, 8, 23]).Dequeue);
+        var failure = new IOException(@"injected failure at C:\Users\someone");
+        try
+        {
+            using var unexpected = await AnodeDaemon.ConnectHostAsync(Name(), () => throw failure, default, timing);
+            throw new InvalidOperationException("the launch failure was lost");
+        }
+        catch (IOException ex) when (ReferenceEquals(ex, failure)) { }
+        string line = timing.Finish(StartupOutcome.Failed);
+        Require(line == "startup timing outcome=Failed stage=Launch totalMs=23 connectMs=- signInMs=- gateMs=- childMs=8 probeMs=0 launchMs=15 pipeMs=- pingMs=-",
+            "launch failure recorded anything beyond the timing fields: " + line);
+        // A failure or a stop before login must finish that attempt without reaching the host or changing the error.
+        string log = Path.Combine(Path.GetTempPath(), Name() + ".log");
+        try
+        {
+            using var divert = Log.Divert(log);
+            using var daemon = new AnodeDaemon(new SeatOptions(), () => null, () => null,
+                startHost: () => throw new InvalidOperationException("unexpected host start"),
+                logoff: _ => null, disconnectViewer: () => { }, forceGuest: () => 0);
+            var first = daemon.StartSeatAsync();
+            daemon.OnViewerConnected();
+            daemon.OnViewerLogonError(0);
+            Require((await first.WaitAsync(TimeSpan.FromSeconds(2))).Str("error") is { } error && !error.Contains("startup timing"),
+                "timing changed the sign-in error");
+            var second = daemon.StartSeatAsync();
+            await daemon.StopSeatAsync("test");
+            await second.WaitAsync(TimeSpan.FromSeconds(2));
+            var lines = File.ReadLines(log).Where(l => l.Contains("startup timing")).ToArray();
+            Require(lines.Length == 2 && lines[0].Contains("outcome=Failed stage=SignIn") && lines[1].Contains("outcome=Cancelled stage=Connect")
+                && lines[1].Contains("signInMs=-"), "a viewer attempt lost its timing or reused a previous attempt's stages");
+        }
+        finally { File.Delete(log); }
+        return "failed launch, rejected sign-in and Stop during connection each report the last stage";
+    }
+
+    public static async Task<string> HostCancellationTiming()
+    {
+        string log = Path.Combine(Path.GetTempPath(), Name() + ".log");
+        try
+        {
+            using var divert = Log.Divert(log);
+            using var daemon = new AnodeDaemon(new SeatOptions(), () => null, () => null,
+                logoff: _ => null, disconnectViewer: () => { }, forceGuest: () => 0);
+            static void NoLaunch(uint _) => throw new InvalidOperationException("unexpected host launch");
+
+            // Stop before assigning a session, so there is no session cleanup to run.
+            var stopping = daemon.BringUpSeatAsync(Name(), async (_, cancel) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancel);
+                return null;
+            }, NoLaunch);
+            await daemon.StopSeatAsync("test").WaitAsync(TimeSpan.FromSeconds(5));
+            await stopping;
+
+            // Lose the viewer while the new host's first ping is pending. Both failure paths cancel
+            // the same work as Stop, but the timing should preserve what ended this particular attempt.
+            foreach (bool disconnected in new[] { true, false })
+            {
+                string pipe = Name();
+                var ping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var host = new JsonPipeServer(pipe, request =>
+                {
+                    if (request.Str("op") == "ping") ping.TrySetResult();
+                    return reply.Task;
+                });
+                host.Start();
+                var start = daemon.StartSeatAsync();
+                var connecting = daemon.BringUpSeatAsync(pipe, (_, _) => Task.FromResult<uint?>(7), NoLaunch);
+                try
+                {
+                    await ping.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    if (disconnected) daemon.OnViewerDisconnected(1800);
+                    else daemon.OnViewerLogonError(0);
+                    await Task.WhenAll(start, connecting).WaitAsync(TimeSpan.FromSeconds(5));
+                }
+                finally { reply.TrySetResult(JsonLine.Ok()); }
+            }
+
+            var lines = File.ReadLines(log).Where(l => l.Contains("startup timing")).ToArray();
+            Require(lines.Length == 3 && lines[0].Contains("outcome=Cancelled stage=Child")
+                && lines.Skip(1).All(l => l.Contains("outcome=Failed stage=Ping")), "incorrect cancellation timing: " + string.Join(" | ", lines));
+        }
+        finally { File.Delete(log); }
+        return "Stop cancels host startup, while a disconnect or logon error during the first ping fails it";
     }
 
     /// <summary>A seat host that took the connection can be too busy, on a loaded PC, to answer its first ping in time (issue 158).</summary>
