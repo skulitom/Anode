@@ -1,6 +1,6 @@
 # <img src="assets/anode.svg" width="36" height="36" alt=""> Anode — background computer use on Windows for Claude Code and Codex
 
-English · [简体中文](https://github.com/skulitom/Anode/blob/main/README.zh-CN.md)
+English · [简体中文](https://github.com/skulitom/Anode/blob/main/README.zh-CN.md) · [日本語](https://github.com/skulitom/Anode/blob/main/README.ja.md) · [한국어](https://github.com/skulitom/Anode/blob/main/README.ko.md) · [Español](https://github.com/skulitom/Anode/blob/main/README.es.md) · [Português (Brasil)](https://github.com/skulitom/Anode/blob/main/README.pt-BR.md)
 
 <!-- mcp-name: io.github.skulitom/anode -->
 

@@ -1,8 +1,8 @@
 # <img src="assets/anode.svg" width="36" height="36" alt=""> Anode — 面向 Claude Code 和 Codex 的 Windows 后台 computer use
 
-[English](https://github.com/skulitom/Anode/blob/main/README.md) · 简体中文
+[English](https://github.com/skulitom/Anode/blob/main/README.md) · 简体中文 · [日本語](https://github.com/skulitom/Anode/blob/main/README.ja.md) · [한국어](https://github.com/skulitom/Anode/blob/main/README.ko.md) · [Español](https://github.com/skulitom/Anode/blob/main/README.es.md) · [Português (Brasil)](https://github.com/skulitom/Anode/blob/main/README.pt-BR.md)
 
-> 本文是英文 README 的完整译本，译自 2026 年 12 月 3 日的英文版。两者如有出入，以[英文 README](https://github.com/skulitom/Anode/blob/main/README.md) 为准。除《多个智能体会话共用一个 seat》一页外，文中链接的文档和比较页面都是英文的。
+> 本文是英文 README 的完整译本，译自 2026 年 12 月 22 日的英文版。两者如有出入，以[英文 README](https://github.com/skulitom/Anode/blob/main/README.md) 为准。除《多个智能体会话共用一个 seat》一页外，文中链接的文档和比较页面都是英文的。
 
 **直接操作你的 Windows 桌面的 computer use 智能体可能会接管你的鼠标和键盘；Anode 则给它们一个自己的桌面。** Anode 是一个 Windows MCP 服务器和命令行工具（CLI），用于后台 computer use（让 AI 智能体操作电脑界面）、隔离的图形界面测试和 UI 自动化。Claude Code、Codex 或其他本地（stdio）MCP 客户端会得到一个与你的会话分开的交互式 Windows 会话，它有自己的屏幕、指针和键盘焦点，称为 *seat*。能否看到 seat，在 Anode 本身启动时就已决定：如果是你的智能体通过 MCP 启动 Anode，或者你用 `anode start --hidden` 启动它，seat 就是隐藏的；如果你用 `anode start` 或 `anode up` 启动它，会打开查看器。之后可以用 `anode show` 打开查看器。智能体在 seat 里用 Anode 自己的工具操作原生应用和有头（headed）浏览器并截图，你则继续在自己的会话里工作。Anode 不会改变 Claude 或 Codex 内置的 computer use：智能体改为通过 Anode 的 MCP 工具工作。
 
@@ -25,7 +25,7 @@
 - **在用 Windows-MCP？** 从 0.8.8 版起，它的控制闸门（control gate）会在你使用自己的鼠标或键盘时暂停智能体。把它放在 seat 里运行，你的输入就留在你自己的会话中：[在后台运行 Windows-MCP](https://skulitom.github.io/Anode/compare/windows-mcp-in-the-background/)（2026 年 10 月 22 日在无人使用电脑时测试：13 次工具调用，没有暂停，电脑的鼠标指针从未移动；有人同时使用电脑时的情况尚未测量）。
 - **在用 Codex、Claude、GitHub Copilot、agent-desktop 或 Cua Driver 的 computer use？** 根据它们自己的文档，Codex 在 Windows 上会接管你的鼠标指针和前台窗口，Claude 在 Windows 上工作时会隐藏你的其他窗口（它的后台模式只支持 macOS），而 Copilot 的应用、agent-desktop 和 Cua Driver 会尽量在后台工作，这三者都在你自己的会话中进行。它们与 Anode 的 seat 相比如何：[Windows 上的后台 AI computer use](https://skulitom.github.io/Anode/compare/windows-computer-use-in-the-background/)（2026 年 11 月 6 日核对；其他工具依据其文档，我们没有运行）。单独的会话与 agent-desktop、Asctrl、dsh-windows-parallel-mcp 和微软的会话容器相比：[单独的 Windows 会话多了什么](#单独的-windows-会话多了什么)（2026 年 11 月 29 日，依据它们的文档和代码，我们一个都没有运行）。
 - **在用 Claude Code？** 根据其文档，Claude Code 命令行自带的 computer use 在 Windows 上不可用。借助 Anode 的 MCP 服务器，以无头（headless）模式运行的 Claude Code 构建了一个 Windows Forms 应用，在 seat 中启动它，在那里发现了一个错误的合计，修复源代码，重新构建并重新检查；6 次运行中有 5 次完成，而且这个应用从未在电脑自己的桌面上出现窗口或成为前台窗口：[Claude Code 在 Windows 上的后台 computer use](https://skulitom.github.io/Anode/compare/claude-code-background-computer-use-windows/)（2026 年 11 月 15 日用 Claude Code 2.1.325 和 Anode 0.11.4 测试；停下的那次运行是因为我们自己的权限列表拒绝了一个工具；一个小应用，6 次运行）。
-- **在用 Codex 或 Orca，并被告知要用虚拟机？** 根据 OpenAI 的文档，Codex 在 Windows 上的 computer use 无法在后台工作，他们建议使用 Windows 虚拟机；微软 MXC 会话容器的设计文档说，合成输入在其中会被阻止；微软的 Agent Workspace 仍是非公开预览版。如何改为在 Codex 中注册 Anode，以及什么时候虚拟机、Windows 沙盒或 MXC 仍是更好的选择：[无需虚拟机的 Windows 后台 computer use](https://skulitom.github.io/Anode/compare/background-computer-use-windows-without-vm/)（2026 年 11 月 19 日核对；Codex、Orca 和 MXC 依据其文档，我们没有运行）。
+- **在用 Codex 或 Orca，并被告知要用虚拟机？** 根据 OpenAI 的文档，Codex 在 Windows 上的 computer use 无法在后台工作，他们建议使用 Windows 虚拟机；微软 MXC 会话容器的设计文档说，合成输入在其中会被阻止；微软的 Agent Workspace 仍是非公开预览版。如何改为在 Codex 中注册 Anode，以及什么时候虚拟机、Windows 沙盒或 MXC 仍是更好的选择：[无需虚拟机的 Windows 后台 computer use](https://skulitom.github.io/Anode/compare/background-computer-use-windows-without-vm/)（2026 年 11 月 19 日核对；Codex、Orca 和 MXC 依据其文档，我们没有运行）。把 Anode 加入 Orca：[根据 Orca 文档整理的步骤](docs/CONNECTING-AGENTS.md#orca)（2026 年 12 月 21 日，我们没有试过）。
 
 ## 三条命令完成安装
 
@@ -197,7 +197,7 @@ flowchart LR
 
 - 每台电脑同一时间只有一个 seat：智能体和 CLI 客户端共享它并轮流使用。
 - 不适用于 Windows 家庭版或 macOS，也不适用于需要安全沙箱的情况：[何时用哪个](docs/COMPARISON.md)说明了该改用什么。
-- 文件、账户、网络端口和单实例应用都是共享的。Steam 游戏在 seat 中运行时，使用的是你桌面上的 Steam 客户端（它仍留在你的桌面上），没有游戏内覆盖界面（overlay），也没有 Steam 输入（Steam Input）；其他单实例应用可能已经属于你的主会话。做浏览器测试时，请使用单独的浏览器配置文件。
+- 文件、账户、网络端口和单实例应用都是共享的。Steam 游戏在 seat 中运行时，使用的是你桌面上的 Steam 客户端（它仍留在你的桌面上），没有游戏内覆盖界面（overlay），也没有 Steam 输入（Steam Input）；其他单实例应用可能已经属于你的主会话。做浏览器测试时，请使用单独的浏览器配置文件。seat 是第二次登录，所以你桌面上的一些应用会对此作出反应：TeamViewer 会退出登录，直到 seat 停止；Raycast 会自行关闭（[已知情况](docs/TROUBLESHOOTING.md#starting-a-seat-signs-an-app-out-or-closes-it-on-your-desktop)）。
 - 截图和输入取决于 Windows 和具体应用。用 `anode capabilities` 检查；seat 已连接本身并不能证明截图或输入可用。
 - 受保护的视频和独占全屏可能无法截取。如果没有安装 [HidHide](https://github.com/nefarius/HidHide/releases)，虚拟手柄的输入也会传到你主桌面上的游戏。
 
