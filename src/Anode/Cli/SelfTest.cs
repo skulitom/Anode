@@ -210,6 +210,7 @@ internal static class SelfTest
         Check(results, "viewer sign-in", () => DiagnosticsChecks.ViewerSignIn().GetAwaiter().GetResult());
         Check(results, "guest-only sign-in", () => DiagnosticsChecks.GuestOnlySignIn().GetAwaiter().GetResult());
         Check(results, "desktop app conflicts", DiagnosticsChecks.ResidentAppConflicts);
+        Check(results, "desktop app preflight", () => DiagnosticsChecks.ResidentAppPreflight().GetAwaiter().GetResult());
         Check(results, "daemon detached viewer", () => DiagnosticsChecks.DetachedViewer().GetAwaiter().GetResult());
         Check(results, "stop during display change", () => DiagnosticsChecks.StopDuringDisplayChange().GetAwaiter().GetResult());
         Check(results, "refused reconnect keeps the seat", () => DiagnosticsChecks.RefusedReconnect().GetAwaiter().GetResult());

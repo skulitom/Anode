@@ -184,9 +184,11 @@ internal static class Preconditions
     /// start. Callers use this to fail immediately instead of launching a daemon that is
     /// certain to exit, and then blaming the timeout.
     /// </summary>
-    public static string? BlockingSummary()
+    public static string? BlockingSummary() => BlockingSummary(Run());
+
+    internal static string? BlockingSummary(IReadOnlyList<Check> checks)
     {
-        var failures = Run().Where(c => c.State == CheckLevel.Fail).ToArray();
+        var failures = checks.Where(c => c.State == CheckLevel.Fail).ToArray();
         if (failures.Length == 0) return null;
 
         var lines = failures.Select(c => c.Fix is null

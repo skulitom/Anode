@@ -22,10 +22,14 @@ internal static partial class Tools
 
     private sealed record Tool(string Name, string Title, string Op, bool StartsDaemon, Effect Effect, string Description, JsonObject Schema);
 
+    private const string BeforeStart = "Signing in can sign TeamViewer out or close Raycast on the user's desktop. "
+        + "Before starting a seat, check seat_status and relay any desktopApps warning to the user. ";
+
     private static readonly Tool[] All =
     {
         new("seat_lease", "Anode: acquire, renew or release the desktop lease", "lease", false, Effect.Action,
             "Coordinate agents sharing Anode's background Windows desktop (the seat). Only one agent uses the desktop at a time. "
+            + BeforeStart
             + "Desktop tools take the lease for you when the desktop is free, and each desktop action keeps it for ttlSeconds more. "
             + "action=acquire starts a hidden seat if needed; when another agent has the desktop it waits up to waitSeconds (default 30) "
             + "in a first-come line, and calling it again within 5 s keeps your place. action=renew extends the lease while you think without acting. "
@@ -163,14 +167,15 @@ internal static partial class Tools
         new("seat_status", "Anode: check desktop availability without starting it", "status", false, Effect.ReadOnly,
             "Check whether Anode's background Windows desktop (the seat: a hidden session with its own screen, mouse and keyboard "
             + "for GUI automation and app/browser tests) is running, its session and screen size. "
-            + "Read-only: never starts a daemon or seat. If stopped, call seat_lease action=acquire when the task needs a desktop; "
+            + "Read-only: never starts a daemon or seat. Relay any desktopApps warning to the user before starting. "
+            + "If stopped, call seat_lease action=acquire when the task needs a desktop; "
             + "acquisition starts a hidden seat.",
             Schema()),
 
         new("seat_start", "Anode: start a hidden Windows desktop", "seat.start", true, Effect.Additive,
             "Start Anode's seat: a hidden background Windows desktop session with its own screen, mouse and keyboard, "
             + "for GUI automation and headed app/browser tests. Returns when the seat has signed in and its seat host answers. "
-            + "Optional: seat_lease action=acquire also starts it.",
+            + BeforeStart + "Optional: seat_lease action=acquire also starts it.",
             Schema()),
 
         new("seat_stop", "Anode: stop the whole desktop and close all its apps", "seat.stop", false, Effect.Action,

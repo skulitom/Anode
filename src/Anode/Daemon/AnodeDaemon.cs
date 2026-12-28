@@ -115,6 +115,7 @@ internal sealed class AnodeDaemon : IDisposable
             return 3;
         }
 
+        ResidentApps.Warn(ResidentApps.Conflict(checks));
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

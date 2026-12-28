@@ -25,6 +25,7 @@ internal static partial class Cli
             {
                 if (running is not null)
                 {
+                    if (!OfferStart(RestartConflictAsync(Env.ControlPipe, ResidentApps.Check).GetAwaiter().GetResult())) return 0;
                     Log.Info("opened from Windows: showing the running viewer");
                     RequestAsync(running, "seat.show").GetAwaiter().GetResult();
                     // Opening Anode after someone pressed Stop seat brings the seat back, as it
@@ -34,8 +35,10 @@ internal static partial class Cli
                 }
             }
 
-            var failures = Preconditions.Run().Where(c => c.State == CheckLevel.Fail).ToArray();
+            var checks = Preconditions.Run();
+            var failures = checks.Where(c => c.State == CheckLevel.Fail).ToArray();
             if (failures.Length > 0 && !OfferSetup(failures)) return 3;
+            if (!OfferStart(ResidentApps.Conflict(checks))) return 0;
 
             Log.Info("opened from Windows: starting Anode with its viewer");
             DaemonLauncher.Launch(Array.Empty<string>());
@@ -68,6 +71,23 @@ internal static partial class Cli
                 "Open troubleshooting", Links.Troubleshooting);
             return 1;
         }
+    }
+
+    // Only a person opening Anode from Windows sees this dialog. Background starts never show it.
+    private static bool OfferStart(Check? conflict)
+    {
+        if (conflict is null) return true;
+        var start = new TaskDialogButton("Start seat");
+        var page = new TaskDialogPage
+        {
+            Caption = "Anode", Heading = "Starting a seat can affect apps on your desktop",
+            Text = conflict.Detail + ".", Icon = TaskDialogIcon.Warning,
+            Buttons = { start, TaskDialogButton.Cancel },
+            Footnote = new TaskDialogFootnote($"<a href=\"{ResidentApps.Help}\">How to recover these apps</a>"),
+            EnableLinks = true
+        };
+        page.LinkClicked += (_, e) => OpenLink(e.LinkHref);
+        return TaskDialog.ShowDialog(page) == start;
     }
 
     /// <summary>

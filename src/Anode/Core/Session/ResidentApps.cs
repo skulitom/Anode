@@ -39,7 +39,7 @@ internal static class ResidentApps
     }
 
     /// <summary>Doctor's row for this machine, read from the user's own session.</summary>
-    public static Check Check() => Row(() => Probe(Process.GetCurrentProcess().SessionId));
+    public static Check Check() => Row(() => Probe((int)ChildSession.CurrentSessionId()));
 
     /// <summary>The row for what <paramref name="probe"/> finds; a probe that fails is not a problem with the machine.</summary>
     internal static Check Row(Func<Found> probe)
@@ -53,8 +53,18 @@ internal static class ResidentApps
         ? new Check(Name, CheckLevel.Warn, Detail(found), Fix(found))
         : new Check(Name, CheckLevel.Pass, "no known app that a seat's sign-in disturbs");
 
-    /// <summary>The note `anode start` and seat_capabilities give, or null when no known case applies.</summary>
-    public static string? Warning(Found found) => found.Any ? $"{Detail(found)}. {Fix(found)}" : null;
+    public static string? CurrentWarning() => Warning(Check());
+
+    /// <summary>Reuse the probe in the startup checks, while Raycast is still on the user's desktop.</summary>
+    public static Check? Conflict(IEnumerable<Check> checks) => checks.FirstOrDefault(c => c.Name == Name && c.State == CheckLevel.Warn);
+
+    internal static string? Warning(Check? check) => check?.State == CheckLevel.Warn ? $"{check.Detail}. {check.Fix}" : null;
+
+    public static void Warn(Check? check)
+    {
+        // Keep stdout available for the lease JSON.
+        if (Warning(check) is { } warning) Console.Error.WriteLine("Starting a seat can affect apps on your desktop. " + warning);
+    }
 
     private static string Detail(Found found) => string.Join("; ", new[]
     {

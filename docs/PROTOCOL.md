@@ -453,8 +453,13 @@ Only `seat_start` and `seat_lease` with `action: "acquire"` start anything: with
 they launch a hidden one through the shared launcher, and they wait for the seat to be ready.
 `seat_status` never starts a daemon. With none running it returns a successful result containing
 `state: stopped`, `daemonRunning: false`, `agentId`, `ownerAgentId: null` and a `summary` that says
-to acquire a lease; with one running it returns that daemon's status. `seat_capabilities`,
-`seat_processes`, `steam_status`, `seat_audio_status` and `android_status` likewise report a stopped seat instead of starting one, and
+to acquire a lease. With one running it returns that daemon's status. In states `stopped`, `error`
+and `logon-error`, the MCP server checks the user's session for known sign-in conflicts. If it
+finds one it adds `desktopApps` with `knownConflict: true` and a `warning` string. Relay it to the
+user before calling `seat_start` or acquiring a lease. Neither call waits for confirmation.
+
+`seat_capabilities`, `seat_processes`, `steam_status`, `seat_audio_status` and `android_status`
+likewise report a stopped seat instead of starting one, and
 `seat_show` and `seat_hide` return an error. A lease-requiring tool that finds no daemon forgets
 its token and returns an error asking for a new acquisition; it never relaunches a daemon a person
 quit. The same holds when a person stops the seat but Anode keeps running (the Stop button, the

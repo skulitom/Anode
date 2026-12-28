@@ -625,7 +625,7 @@ internal static class DiagnosticsChecks
     {
         var none = new ResidentApps.Found(false, false);
         var clean = ResidentApps.Check(none);
-        Require(clean.State == CheckLevel.Pass && clean.Fix is null && ResidentApps.Warning(none) is null,
+        Require(clean.State == CheckLevel.Pass && clean.Fix is null && ResidentApps.Warning(clean) is null,
             "doctor reported a known app conflict on a machine without one");
         Require(clean.Name.Length <= 23, "doctor's desktop apps row no longer fits its column");
 
@@ -639,17 +639,64 @@ internal static class DiagnosticsChecks
             && raycast.Fix?.Contains("Raycast.StartupLauncher") == true && !raycast.Fix.Contains("anode stop"),
             "doctor's Raycast warning lost its fix or named TeamViewer's: " + raycast.Fix);
 
-        string? both = ResidentApps.Warning(new ResidentApps.Found(true, true));
+        string? both = ResidentApps.Warning(ResidentApps.Check(new ResidentApps.Found(true, true)));
         Require(both?.Contains("TeamViewer") == true && both.Contains("Raycast") && both.EndsWith(ResidentApps.Help, StringComparison.Ordinal),
             "the start note for both apps is incomplete: " + both);
 
         var unreadable = ResidentApps.Row(() => throw new UnauthorizedAccessException("denied"));
         Require(unreadable.State == CheckLevel.Pass && unreadable.Detail.Contains("denied"),
             "a probe that could not read the machine was reported as a problem: " + unreadable.Detail);
-        Require(!Preconditions.AnyFailed(new[] { ResidentApps.Check(new ResidentApps.Found(true, true)) }),
-            "a known app conflict blocked the seat instead of warning");
-        return "doctor warns, never fails, for TeamViewer's service and a running Raycast, each with its own fix and the help link; "
-            + "a clean machine and an unreadable probe pass; no live seat";
+        var stdout = Console.Out;
+        var stderr = Console.Error;
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Console.SetError(error);
+            var other = new Check("Other", CheckLevel.Warn, "other warning");
+            Require(Cli.CheckBeforeLaunch(new[] { other, clean }) is null
+                && Cli.CheckBeforeLaunch(new[] { unreadable }) is null && error.ToString() == "",
+                "preflight warned about a clean desktop, an unrelated warning or a failed probe");
+            Require(Cli.CheckBeforeLaunch(new[] { teamViewer, new Check("Setup", CheckLevel.Fail, "missing") }) is not null
+                && error.ToString() == "", "preflight hid a blocking problem or warned about a seat that cannot start");
+            Require(Cli.CheckBeforeLaunch(new[] { other, raycast }) is null && output.ToString() == ""
+                && error.ToString().Contains(ResidentApps.Warning(raycast)!), "preflight blocked sign-in, hid the fix or wrote to stdout");
+        }
+        finally { Console.SetOut(stdout); Console.SetError(stderr); }
+        return "doctor and CLI preflight warn before sign-in, keep stdout clean and preserve setup failures";
+    }
+
+    public static async Task<string> ResidentAppPreflight()
+    {
+        string pipe = $"anode-selftest-{Guid.NewGuid():N}";
+        var conflict = ResidentApps.Check(new ResidentApps.Found(true, true));
+        int probes = 0;
+        Check CheckApps() { probes++; return conflict; }
+        Mcp.McpServer Client(int timeout) => new(pipe, () => throw new InvalidOperationException("status launched a daemon"),
+            () => throw new InvalidOperationException("status ran setup checks"), desktopWarning: () => ResidentApps.Warning(CheckApps()))
+            { ConnectTimeoutMs = timeout };
+        Task<JsonObject> Status(Mcp.McpServer client) => client.CallAsync("seat_status", new JsonObject(), CancellationToken.None);
+        using var offline = Client(50);
+        var absent = await Status(offline);
+        Require(absent.Obj("structuredContent")?.Obj("desktopApps")?.Bool("knownConflict") == true
+            && McpChecks.Text(absent).Contains("TeamViewer") && probes == 1, "MCP missed a conflict with no daemon");
+
+        string state = "stopped";
+        using var daemon = new JsonPipeServer(pipe, request => Task.FromResult(request.Str("op") is "ping" or "status"
+            ? JsonLine.Ok(new JsonObject { ["state"] = state }) : JsonLine.Fail("unexpected action")));
+        daemon.Start();
+        using var connected = Client(3000);
+        var stopped = await Status(connected);
+        Require(stopped.Obj("structuredContent")?.Obj("desktopApps")?.Str("warning") == ResidentApps.Warning(conflict)
+            && McpChecks.Text(stopped).Contains("Raycast") && probes == 2,
+            "MCP missed a conflict with a stopped seat");
+        Require(await Cli.RestartConflictAsync(pipe, CheckApps) == conflict && probes == 3, "CLI missed a conflict on restart");
+        state = "ready";
+        var ready = JsonLine.Parse(McpChecks.Text(await Status(connected)));
+        Require(ready?.Str("state") == "ready" && !ready.ContainsKey("desktopApps")
+            && await Cli.RestartConflictAsync(pipe, CheckApps) is null && probes == 3, "a running seat triggered a sign-in warning");
+        return "MCP status warns without a daemon, CLI and MCP warn on restart and skip a running seat";
     }
 
     public static string RdpExtendedReasons()

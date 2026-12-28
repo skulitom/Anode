@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Anode.Core.Bridge;
 using Anode.Core.Desktop;
 using Anode.Core.Launch;
+using Anode.Core.Session;
 using Anode.Core.Util;
 using Anode.Core.Agents;
 
@@ -66,17 +67,19 @@ internal sealed class McpServer : IDisposable
     private readonly string _controlPipe;
     private readonly Action _launchDaemon;
     private readonly Func<string?> _blockingSummary;
+    private readonly Func<string?>? _desktopWarning;
     private readonly SemaphoreSlim ConnectGate = new(1, 1);
 
     internal McpServer(string? controlPipe = null, Action? launchDaemon = null, Func<string?>? blockingSummary = null, string? agentId = null,
-        string? workingDirectory = null)
+        string? workingDirectory = null, Func<string?>? desktopWarning = null)
     {
         // Checks use private pipes. They must never reach Task Scheduler or the real readiness probe.
         if (controlPipe is not null && controlPipe != Env.ControlPipe && (launchDaemon is null || blockingSummary is null))
             throw new ArgumentException("A private control pipe requires an injected launcher and readiness check.", nameof(controlPipe));
         _controlPipe = controlPipe ?? Env.ControlPipe;
         _launchDaemon = launchDaemon ?? (() => DaemonLauncher.Launch(new[] { "--hidden" }));
-        _blockingSummary = blockingSummary ?? Core.Session.Preconditions.BlockingSummary;
+        _blockingSummary = blockingSummary ?? Preconditions.BlockingSummary;
+        _desktopWarning = desktopWarning ?? (_controlPipe == Env.ControlPipe ? ResidentApps.CurrentWarning : null);
         // An empty value (for example an unset MCPB user_config field) means no stable identity.
         string? configured = Environment.GetEnvironmentVariable("ANODE_AGENT_ID");
         _ephemeral = agentId is null && string.IsNullOrWhiteSpace(configured);
@@ -314,12 +317,15 @@ internal sealed class McpServer : IDisposable
         {
             result["agentId"] = _agentId;
             result["agentName"] = _agentName;
+            AddDesktopWarning(result);
         }
         // Someone is waiting: say so, so a finished agent hands the desktop on instead of letting it expire.
         if (response.Int("waitingAgents") is int waiting and > 0)
             note = (note is null ? "" : note + " ") + (waiting == 1 ? "Another agent is" : $"{waiting} other agents are")
                 + " waiting for the desktop; release it with seat_lease action=release when you finish.";
         var reply = Present(toolName, result, _protocol);
+        if (toolName == "seat_status" && result?.Obj("desktopApps") is not null)
+            reply["structuredContent"] = result.DeepClone();
         if (toolName == "seat_screenshot" && arguments.Str("saveAs") is { } name)
         {
             var (saved, failed) = result?.Str("data") is { } image ? SaveScreenshot(ScreenshotFolder, name, image)
@@ -503,6 +509,13 @@ internal sealed class McpServer : IDisposable
         return TextResult(text);
     }
 
+    // Read the user's session before the other copy of a sign-in app has a chance to replace it.
+    private void AddDesktopWarning(JsonObject status)
+    {
+        if (status.Str("state") is not ("stopped" or "error" or "logon-error") || _desktopWarning?.Invoke() is not { } warning) return;
+        status["desktopApps"] = new JsonObject { ["knownConflict"] = true, ["warning"] = warning };
+    }
+
     /// <summary>
     /// The answer when no seat can serve a call: Anode is not running, or a person stopped the seat
     /// while Anode kept running. Either way the lease is gone. Diagnostics report this as an
@@ -522,6 +535,7 @@ internal sealed class McpServer : IDisposable
                 ["state"] = "stopped", ["daemonRunning"] = daemonRunning, ["agentId"] = _agentId,
                 ["ownerAgentId"] = null, ["summary"] = daemonRunning ? SeatStopped : NotRunning
             };
+            if (toolName == "seat_status") AddDesktopWarning(status);
             var reply = TextResult(status.ToJsonString());
             reply["structuredContent"] = status;
             return reply;
