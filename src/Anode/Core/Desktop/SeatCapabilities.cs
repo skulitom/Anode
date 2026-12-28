@@ -12,9 +12,7 @@ internal static class SeatCapabilities
         var display = Display.SeatDisplay.Measure();
         var capture = new JsonObject { ["tested"] = probeCapture, ["available"] = null };
         string? inputWarning = WindowAccess.InputBlockReason();
-        string? appsWarning;
-        try { appsWarning = ResidentApps.Warning(ResidentApps.Probe(System.Diagnostics.Process.GetCurrentProcess().SessionId)); }
-        catch { appsWarning = null; }
+        string? appsWarning = ResidentApps.CurrentWarning();
         if (probeCapture)
         {
             try

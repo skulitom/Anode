@@ -357,6 +357,32 @@ internal static partial class Cli
         return AnodeDaemon.Run(seat);
     }
 
+    /// <summary>Warn in the caller's terminal before a detached daemon signs in.</summary>
+    internal static string? CheckBeforeLaunch(IReadOnlyList<Check> checks)
+    {
+        var blocked = Preconditions.BlockingSummary(checks);
+        if (blocked is null) ResidentApps.Warn(ResidentApps.Conflict(checks));
+        return blocked;
+    }
+
+    /// <summary>An existing daemon can have a stopped seat. Keep this advisory ping off the action pipe.</summary>
+    internal static async Task<Check?> RestartConflictAsync(string pipe, Func<Check> check)
+    {
+        try
+        {
+            using var probe = await JsonPipeClient.TryConnectAsync(pipe, 250).ConfigureAwait(false);
+            if (probe is not null)
+            {
+                var reply = await probe.RequestAsync("ping", timeoutMs: 500).ConfigureAwait(false);
+                if (reply.Obj("result")?.Str("state") is "ready" or "detached" or "connecting" or "signing-in" or "starting-agent")
+                    return null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+        // If Anode is slow to answer, still let the caller know what a new sign-in would do.
+        return check() is { State: CheckLevel.Warn } conflict ? conflict : null;
+    }
+
     private static async Task<int> StartDetached(string[] args)
     {
         var options = new Args(args);
@@ -372,11 +398,12 @@ internal static partial class Cli
                 if (options.Value("width") is not null || options.Value("height") is not null || options.Value("scale") is not null)
                     Console.Error.WriteLine("Anode is already running, so --width, --height and --scale do not apply. Change the running seat's display "
                         + "with `anode display WIDTHxHEIGHT [--scale N]` while holding the desktop lease.");
+                ResidentApps.Warn(await RestartConflictAsync(Env.ControlPipe, ResidentApps.Check));
                 return Report(await RequestAsync(already, "seat.start", timeoutMs: 180_000));
             }
         }
 
-        if (Preconditions.BlockingSummary() is { } blocked)
+        if (CheckBeforeLaunch(Preconditions.Run()) is { } blocked)
         {
             Console.Error.WriteLine(blocked);
             Console.Error.WriteLine("Run `anode doctor` for the full picture.");
@@ -403,20 +430,8 @@ internal static partial class Cli
             Console.WriteLine("Anode started. Waiting for the seat...");
             var status = await SeatStartup.WaitAsync(client);
             Console.WriteLine($"Seat ready in session {status.Int("session")}.");
-            if (ResidentAppsNote(status.Int("session")) is { } note) Console.WriteLine("Note: " + note);
             return 0;
         }
-    }
-
-    /// <summary>The known-app warning for a seat just started: Raycast's copy may be on either side of the sign-in by now.</summary>
-    private static string? ResidentAppsNote(int? seatSession)
-    {
-        try
-        {
-            int desktop = System.Diagnostics.Process.GetCurrentProcess().SessionId;
-            return ResidentApps.Warning(seatSession is int seat ? ResidentApps.Probe(desktop, seat) : ResidentApps.Probe(desktop));
-        }
-        catch { return null; }
     }
 
     private static string DidNotStart() =>
@@ -778,9 +793,13 @@ internal static partial class Cli
     {
         if (ConnectForCheck is { } connect) return await connect(autoStart);
         var client = await DaemonLauncher.ConnectExistingAsync(800);
-        if (client is not null || !autoStart) return client;
+        if (client is not null || !autoStart)
+        {
+            if (autoStart) ResidentApps.Warn(await RestartConflictAsync(Env.ControlPipe, ResidentApps.Check));
+            return client;
+        }
 
-        if (Preconditions.BlockingSummary() is { } blocked)
+        if (CheckBeforeLaunch(Preconditions.Run()) is { } blocked)
         {
             Console.Error.WriteLine(blocked);
             Console.Error.WriteLine("Run `anode doctor` for the full picture.");

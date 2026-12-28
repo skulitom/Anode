@@ -421,10 +421,18 @@ want from startup, or stop the seat when you are not using it.
 
 ### Starting a seat signs an app out or closes it on your desktop
 
-A seat is your account signing in a second time, and some apps react to that even when nothing is
-opened in the seat. `anode doctor` warns under **Apps on your desktop** when it finds a known case,
-`anode start` prints the same note once the seat is ready, and `seat_capabilities` reports it as
-`desktopApps`. Anode never ends or reconfigures these apps itself. Reported cases
+A seat signs in to Windows a second time with your account. That alone can affect apps on your
+desktop before the seat is ready. To check without starting a seat, run `anode doctor` and look
+under **Apps on your desktop**. Anode checks for TeamViewer's service and for Raycast running
+in your session.
+
+When Anode detects a conflict, `anode start`, `anode up` and `anode lease acquire` warn on stderr
+before starting a seat. They continue without waiting. Opening Anode from the Start menu gives
+you a chance to cancel. For MCP, check `seat_status` and relay any `desktopApps.warning` to the user
+before `seat_start` or lease acquisition. Calling either directly skips that advance notice.
+Once the seat is running, `seat_capabilities` checks for affected apps in the seat.
+
+Anode never ends or reconfigures these apps itself. Reported cases
 ([#150](https://github.com/skulitom/Anode/issues/150)):
 
 - **TeamViewer.** Its service follows the newest session: when the seat signs in, the service makes

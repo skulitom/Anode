@@ -115,9 +115,10 @@ live check) in CI and on any PC.
   `"alreadyExited": true` instead of failing, and the seat host no longer logs an error for it; a
   process outside the seat is still refused (#125, Compass B-065). Its quick check, "process kill
   after exit", kills only children it started;
-- one warning: `anode doctor`, `anode start` and `seat_capabilities` (`desktopApps`) name TeamViewer and
-  Raycast, which a seat's sign-in disturbs on the desktop (#151, from issue #150). It never blocks a
-  seat. Its quick check is "desktop app conflicts"; it was not run with either app installed;
+- The CLI warns about TeamViewer and Raycast before sign-in (#150, following #151). MCP agents
+  can check `seat_status` before starting. A person opening Anode from Windows can cancel.
+  "desktop app conflicts" and "desktop app preflight" use simulated detections and private pipes.
+  Neither app nor the interactive dialog was exercised in these checks.
 - one fix from agents' transcripts: the MCP server retakes a free desktop when its agent's lease ended
   during a pause (`lease_expired`, the most common failure in two months of this PC's MCP calls) and
   sends the refused call once more (#157). The seat host checks the lease before it starts an action, so

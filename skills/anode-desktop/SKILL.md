@@ -32,6 +32,8 @@ Windows desktop**, **native UI automation**, **headed app testing**. `anode_guid
 guide without setup or starting a seat. With CLI access, use `anode guide` or `anode guide --json`.
 
 1. Call `seat_status`. It checks for an existing daemon and never starts anything.
+   If it reports `desktopApps.warning`, tell the user before starting the seat. Signing in can
+   sign TeamViewer out or close Raycast on their desktop.
 2. When the task needs a desktop, call `seat_lease` with `action: "acquire"`. It starts a hidden
    seat if needed and waits for readiness, so `seat_start` is optional. One agent uses the desktop
    at a time: if another agent has it, acquire waits in a first-come line (`waitSeconds`, default

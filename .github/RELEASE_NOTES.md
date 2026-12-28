@@ -26,11 +26,10 @@ file; the README now comes in Chinese too. There are still 41 tools.
   `screenshots` folder, beside `anode.log`; the reply gives the file's full path and SHA-256 beside
   the picture, so the screenshot outlives the agent session. An existing file is never replaced.
 
-- **Apps a seat disturbs on your desktop are named.** A seat is your account signing in again, and
-  some apps react on your desktop: TeamViewer signs out until the seat stops, and Raycast, when it
-  opens at sign-in, exits. `anode doctor` warns about both, `anode start` prints the note once the
-  seat is ready, and `seat_capabilities` reports it as `desktopApps`, each with its fix. Anode
-  can't prevent either.
+- **Advance warning for TeamViewer and Raycast.** Starting a seat can sign TeamViewer out on your
+  desktop or close Raycast. Check `anode doctor` or MCP `seat_status` first. The CLI warns about
+  known conflicts before sign-in, and the Start menu shortcut lets you cancel. Anode never closes
+  or reconfigures either app.
 - **An agent that paused carries on without a failed call.** After a pause longer than its lease, an
   agent's next desktop call was refused with "The desktop lease is absent or expired", even with the
   desktop free. The MCP server now takes a free desktop again, for the lifetime the agent had asked

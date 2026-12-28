@@ -26,13 +26,11 @@
   process in a list of all processes on the PC, 20 to 50 ms each time. It now asks Windows about that
   one process: on a PC with 875 of them, a Chrome window's 63 controls took 0.7 seconds instead of 2.3.
   A control outside the seat is still refused.
-- **Apps a seat disturbs on your desktop are named before they surprise you** (#150). A seat is your
-  account signing in again, and some apps react on your desktop: TeamViewer's service moves to the
-  seat and signs TeamViewer out until the seat stops, and Raycast, when it opens at sign-in, starts in
-  the seat while the copy on your desktop exits. `anode doctor` now warns about both under **Apps on
-  your desktop**, `anode start` prints the note once the seat is ready, and `seat_capabilities` reports
-  it as `desktopApps`, each with its fix. Troubleshooting has a section on both. Anode only reads: it
-  never ends or reconfigures these apps.
+- **Check for TeamViewer and Raycast before starting a seat** (#150). Signing in can sign TeamViewer
+  out of your desktop until the seat stops or close Raycast when it opens at sign-in. `anode doctor`
+  and MCP `seat_status` warn about known conflicts without starting anything. The CLI warns on stderr
+  before sign-in, and the Start menu shortcut lets you cancel. After sign-in, `seat_capabilities`
+  reports conflicts in the seat. Anode never ends or reconfigures either app.
 - **`anode configure` from a PowerShell 7 terminal.** The connector's Windows PowerShell 5.1 child
   inherited PowerShell 7's `PSModulePath` and could not find `Get-FileHash`, so configure stopped
   while installing the agent skill, before registering the next client. The child now builds its
