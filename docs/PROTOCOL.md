@@ -78,7 +78,7 @@ See [Microsoft's pipe option documentation](https://learn.microsoft.com/en-us/do
 
 | `op` | Arguments | Result |
 | --- | --- | --- |
-| `ping` | | `{daemon, state}` |
+| `ping` | | `{daemon, state, session, signInPrompt, lastError}` from the daemon alone. The CLI and MCP poll this during startup. Daemons through 0.11.5 return only `{daemon, state}`, so clients fall back to `status` with those versions. |
 | `status` | | see below |
 | `seat.identity` | | `{session, parentSession}` from Windows; used by the seat host to verify its session before serving input |
 | `seat.display` | none, or `width`, `height`, `scale` and `method` (`live`, `reconnect` or `record`) | `{startup}`, the display a reset restores; or `{method, display}` once the viewer has asked for that display, or, for `record`, has noted the display the seat shows, which its later connections ask for. Used by the seat host, which holds the desktop lease for the change and confirms it on the seat's screen. |

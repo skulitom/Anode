@@ -813,7 +813,13 @@ internal sealed class AnodeDaemon : IDisposable
         switch (op)
         {
             case "ping":
-                return JsonLine.Ok(new JsonObject { ["daemon"] = true, ["state"] = _state });
+                // Startup needs only the daemon's own state. Never wait for a seat probe here.
+                lock (_lifecycleGate)
+                    return JsonLine.Ok(new JsonObject
+                    {
+                        ["daemon"] = true, ["state"] = _state, ["session"] = _sessionId,
+                        ["signInPrompt"] = SignInPrompt, ["lastError"] = LastError
+                    });
 
             case "status":
                 // An agent asking learns whether the desktop is its own, not only who holds it.
@@ -1136,6 +1142,9 @@ internal sealed class AnodeDaemon : IDisposable
         return done.Task;
     }
 
+    private bool SignInPrompt => _promptForCredentials && _state is "connecting" or "signing-in";
+    private string? LastError => string.IsNullOrEmpty(_lastError) ? null : _lastError;
+
     internal async Task<JsonObject> StatusAsync(string? agentId = null)
     {
         var status = new JsonObject
@@ -1146,7 +1155,7 @@ internal sealed class AnodeDaemon : IDisposable
             ["agentReady"] = _hostReady,
             ["viewerConnection"] = _window?.Viewer.ConnectionState ?? 0,
             ["loginComplete"] = _window?.Viewer.LoginCompleted ?? false,
-            ["signInPrompt"] = _promptForCredentials && _state is "connecting" or "signing-in",
+            ["signInPrompt"] = SignInPrompt,
             ["viewerVisible"] = _window?.Visible ?? false,
             ["viewOnly"] = _window?.ViewOnly ?? true,
             ["pointerGuard"] = PointerGuard.Status(),
@@ -1154,7 +1163,7 @@ internal sealed class AnodeDaemon : IDisposable
             ["parentSession"] = ChildSession.CurrentSessionId(),
             ["startupDisplay"] = StartupDisplay().ToJson(),
             ["uptimeSeconds"] = Math.Round((DateTime.UtcNow - _startedUtc).TotalSeconds, 1),
-            ["lastError"] = string.IsNullOrEmpty(_lastError) ? null : _lastError,
+            ["lastError"] = LastError,
             ["logPath"] = Env.LogPath,
             ["logError"] = Log.LastWriteError
         };

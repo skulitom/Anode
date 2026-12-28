@@ -21,10 +21,19 @@ internal static class SeatStartup
         var watch = Stopwatch.StartNew();
         var timeout = TimeSpan.FromSeconds(150);
         JsonObject? latest = null;
+        // Once ready, status also probes the seat, Steam and the lease. Those probes can outlast a poll.
+        string op = "ping";
         while (watch.Elapsed < timeout)
         {
             int remaining = Math.Max(1, (int)(timeout - watch.Elapsed).TotalMilliseconds);
-            var response = await client.RequestAsync("status", timeoutMs: Math.Min(5000, remaining), cancel: cancel).ConfigureAwait(false);
+            var response = await client.RequestAsync(op, timeoutMs: Math.Min(5000, remaining), cancel: cancel).ConfigureAwait(false);
+            // Through 0.11.5 only status had the session, sign-in prompt and reason for a failed start.
+            if (op == "ping" && response.Bool("ok") == true && response.Obj("result") is { } pong
+                && pong.Bool("daemon") == true && !pong.ContainsKey("signInPrompt"))
+            {
+                op = "status";
+                continue;
+            }
             if (Failure(response) is { } error) throw new InvalidOperationException(error);
             var status = response.Obj("result")!;
             latest = status;

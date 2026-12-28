@@ -1013,23 +1013,64 @@ internal static class DiagnosticsChecks
 
     public static async Task<string> StartupPolling()
     {
-        foreach (string state in new[] { "error", "logon-error", "stopped", "detached", "transport-failure" })
+        // A ready seat's status can spend longer on optional diagnostics than a startup poll allows (#158).
+        // Hold that reply while the real daemon answers the startup client on a private pipe.
+        string pipe = $"anode-selftest-{Guid.NewGuid():N}";
+        using var daemon = new AnodeDaemon(new SeatOptions { PromptForCredentials = true }, () => 42, () => null);
+        var diagnostics = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var control = new JsonPipeServer(pipe, async request =>
+        {
+            if (request.Str("op") == "status") await diagnostics.Task;
+            return await daemon.HandleControlAsync(request);
+        });
+        control.Start();
+        using var polling = await JsonPipeClient.TryConnectAsync(pipe, 3000) ?? throw new InvalidOperationException("no control pipe");
+        try
+        {
+            daemon.OnViewerConnected();
+            var signingIn = (await polling.RequestAsync("ping")).Obj("result");
+            Require(signingIn?.Str("state") == "signing-in" && signingIn.Bool("signInPrompt") == true,
+                "the startup poll lost the credential prompt");
+            typeof(AnodeDaemon).GetField("_sessionId", DaemonFields)!.SetValue(daemon, 42u);
+            Ready(daemon);
+            var ready = await SeatStartup.WaitAsync(polling).WaitAsync(TimeSpan.FromSeconds(10));
+            Require(ready.Int("session") == 42 && ready.Bool("signInPrompt") == false && ready["lastError"] is null
+                && !ready.ContainsKey("pointerGuard"),
+                "startup lost the ready session");
+        }
+        finally { diagnostics.SetResult(); }
+        Require((await polling.RequestAsync("status")).Obj("result")?.ContainsKey("pointerGuard") == true,
+            "ordinary status lost its diagnostics");
+
+        foreach (bool legacy in new[] { false, true })
+        foreach (string state in new[] { "ready", "error", "logon-error", "stopped", "detached", "transport-failure" })
         {
             string name = $"anode-selftest-{Guid.NewGuid():N}";
-            using var server = new JsonPipeServer(name, _ => Task.FromResult(state == "transport-failure"
-                ? JsonLine.Fail("connection lost")
-                : JsonLine.Ok(new JsonObject { ["state"] = state, ["lastError"] = "refused: 1800" })));
+            JsonObject Answer(string? op)
+            {
+                // An older daemon's ping gave just its state. Only status had the session and failure details.
+                if (legacy && op == "ping") return JsonLine.Ok(new JsonObject { ["daemon"] = true, ["state"] = state });
+                if (op != (legacy ? "status" : "ping")) return JsonLine.Fail("unexpected startup request");
+                if (state == "transport-failure") return JsonLine.Fail("connection lost");
+                return JsonLine.Ok(new JsonObject
+                {
+                    ["state"] = state, ["session"] = 7, ["signInPrompt"] = false,
+                    ["lastError"] = state == "ready" ? null : "refused: 1800"
+                });
+            }
+            using var server = new JsonPipeServer(name, request => Task.FromResult(Answer(request.Str("op"))));
             server.Start();
             using var client = await JsonPipeClient.TryConnectAsync(name, 3000)
                 ?? throw new InvalidOperationException("no test pipe");
             try
             {
-                await SeatStartup.WaitAsync(client).WaitAsync(TimeSpan.FromSeconds(2));
-                throw new InvalidOperationException("startup accepted a failure");
+                var status = await SeatStartup.WaitAsync(client).WaitAsync(TimeSpan.FromSeconds(2));
+                Require(state == "ready" && status.Int("session") == 7, "startup accepted a failure or lost the session");
             }
-            catch (InvalidOperationException ex) when (ex.Message == "refused: 1800" || ex.Message == "connection lost") { }
+            catch (InvalidOperationException ex) when (state != "ready"
+                && ex.Message == (state == "transport-failure" ? "connection lost" : "refused: 1800")) { }
         }
-        return "CLI/MCP startup polling immediately returns terminal states and pipe failures";
+        return "CLI/MCP startup skips diagnostics, reads older daemons and immediately returns terminal states and pipe failures";
     }
 
     internal static int LogProbe(string[] args)
