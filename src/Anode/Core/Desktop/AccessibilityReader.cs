@@ -22,7 +22,9 @@ internal static class AccessibilityReader
     internal const string ChromiumClass = "Chrome_WidgetWin_1";
 
     /// <summary>How long an observation waits for the page of a Chromium window that lists none yet.</summary>
-    internal const int PageWaitMs = 1000;
+    // Chrome can take over a second to publish its first Document. Use at most half of the
+    // four-second walk for discovery so that there is time to describe what was found.
+    internal const int PageWaitMs = 2000;
 
     /// <param name="pageWaitMs">How long a Chromium window may take to list its page; only the self-test passes a shorter time.</param>
     public static JsonObject Observe(WindowTarget target, JsonObject request, int pageWaitMs = PageWaitMs)
@@ -125,7 +127,7 @@ internal static class AccessibilityReader
     {
         var cache = new CacheRequest { TreeScope = TreeScope.Element };
         cache.Add(AutomationElement.ControlTypeProperty);
-        var waited = Stopwatch.StartNew();
+        bool TimeLeft() => watch.ElapsedMilliseconds < waitMs;
         while (true)
         {
             var found = new List<(AutomationElement, int[], int[])>();
@@ -133,9 +135,7 @@ internal static class AccessibilityReader
             var seen = new HashSet<string>();
             var queue = new Queue<(AutomationElement Element, int[] Path)>();
             queue.Enqueue((root, Array.Empty<int>()));
-            // Half the walk's time at most, so that a slow window still leaves some to describe what was found. A long row
-            // of slow controls counts too: without that, it could outlast the worker's own limit and lose the whole answer.
-            bool TimeLeft() => watch.ElapsedMilliseconds < 2000;
+            // Count long rows of slow controls against the same deadline as the retries.
             while (queue.Count > 0 && TimeLeft())
             {
                 var current = queue.Dequeue();
@@ -153,8 +153,9 @@ internal static class AccessibilityReader
                 }
                 catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException or System.Runtime.InteropServices.COMException) { }
             }
-            if (ready || waited.ElapsedMilliseconds >= waitMs) return found;
+            if (ready || !TimeLeft()) return found;
             Thread.Sleep(50);
+            if (!TimeLeft()) return found;
         }
     }
 

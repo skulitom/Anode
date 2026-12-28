@@ -18,7 +18,7 @@
 - **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows the tabs,
   toolbars and bookmarks used the observation's limits up before its page, the first call often had
   no page at all, and the page's controls sat below the default depth (Compass B-014). Their page is
-  now read first, `maxDepth` counts from the page, and a window without one yet gets up to a second
+  now read first, `maxDepth` counts from the page, and a window without one yet gets up to two seconds
   to list it, so `seat_observe`, `anode inspect` and `seat_wait` find a page's fields and buttons with
   the default limits. The browser's own controls follow, as far as the limits allow. Other windows
   keep their order.

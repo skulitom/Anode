@@ -474,7 +474,7 @@ internal static class DesktopChecks
                 Node(ControlType.Pane, "View", Node(ControlType.Pane, "Frame", Web))
             };
         }
-        /// <param name="page">"ready"; "late", an empty Document until a moment after something looks; or "none".</param>
+        /// <param name="page">"ready", "late" for an empty Document, "delayed" for a missing Document, or "none".</param>
         public void Use(string page, string className = AccessibilityReader.ChromiumClass)
         {
             (_page, _className, _looked) = (page, className, null);
@@ -483,6 +483,11 @@ internal static class DesktopChecks
         {
             if (node is null) return _top;
             if (node == Web && _page == "none") return Array.Empty<BrowserNode>();
+            if (node == Web && _page == "delayed")
+            {
+                _looked ??= Stopwatch.StartNew();
+                return _looked.ElapsedMilliseconds < 1150 ? Array.Empty<BrowserNode>() : new[] { Shop };
+            }
             if (node == Web && _page == "late") { _looked ??= Stopwatch.StartNew(); return new[] { Shop }; }
             if (node == Shop && _page == "late" && !(_looked?.ElapsedMilliseconds >= 150)) return Array.Empty<BrowserNode>();
             return node.Children;
@@ -575,6 +580,8 @@ internal static class DesktopChecks
             // Chrome fills a page in a moment after something first looks for it.
             window.Use("late");
             Expect(Look(6, 8), "Shop,Form,Buy,Ad,Deep", true, "a browser window whose page came late");
+            window.Use("delayed");
+            Expect(Look(6, 8), "Shop,Form,Buy,Ad,Deep", true, "a browser window with no Document for over a second");
             window.Use("none");
             var watch = Stopwatch.StartNew();
             Expect(Look(200, 8, pageWaitMs: 100), "Bookmarks,View," + bookmarks + ",Frame,Web", false, "a browser window without a page");

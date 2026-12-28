@@ -5,7 +5,7 @@ file; the README now comes in Chinese too. There are still 41 tools.
 
 - **`seat_observe` reaches a web page in one call.** In Chrome, Edge and Electron windows, the tabs and
   toolbars used the observation up before its page, and the first call often had no page at all. The
-  page now comes first, `maxDepth` counts from it, and a page that isn't there yet gets up to a second
+  page now comes first, `maxDepth` counts from it, and a page that isn't there yet gets up to two seconds
   to appear, so agents find a page's fields and buttons with the default limits. Observations of every
   window are also faster, most of all on a PC with many programs running.
 - **`anode configure` works from a PowerShell 7 terminal.** Typed in PowerShell 7 (`pwsh`), it
