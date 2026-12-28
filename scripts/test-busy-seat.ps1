@@ -12,11 +12,14 @@ param(
     [switch]$ColdStart,
     [ValidateRange(0,32)][int]$LoadThreads = 0,
     [switch]$DryRun,
-    [ValidateSet('startup','waiting','channel','windows','inspect','quiet')][string]$DryRunCase
+    [ValidateSet('startup','waiting','channel','windows','windows-pending','inspect','quiet',
+        'stale-id','existing-seat','unverified-seat','missing-seat','duplicate-seat')][string]$DryRunCase
 )
 $ErrorActionPreference = 'Stop'
 if ($DryRunCase -and !$DryRun) { throw '-DryRunCase requires -DryRun.' }
-if ($DryRunCase -eq 'startup' -and !$ColdStart) { throw 'Use -ColdStart for the startup case.' }
+if (!$ColdStart -and $DryRunCase -in 'startup','stale-id','existing-seat','unverified-seat','missing-seat','duplicate-seat') {
+    throw 'Use -ColdStart for a startup or seat preflight case.'
+}
 if (!$DryRun) {
     if (!$Anode) { throw 'Pass -Anode with a freshly built anode.exe.' }
     $Anode = (Resolve-Path -LiteralPath $Anode).Path
@@ -70,6 +73,7 @@ $report = [ordered]@{
 }
 $load = $fixture = $fixtureStarted = $window = $null
 $phase = 'preflight'
+$pendingSeen = $false
 function Fail-Check([string]$Reason) {
     if (!$report.failure) { $report.failure = $Reason }
     throw 'Busy seat check failed.'
@@ -79,7 +83,18 @@ function Fail-Check([string]$Reason) {
 function Get-Stub([string]$Step, [string[]]$Words) {
     if ($Step -eq $DryRunCase) { Fail-Check "$Step-timeout" }
     switch ($Words[0]) {
-        'doctor' { @{ checks = @(@{ name = 'Apps on your desktop'; state = 'pass' }) } }
+        'doctor' {
+            $checks = @(@{ name = 'Apps on your desktop'; state = 'pass' })
+            $seat = @{ name = 'Existing seat'; state = 'pass'; detail = 'none' }
+            switch ($DryRunCase) {
+                'stale-id' { $seat.detail = 'none (Windows retained child ID 42, but that session is absent)' }
+                'existing-seat' { $seat.detail = 'child session 42 exists' }
+                'unverified-seat' { $seat.state = 'warn'; $seat.detail = 'Windows reports child ID 42; could not verify whether that session exists' }
+                'duplicate-seat' { $checks += $seat }
+            }
+            if ($DryRunCase -ne 'missing-seat') { $checks += $seat }
+            @{ checks = $checks }
+        }
         'status' { @{ state = 'ready'; channel = $(if ($DryRunCase -eq 'channel') {'main'} else {'dev'})
             session = $parent + 1; parentSession = $parent; agentReady = $true; viewerVisible = $false; seat = @{ pid = 42 } } }
         'lease' {
@@ -90,7 +105,10 @@ function Get-Stub([string]$Step, [string[]]$Words) {
             if (($Words -join ' ') -ne "run $Anode --channel dev __desktop-fixture") { Fail-Check 'unexpected-launch' }
             @{ pid = 77; session = $parent + 1; agentId = $agent }
         }
-        'windows' { @{ windows = @(@{ windowId = 'w_123456789abc'; pid = 77 }) } }
+        'windows' {
+            if ($DryRunCase -eq 'windows-pending' -and !$pendingSeen) { $script:pendingSeen = $true; return @{ windows = @() } }
+            @{ windows = @(@{ windowId = 'w_123456789abc'; pid = 77 }) }
+        }
         'inspect' { @{ elements = @(@{ automationId = 'DraftNote' }) } }
         'capabilities' { @{ session = $parent + 1; version = '0.0.0'; capture = @{ tested = $false } } }
         'window' { if ($Words[2] -ne 'close') { Fail-Check 'unexpected-window-action' } }
@@ -144,11 +162,16 @@ function Measure-Call([string]$Step, [string[]]$Words) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     try {
         $reply = Invoke-Dev $Step $Words
+        # Empty startup polls measure the wait for a window, not a successful discovery under load.
+        if ($Step -eq 'windows' -and !$reply.windows.Count) { $sample.call = 'windows-pending' }
         $sample.ok = $true
         return $reply
     } finally {
         $sample.ms = $watch.ElapsedMilliseconds
-        if ($DryRun) { $sample.cpuPercent = if ($DryRunCase -eq 'quiet' -or $phase -eq 'baseline') { 20 } else { 80 } }
+        if ($DryRun) {
+            $quiet = $DryRunCase -eq 'quiet' -or $phase -eq 'baseline' -or ($DryRunCase -eq 'windows-pending' -and $sample.call -eq 'windows')
+            $sample.cpuPercent = if ($quiet) { 20 } else { 80 }
+        }
         else {
             $after = [AnodeBusySeat]::Read()
             $total = $after[1] - $before[1]
@@ -196,6 +219,12 @@ try {
         $doctor = Invoke-Dev 'doctor' @('doctor','--json')
         $apps = @($doctor.checks | Where-Object { $_.name -eq 'Apps on your desktop' })
         if ($apps.Count -ne 1 -or $apps[0].state -ne 'pass' -or $apps[0].detail -like 'could not*') { Fail-Check 'desktop-app-warning' }
+        # A signed-in session can outlive its pipes. Doctor reports an existing session as a pass too.
+        $existing = @($doctor.checks | Where-Object { $_.name -eq 'Existing seat' })
+        if ($existing.Count -ne 1 -or $existing[0].state -cne 'pass' -or $existing[0].detail -isnot [string] -or
+            $existing[0].detail -cnotmatch '\Anone( \(Windows retained child ID [0-9]+, but that session is absent\))?\z') {
+            Fail-Check 'seat-absence-unconfirmed'
+        }
         if (!$DryRun -and ([IO.Directory]::GetFiles('\\.\pipe\') -match '\\anode-(seat|control)(-|$)')) { Fail-Check 'seat-already-in-use' }
         $phase = 'cold'
         if ($LoadThreads -and !$DryRun) { $load = [AnodeBusySeat]::new($LoadThreads) }
