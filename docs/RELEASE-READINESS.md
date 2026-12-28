@@ -157,6 +157,10 @@ live check) in CI and on any PC.
   operations with one ("agent deadline replies");
 - one fix for the same report: the daemon sends a new seat host's first ping again, on a new connection, for about
   30 seconds (#159); it used to give the seat up after one. Quick check "startup first ping";
+- CLI and MCP startup poll the daemon's own state with `ping` (#158). A private-pipe test with
+  three two-second probes reproduced a five-second `status` timeout on a ready seat. The quick check
+  "startup status polling" holds back diagnostics and covers older daemons and failed starts.
+  The original report involved different timeouts, so it still needs a retest under load.
 - one fix for the same report, found by reading the code (#160): a seat host, or a desktop worker, that gets no answer to
   `seat.identity` asks again, for 60 and 25 seconds in all; it took silence for a refusal and ended. Any answer still
   stands, a missing or different session included, and other callers ask once. Silence has an error and a log line of its

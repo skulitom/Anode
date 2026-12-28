@@ -82,6 +82,9 @@
   the request and the work now have limits of their own, and the error names the one that ran out and
   says that a busy PC can cause it. A process that ran out of time is ended and replaced, and an action
   is never sent twice. Window actions still get a process of their own (#158).
+- **Startup no longer waits for optional diagnostics.** A seat could be ready while the CLI or MCP
+  reported a timeout after five seconds. Both now ask the daemon directly whether the seat is ready.
+  `anode status` still checks the seat host, Steam and the desktop lease (#158).
 - **A seat whose host is slow to answer once.** After starting a seat, Anode asked its host for a sign
   of life once and gave the seat up when none came within ten seconds. On a busy PC it now asks again
   for about 30 seconds, until Stop, and both messages about a host that doesn't answer say that a busy
