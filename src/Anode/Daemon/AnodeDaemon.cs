@@ -21,7 +21,7 @@ internal sealed class AnodeDaemon : IDisposable
     private readonly SeatOptions _options;
     private readonly SemaphoreSlim _seatGate = new(1, 1);
     private readonly object _lifecycleGate = new();
-    private CancellationTokenSource _bringUpCancellation = new();
+    private BringUpCancellation _bringUpCancellation = new();
     private volatile bool _stopRequested;
     private int _stopVersion;
     private bool _reconnecting;
@@ -304,7 +304,7 @@ internal sealed class AnodeDaemon : IDisposable
             bool failed = _state is "error" or "logon-error";
             if (starting || failed || stillThere is null)
             {
-                _bringUpCancellation.Cancel();
+                _bringUpCancellation.Fail();
                 _hostReady = false;
                 _sessionId = stillThere;
                 DisposeSeatClient();
@@ -345,7 +345,7 @@ internal sealed class AnodeDaemon : IDisposable
         {
             _displayLogin?.TrySetException(new InvalidOperationException(message));
             if (_stopRequested || _reconnecting) return;
-            _bringUpCancellation.Cancel();
+            _bringUpCancellation.Fail();
             _hostReady = false;
             SetState(state, message);
         }
@@ -353,13 +353,34 @@ internal sealed class AnodeDaemon : IDisposable
 
     // -------------------------------------------------------------- seat bring-up
 
-    private async Task BringUpSeatAsync()
+    // Record the reason before Cancel can run a continuation. A later Stop or start can change
+    // the daemon's state while a cancelled host is still unwinding, but not this attempt's outcome.
+    private sealed class BringUpCancellation : CancellationTokenSource
     {
+        private volatile bool _failed;
+        public StartupOutcome Outcome => _failed ? StartupOutcome.Failed : StartupOutcome.Cancelled;
+
+        public void Fail()
+        {
+            if (!IsCancellationRequested) _failed = true;
+            Cancel();
+        }
+    }
+
+    private Task BringUpSeatAsync() => BringUpSeatAsync(Env.SeatPipe, ChildSession.WaitForIdAsync, id =>
+        SeatLauncher.LaunchInSession(id, Env.ExecutablePath,
+            $"--channel {Env.Channel} __seat-host --state-dir " + DaemonLauncher.Quote(Env.StateDirectory),
+            AppContext.BaseDirectory));
+
+    internal async Task BringUpSeatAsync(string pipe, Func<TimeSpan, CancellationToken, Task<uint?>> waitForId, Action<uint> launch)
+    {
+        BringUpCancellation attempt;
         CancellationToken cancel;
         StartupTiming timing;
         lock (_lifecycleGate)
         {
-            cancel = _bringUpCancellation.Token;
+            attempt = _bringUpCancellation;
+            cancel = attempt.Token;
             timing = _viewerTiming ?? new StartupTiming(StartupStage.Gate);
             _viewerTiming = null;
             timing.Enter(StartupStage.Gate);
@@ -378,7 +399,7 @@ internal sealed class AnodeDaemon : IDisposable
             entered = true;
             if (_hostReady && _seat is { IsConnected: true }) return;
             timing.Enter(StartupStage.Child);
-            uint? id = await ChildSession.WaitForIdAsync(TimeSpan.FromSeconds(60), cancel).ConfigureAwait(false);
+            uint? id = await waitForId(TimeSpan.FromSeconds(60), cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             lock (_lifecycleGate)
             {
@@ -394,14 +415,7 @@ internal sealed class AnodeDaemon : IDisposable
                 DisposeSeatClient();
             }
 
-            var connected = _seat = await ConnectHostAsync(Env.SeatPipe, () =>
-            {
-                SeatLauncher.LaunchInSession(
-                    id.Value,
-                    Env.ExecutablePath,
-                    $"--channel {Env.Channel} __seat-host --state-dir " + DaemonLauncher.Quote(Env.StateDirectory),
-                    AppContext.BaseDirectory);
-            }, cancel, timing).ConfigureAwait(false);
+            var connected = _seat = await ConnectHostAsync(pipe, () => launch(id.Value), cancel, timing).ConfigureAwait(false);
 
             lock (_lifecycleGate)
             {
@@ -414,7 +428,7 @@ internal sealed class AnodeDaemon : IDisposable
             }
 
             timing.Enter(StartupStage.Ping);
-            (_seat, var pong) = await GreetHostAsync(Env.SeatPipe, connected, TimeSpan.FromSeconds(30), 10_000, cancel).ConfigureAwait(false);
+            (_seat, var pong) = await GreetHostAsync(pipe, connected, TimeSpan.FromSeconds(30), 10_000, cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             lock (_lifecycleGate)
             {
@@ -443,7 +457,7 @@ internal sealed class AnodeDaemon : IDisposable
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
-            summary = timing.Finish(StartupOutcome.Cancelled);
+            summary = timing.Finish(attempt.Outcome);
             if (entered) DisposeSeatClient();
         }
         catch (Exception ex)
@@ -748,7 +762,7 @@ internal sealed class AnodeDaemon : IDisposable
             if (_bringUpCancellation.IsCancellationRequested)
             {
                 _bringUpCancellation.Dispose();
-                _bringUpCancellation = new CancellationTokenSource();
+                _bringUpCancellation = new BringUpCancellation();
             }
             _stopRequested = false;
             _reconnecting = false;

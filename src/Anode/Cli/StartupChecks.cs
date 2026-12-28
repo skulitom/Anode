@@ -131,6 +131,58 @@ internal static class StartupChecks
         return "failed launch, rejected sign-in and Stop during connection each report the last stage";
     }
 
+    public static async Task<string> HostCancellationTiming()
+    {
+        string log = Path.Combine(Path.GetTempPath(), Name() + ".log");
+        try
+        {
+            using var divert = Log.Divert(log);
+            using var daemon = new AnodeDaemon(new SeatOptions(), () => null, () => null,
+                logoff: _ => null, disconnectViewer: () => { }, forceGuest: () => 0);
+            static void NoLaunch(uint _) => throw new InvalidOperationException("unexpected host launch");
+
+            // Stop before assigning a session, so there is no session cleanup to run.
+            var stopping = daemon.BringUpSeatAsync(Name(), async (_, cancel) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancel);
+                return null;
+            }, NoLaunch);
+            await daemon.StopSeatAsync("test").WaitAsync(TimeSpan.FromSeconds(5));
+            await stopping;
+
+            // Lose the viewer while the new host's first ping is pending. Both failure paths cancel
+            // the same work as Stop, but the timing should preserve what ended this particular attempt.
+            foreach (bool disconnected in new[] { true, false })
+            {
+                string pipe = Name();
+                var ping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var host = new JsonPipeServer(pipe, request =>
+                {
+                    if (request.Str("op") == "ping") ping.TrySetResult();
+                    return reply.Task;
+                });
+                host.Start();
+                var start = daemon.StartSeatAsync();
+                var connecting = daemon.BringUpSeatAsync(pipe, (_, _) => Task.FromResult<uint?>(7), NoLaunch);
+                try
+                {
+                    await ping.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    if (disconnected) daemon.OnViewerDisconnected(1800);
+                    else daemon.OnViewerLogonError(0);
+                    await Task.WhenAll(start, connecting).WaitAsync(TimeSpan.FromSeconds(5));
+                }
+                finally { reply.TrySetResult(JsonLine.Ok()); }
+            }
+
+            var lines = File.ReadLines(log).Where(l => l.Contains("startup timing")).ToArray();
+            Require(lines.Length == 3 && lines[0].Contains("outcome=Cancelled stage=Child")
+                && lines.Skip(1).All(l => l.Contains("outcome=Failed stage=Ping")), "incorrect cancellation timing: " + string.Join(" | ", lines));
+        }
+        finally { File.Delete(log); }
+        return "Stop cancels host startup, while a disconnect or logon error during the first ping fails it";
+    }
+
     /// <summary>A seat host that took the connection can be too busy, on a loaded PC, to answer its first ping in time (issue 158).</summary>
     public static async Task<string> FirstPing()
     {
