@@ -102,8 +102,8 @@ In a Chrome, Edge or Electron window the web page comes first, right below the w
 and the browser's own tabs, toolbars and bookmarks follow. `maxDepth` counts from the page
 there, so the default reaches eight levels into it. Docked DevTools is a page too, and shares
 the limits with the page it inspects. Chrome adds a page to its tree only once something asks,
-so a window with no page yet, or an empty one, is given up to a second to list it; give `seat_wait`
-2,000 ms or more there, since a shorter wait can end before the window is read. A long page
+so Anode gives a window with a missing or empty page up to two seconds to list it. Allow at
+least 3,000 ms for `seat_wait` there, since a shorter wait can end before the window is read. A long page
 can use all the limits up: the result is then `truncated`, and the address bar may be missing
 from it. Raise `maxElements`, or press Ctrl+L with `seat_key` to reach the address bar.
 In 0.11.5 and earlier the browser's own controls come first: observe such a window twice, with

@@ -105,7 +105,9 @@ live check) in CI and on any PC.
   pipes), and, by hand in a pseudoconsole, pwsh 7, Windows PowerShell 5.1 and cmd;
 - one fix: in Chrome, Edge and Electron windows, `seat_observe`, `anode inspect` and `seat_wait` read
   the web page before the browser's own controls, count `maxDepth` from the page, and give a window
-  without a page up to a second to list one (#163, Compass B-014, open since 4 October). Every observation
+  without a page up to two seconds to list one (#163, Compass B-014, open since 4 October). The
+  live check on `dbb7f47` sometimes found no Document after one second in Chrome 159. Page discovery
+  now uses the full two seconds already budgeted within the four-second walk. Every observation
   also checks each control's session the way the window list now does (`WindowAccess.InSeat`, below)
   instead of through .NET's process list, which had cost 20 to 50 ms a control and most of the four
   seconds; a control outside the seat is still refused. Its quick check, "desktop web page first",
