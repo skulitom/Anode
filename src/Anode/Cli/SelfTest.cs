@@ -57,7 +57,6 @@ internal static class SelfTest
         Check(results, "key names and chords", InputChecks.KeyChords);
         Check(results, "text typing pace", InputChecks.Pacing);
         Check(results, "text typing limits", InputChecks.Limits);
-        Check(results, "key and tap holds", InputChecks.Holds);
         Check(results, "text typing waits", InputChecks.Waits);
         Check(results, "scroll screen settle", InputChecks.ScreenSettles);
 
@@ -119,7 +118,6 @@ internal static class SelfTest
         });
 
         Check(results, "pipe queue deadline", () => TransportChecks.QueueDeadline().GetAwaiter().GetResult());
-        Check(results, "pipe forwarded time left", () => TransportChecks.ForwardTimeLeft().GetAwaiter().GetResult());
         Check(results, "pipe late reply", () => TransportChecks.LateReply().GetAwaiter().GetResult());
         Check(results, "pipe reply identity", () => TransportChecks.ReplyId().GetAwaiter().GetResult());
         Check(results, "pipe close during request", () => TransportChecks.CloseDuringRequest().GetAwaiter().GetResult());
@@ -171,12 +169,10 @@ internal static class SelfTest
         Check(results, "MCP lease client process", () => McpChecks.LeaseClientProcess().GetAwaiter().GetResult());
         Check(results, "agent queue and disconnect", () => AgentChecks.QueueAndDisconnect().GetAwaiter().GetResult());
         Check(results, "agent queue time", () => AgentChecks.QueueTime().GetAwaiter().GetResult());
-        Check(results, "agent deadline replies", () => AgentChecks.DeadlineReplies().GetAwaiter().GetResult());
         Check(results, "agent line", () => AgentChecks.Line().GetAwaiter().GetResult());
         Check(results, "agent lease after a long action", () => AgentChecks.LongAction().GetAwaiter().GetResult());
         Check(results, "agent names", () => AgentChecks.Names().GetAwaiter().GetResult());
         Check(results, "MCP ownership", () => AgentChecks.McpOwnership().GetAwaiter().GetResult());
-        Check(results, "MCP lease helper", () => AgentChecks.McpLeaseHelper().GetAwaiter().GetResult());
         Check(results, "MCP expired lease", () => AgentChecks.McpExpiredLease().GetAwaiter().GetResult());
         Check(results, "agent startup and Stop", () => AgentChecks.StartupAndStop().GetAwaiter().GetResult());
         Check(results, "UI condition waits", () => DevelopmentChecks.Waits().GetAwaiter().GetResult());
@@ -216,19 +212,15 @@ internal static class SelfTest
         Check(results, "refused reconnect keeps the seat", () => DiagnosticsChecks.RefusedReconnect().GetAwaiter().GetResult());
         Check(results, "rdp extended reasons", DiagnosticsChecks.RdpExtendedReasons);
         Check(results, "RDP handshake diagnostics", DiagnosticsChecks.RdpHandshakeFailure);
-        Check(results, "RDP listener probe", () => DiagnosticsChecks.Listener().GetAwaiter().GetResult());
         Check(results, "setup listener repair", DiagnosticsChecks.SetupListener);
         Check(results, "startup disconnect", () => DiagnosticsChecks.StartupFailure().GetAwaiter().GetResult());
         Check(results, "seat cleanup", () => DiagnosticsChecks.SeatCleanup().GetAwaiter().GetResult());
         Check(results, "quit with a held window", () => DiagnosticsChecks.QuitHeldWindow().GetAwaiter().GetResult());
         Check(results, "startup status polling", () => DiagnosticsChecks.StartupPolling().GetAwaiter().GetResult());
         Check(results, "startup daemon discovery", () => StartupChecks.DaemonDiscovery().GetAwaiter().GetResult());
-        Check(results, "startup host connection", () => StartupChecks.HostConnection().GetAwaiter().GetResult());
         Check(results, "startup launch failure timing", () => StartupChecks.LaunchFailureTiming().GetAwaiter().GetResult());
         Check(results, "startup cancellation timing", () => StartupChecks.HostCancellationTiming().GetAwaiter().GetResult());
-        Check(results, "seat verification", () => SeatHostChecks.Verification().GetAwaiter().GetResult());
         Check(results, "one seat host per session", () => SeatHostChecks.OneHost().GetAwaiter().GetResult());
-        Check(results, "startup first ping", () => StartupChecks.FirstPing().GetAwaiter().GetResult());
         Check(results, "startup state notification", () => StartupChecks.StateNotifications().GetAwaiter().GetResult());
         Check(results, "detached start handles", StartupChecks.LaunchHandles);
         Check(results, "log diagnostics", () => DiagnosticsChecks.Logging().GetAwaiter().GetResult());
@@ -240,11 +232,24 @@ internal static class SelfTest
         Check(results, "MCP validation", () => McpChecks.Validation().GetAwaiter().GetResult());
         Check(results, "MCP screenshot saved as a file", () => McpChecks.ScreenshotFile().GetAwaiter().GetResult());
         Check(results, "MCP 2026-07-28", () => McpChecks.Protocol2026().GetAwaiter().GetResult());
-        Check(results, "MCP agent discovery", () => McpChecks.Discovery().GetAwaiter().GetResult());
         Check(results, "MCP stop and cancellation", () => McpChecks.StopAndCancellation().GetAwaiter().GetResult());
         Check(results, "MCP disconnect", () => McpChecks.Disconnect().GetAwaiter().GetResult());
         Check(results, "MCP busy daemon", () => McpChecks.BusyDaemon().GetAwaiter().GetResult());
         Check(results, "MCP command ordering", () => McpChecks.OrderedCommands().GetAwaiter().GetResult());
+
+        // These mostly wait for time limits to pass, so they wait side by side. Each has its own pipes and stand-ins. A check that
+        // sets something the whole process shares (the log's file, an environment variable, the console) must not join them.
+        CheckTogether(results,
+            ("key and tap holds", () => Task.FromResult(InputChecks.Holds())),
+            ("pipe forwarded time left", TransportChecks.ForwardTimeLeft),
+            ("agent deadline replies", AgentChecks.DeadlineReplies),
+            ("MCP lease helper", AgentChecks.McpLeaseHelper),
+            ("MCP agent discovery", McpChecks.Discovery),
+            ("RDP listener probe", DiagnosticsChecks.Listener),
+            ("startup host connection", StartupChecks.HostConnection),
+            ("startup first ping", StartupChecks.FirstPing),
+            ("seat verification", SeatHostChecks.Verification));
+
         Check(results, "seat identity guard", () =>
         {
             JsonObject Identity(int? child, int? parent) => JsonLine.Ok(new JsonObject
@@ -295,18 +300,32 @@ internal static class SelfTest
         return results;
     }
 
-    private static void Check(List<(string, bool, string)> results, string name, Func<string> body)
+    private static void Check(List<(string, bool, string)> results, string name, Func<string> body) =>
+        results.Add(RunAsync(name, () => Task.FromResult(body())).GetAwaiter().GetResult());
+
+    /// <summary>Starts these checks together, waits for all of them and lists them in this order.</summary>
+    private static void CheckTogether(List<(string, bool, string)> results, params (string Name, Func<Task<string>> Body)[] checks)
+    {
+        // A connection to a pipe holds a pool thread until the pipe answers, and the pool starts with one thread per processor. With
+        // so few, the checks would wait for each other's connections and miss their own time limits.
+        ThreadPool.GetMinThreads(out int workers, out int io);
+        ThreadPool.SetMinThreads(Math.Max(workers, 64), io);
+        try { results.AddRange(Task.WhenAll(checks.Select(check => Task.Run(() => RunAsync(check.Name, check.Body)))).GetAwaiter().GetResult()); }
+        finally { ThreadPool.SetMinThreads(workers, io); }
+    }
+
+    private static async Task<(string, bool, string)> RunAsync(string name, Func<Task<string>> body)
     {
         var stopwatch = Stopwatch.StartNew();
         try
         {
-            string detail = body();
-            results.Add((name, true, $"{detail} ({stopwatch.ElapsedMilliseconds} ms)"));
+            string detail = await body();
+            return (name, true, $"{detail} ({stopwatch.ElapsedMilliseconds} ms)");
         }
         catch (Exception ex)
         {
             Log.Error($"self-test '{name}' failed", ex);
-            results.Add((name, false, $"{ex.GetType().Name}: {ex.Message}"));
+            return (name, false, $"{ex.GetType().Name}: {ex.Message}");
         }
     }
 }
